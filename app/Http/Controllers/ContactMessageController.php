@@ -16,12 +16,18 @@ class ContactMessageController extends Controller
             default => null
         };
 
-        if(!$sessionKey || !session()->has($sessionKey)) {
+        $databaseRole = match($role) {
+            'superadmin' => 'admin',
+            'staff' => 'staff',
+            default => null
+        };
+
+        if(!$sessionKey || !$databaseRole || !session()->has($sessionKey)) {
             return null;
         }
 
         return tbl_user::where('email', session()->get($sessionKey))
-            ->where('role', $role)
+            ->where('role', $databaseRole)
             ->where('status', 'active')
             ->first();
     }
