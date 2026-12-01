@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Winsoft Solution</title>
+    <title>Winsoft Solutions</title>
     <link href="/css/staff.css" rel="stylesheet"/>
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -11,124 +11,268 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
 </head>
 <body>
-    @if(session()->has('success'))
-        <div class="flash-message flash-success">
-            <i class="fas fa-check-circle"></i> {{ session()->get('success') }}
+<main class="main-content pm-page">
+    @foreach(['success', 'error'] as $type)
+        @if(session()->has($type))
+            <div class="alert alert-{{ $type === 'success' ? 'success' : 'danger' }} alert-dismissible fade show">
+                {{ session()->get($type) }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+    @endforeach
+
+    @if($errors->any())
+        <div class="alert alert-danger">
+            @foreach($errors->all() as $error)
+                <div>{{ $error }}</div>
+            @endforeach
         </div>
-        <script>
-            setTimeout(function() {
-                let msg = document.querySelector('.flash-message');
-                if(msg) msg.style.display = 'none';
-            }, 3000);
-        </script>
-    @elseif(session()->has('error'))
-        <div class="flash-message flash-error">
-            <i class="fas fa-exclamation-circle"></i> {{ session()->get('error') }}
-        </div>
-        <script>
-            setTimeout(function() {
-                let msg = document.querySelector('.flash-message');
-                if(msg) msg.style.display = 'none';
-            }, 3000);
-        </script>
     @endif
-    <div class="d-flex">
-        <div class="main-content p-4" style="width: 100%;">
-            <div class="welcome-banner p-4 mb-4">
-                <h2><i class="bi bi-list-ul"></i> Product Management</h2>
-            </div>
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <a href="{{ url('/staff/productList/addProduct') }}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Add Product</a>
-            </div>
-            <div class="card">
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Image</th>
-                                    <th>Name</th>
-                                    <th>Category</th>
-                                    <th>Price</th>
-                                    <th>Stock</th>
-                                    <th>Status</th>
-                                    <th>Created Date</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($products as $product)
-                                <tr>
-                                    <td>{{ $product->product_id }}</td>
-                                    <td>
-                                        @if($product->image)
-                                            <img src="{{ asset($product->image) }}" alt="{{ $product->name }}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 5px;">
-                                        @else
-                                            <div style="width: 50px; height: 50px; background: #f0f0f0; border-radius: 5px; display: flex; align-items: center; justify-content: center;">
-                                                <i class="bi bi-image" style="color: #ccc;"></i>
-                                            </div>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        <strong>{{ $product->name }}</strong><br>
-                                        <small class="text-muted">{{ Str::limit($product->description, 50) }}</small>
-                                    </td>
-                                    <td>{{ $product->category->name ?? 'Uncategorized' }}</td>
-                                    <td class="text-primary fw-bold">RM {{ number_format($product->price, 2) }}</td>
-                                    <td>
-                                        @if($product->stock_quantity <= $product->min_stock_level)
-                                            <span class="badge bg-warning text-dark">{{ $product->stock_quantity }} left</span>
-                                        @else
-                                            <span class="badge bg-success">{{ $product->stock_quantity }}</span>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        @if($product->status == 'active')
-                                            <span class="badge bg-success">Active</span>
-                                        @else
-                                            <span class="badge bg-secondary">Inactive</span>
-                                        @endif
-                                    </td>
-                                    <td>{{ date('d/m/Y', strtotime($product->created_at)) }}</td>
-                                    <td>
-                                        <a href="{{ url('/staff/productList/edit/'.$product->product_id) }}" class="btn btn-sm btn-warning">
-                                            <i class="bi bi-pencil"></i> Edit
-                                        </a>
-                                        <button type="button" class="btn btn-sm btn-danger" onclick="confirmDelete({{ $product->product_id }})">
-                                            <i class="bi bi-trash"></i> Delete
-                                        </button>
-                                    </td>
-                                </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="9" class="text-center py-4">
-                                            <i class="bi bi-inbox" style="font-size: 48px; color: #ccc;"></i>
-                                            <p class="mt-2">No products found</p>
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
+
+    <div class="pm-breadcrumb">
+        <a href="{{ url('/staffHomePage') }}">Dashboard</a>
+        <i class="bi bi-chevron-right"></i>
+        <span>Product Management</span>
+    </div>
+
+    <section class="pm-banner">
+        <div>
+            <span class="pm-eyebrow">BUSINESS MANAGEMENT</span>
+            <h1>Product Management</h1>
+            <p>Manage your product catalogue, pricing, inventory and product availability.</p>
+        </div>
+        <i class="bi bi-box-seam pm-banner-icon"></i>
+    </section>
+
+    <div class="pm-stats-grid">
+        @foreach([
+            ['Total Products', 'total', 'bi-box-seam', 'dark', 'All catalogue products'],
+            ['Active Products', 'active', 'bi-check-circle', 'green', $stats['inactive'].' inactive products'],
+            ['Low Stock', 'low_stock', 'bi-exclamation-triangle', 'orange', 'At or below minimum stock'],
+            ['Out of Stock', 'out_of_stock', 'bi-box', 'red', 'Requires replenishment']
+        ] as $stat)
+            <article class="pm-stat-card">
+                <div class="pm-stat-header">
+                    <span>{{ $stat[0] }}</span>
+                    <div class="pm-stat-icon pm-{{ $stat[3] }}"><i class="bi {{ $stat[2] }}"></i></div>
                 </div>
+                <h3>{{ number_format($stats[$stat[1]]) }}</h3>
+                <small>{{ $stat[4] }}</small>
+            </article>
+        @endforeach
+    </div>
+
+    <section class="pm-card">
+        <div class="pm-card-header">
+            <div>
+                <h2>Product Catalogue</h2>
+                <p>Browse and manage products available in your store.</p>
             </div>
+            <a href="{{ url('/staff/productList/addProduct') }}" class="pm-primary-btn"><i class="bi bi-plus-lg"></i> Add Product</a>
+        </div>
+
+        <form method="get" action="{{ url('/staff/productList') }}" class="pm-filter-bar">
+            <div class="pm-search">
+                <i class="bi bi-search"></i>
+                <input type="search" name="search" value="{{ $search }}" placeholder="Search products..." aria-label="Search products">
+            </div>
+
+            <select name="category" class="form-select" aria-label="Category filter">
+                <option value="all">All Categories</option>
+                <option value="uncategorized" @selected($currentCategory === 'uncategorized')>Uncategorized</option>
+                @foreach($categories as $category)
+                    <option value="{{ $category->category_id }}" @selected((string)$currentCategory === (string)$category->category_id)>
+                        {{ $category->name }}{{ $category->status === 'inactive' ? ' (Inactive)' : '' }}
+                    </option>
+                @endforeach
+            </select>
+
+            <select name="status" class="form-select" aria-label="Status filter">
+                <option value="all">All Statuses</option>
+                <option value="active" @selected($currentStatus === 'active')>Active</option>
+                <option value="inactive" @selected($currentStatus === 'inactive')>Inactive</option>
+            </select>
+
+            <select name="stock" class="form-select" aria-label="Stock filter">
+                <option value="all">All Stock Levels</option>
+                <option value="normal" @selected($currentStock === 'normal')>In Stock</option>
+                <option value="low" @selected($currentStock === 'low')>Low Stock</option>
+                <option value="out" @selected($currentStock === 'out')>Out of Stock</option>
+            </select>
+
+            <button type="submit" class="pm-primary-btn">Search</button>
+            <a href="{{ url('/staff/productList') }}" class="pm-outline-btn"><i class="bi bi-arrow-counterclockwise"></i> Reset</a>
+        </form>
+
+        <div class="pm-result-bar">
+            Showing {{ $products->firstItem() ?? 0 }} - {{ $products->lastItem() ?? 0 }} of {{ $products->total() }} products
+        </div>
+
+        <div class="table-responsive">
+            <table class="table pm-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Inventory</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @forelse($products as $product)
+                        @php
+                            $stockClass = $product->stock_quantity <= 0 ? 'red' : ($product->stock_quantity <= $product->min_stock_level ? 'orange' : 'green');
+                            $stockLabel = $stockClass === 'red' ? 'Out of Stock' : ($stockClass === 'orange' ? 'Low Stock' : 'In Stock');
+                        @endphp
+
+                        <tr>
+                            <td>
+                                <div class="pm-product">
+                                    <div class="pm-product-image">
+                                        @if($product->image && is_file(public_path($product->image)))
+                                            <img src="{{ asset($product->image) }}" alt="{{ $product->name }}" loading="lazy">
+                                        @else
+                                            <i class="bi bi-image"></i>
+                                        @endif
+                                    </div>
+
+                                    <div class="pm-product-info">
+                                        <strong>{{ $product->name }}</strong>
+                                        <span>Product #{{ $product->product_id }}</span>
+                                        <small>{{ \Illuminate\Support\Str::limit(strip_tags($product->description), 55) }}</small>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td>
+                                <span class="pm-category-label">{{ $product->category->name ?? 'Uncategorized' }}</span>
+                            </td>
+
+                            <td>
+                                <strong class="pm-price">RM {{ number_format($product->price, 2) }}</strong>
+                            </td>
+
+                            <td>
+                                <div class="pm-stock-info">
+                                    <strong>{{ $product->stock_quantity }} units</strong>
+                                    <span class="pm-stock-label pm-{{ $stockClass }}">{{ $stockLabel }}</span>
+                                    <small>Min. stock: {{ $product->min_stock_level }}</small>
+                                </div>
+                            </td>
+
+                            <td>
+                                <span class="pm-status pm-{{ $product->status === 'active' ? 'green' : 'dark' }}">
+                                    <span></span>{{ ucfirst($product->status) }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <div class="pm-actions">
+                                    <a href="{{ url('/staff/productList/edit/'.$product->product_id) }}" class="pm-outline-btn"><i class="bi bi-pencil-square"></i> Edit</a>
+
+                                    <button type="button" class="pm-outline-btn {{ $product->status === 'active' ? 'pm-text-red' : 'pm-text-green' }}"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#productStatusModal"
+                                        data-action="{{ url('/staff/productList/status/'.$product->product_id) }}"
+                                        data-name="{{ $product->name }}"
+                                        data-status="{{ $product->status === 'active' ? 'inactive' : 'active' }}">
+                                        <i class="bi {{ $product->status === 'active' ? 'bi-eye-slash' : 'bi-eye' }}"></i>
+                                        {{ $product->status === 'active' ? 'Deactivate' : 'Activate' }}
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+
+                    @empty
+                        <tr>
+                            <td colspan="6">
+                                <div class="pm-empty">
+                                    <i class="bi bi-box-seam"></i>
+                                    <h3>No products found</h3>
+                                    <p>Try changing your filters or add a new product.</p>
+                                    <a href="{{ url('/staff/productList') }}" class="pm-outline-btn">Clear Filters</a>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if($products->hasPages())
+            <div class="pm-pagination">
+                @if($products->onFirstPage())
+                    <span class="pm-outline-btn pm-disabled">Previous</span>
+                @else
+                    <a href="{{ $products->previousPageUrl() }}" class="pm-outline-btn"><i class="bi bi-chevron-left"></i> Previous</a>
+                @endif
+
+                <span>Page {{ $products->currentPage() }} of {{ $products->lastPage() }}</span>
+
+                @if($products->hasMorePages())
+                    <a href="{{ $products->nextPageUrl() }}" class="pm-outline-btn">Next <i class="bi bi-chevron-right"></i></a>
+                @else
+                    <span class="pm-outline-btn pm-disabled">Next</span>
+                @endif
+            </div>
+        @endif
+    </section>
+</main>
+
+<div class="modal fade" id="productStatusModal" tabindex="-1" aria-labelledby="productStatusTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content pm-modal">
+            <form method="post" id="productStatusForm">
+                @csrf
+                <input type="hidden" name="status" id="productNewStatus">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="productStatusTitle">Product Status</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="pm-modal-icon" id="productModalIcon"><i class="bi bi-box-seam"></i></div>
+                    <h4 id="productModalHeading"></h4>
+                    <p id="productModalDescription"></p>
+                    <div class="pm-modal-product" id="productModalName"></div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="pm-outline-btn" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="pm-primary-btn" id="productConfirmButton">Confirm</button>
+                </div>
+            </form>
         </div>
     </div>
-    <form id="deleteForm" method="POST" style="display: none;">
-        @csrf
-        @method('DELETE')
-    </form>
-    <script>
-        function confirmDelete(productId) {
-            if(confirm('Are you sure you want to delete this product?')) {
-                var form = document.getElementById('deleteForm');
-                form.action = '/staff/productList/delete/' + productId;
-                form.submit();
-            }
-        }
-    </script>
-    <!-- Bootstrap JS Bundle -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</div>
+
+<script>
+    document.getElementById('productStatusModal').addEventListener('show.bs.modal', function(event) {
+        const button = event.relatedTarget;
+        const deactivate = button.dataset.status === 'inactive';
+
+        document.getElementById('productStatusForm').action = button.dataset.action;
+        document.getElementById('productNewStatus').value = button.dataset.status;
+        document.getElementById('productModalName').textContent = button.dataset.name;
+        document.getElementById('productStatusTitle').textContent = deactivate ? 'Deactivate Product' : 'Activate Product';
+        document.getElementById('productModalHeading').textContent = deactivate ? 'Deactivate this product?' : 'Activate this product?';
+
+        document.getElementById('productModalDescription').textContent = deactivate
+            ? 'The product will be marked as inactive. Its information and historical records will be preserved.'
+            : 'The product will be marked as active again. Customer availability also depends on the current stock.';
+
+        const icon = document.getElementById('productModalIcon');
+        icon.className = 'pm-modal-icon ' + (deactivate ? 'pm-red' : 'pm-green');
+        icon.querySelector('i').className = deactivate ? 'bi bi-eye-slash' : 'bi bi-eye';
+
+        const confirmButton = document.getElementById('productConfirmButton');
+        confirmButton.textContent = deactivate ? 'Deactivate Product' : 'Activate Product';
+        confirmButton.className = 'pm-primary-btn ' + (deactivate ? 'pm-danger-btn' : 'pm-success-btn');
+    });
+</script>
 </body>
 </html> 

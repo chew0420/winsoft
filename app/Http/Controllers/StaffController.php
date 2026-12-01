@@ -32,25 +32,100 @@ class StaffController extends Controller
         return redirect()->back()->with('success', 'Order status updated successfully!');
     }
 
-    public function productList()
-    {
+    public function productList(Request $request){
         if(!session()->has('LoggedStaff')) {
             return redirect('/login');
         }
 
-        $products = tbl_product::with('category')->orderBy('created_at')->get();
+        $search = $request->query('search', '');
+        $search = is_string($search) ? trim($search) : '';
+        $category = $request->query('category', 'all');
+        $status = $request->query('status', 'all');
+        $stock = $request->query('stock', 'all');
 
-        return view('staff.productListPage.productListPage', ['products'=> $products]);
+        if(!in_array($status, ['all', 'active', 'inactive'], true)) {
+            $status = 'all';
+        }
+
+        if(!in_array($stock, ['all', 'normal', 'low', 'out'], true)) {
+            $stock = 'all';
+        }
+
+        if(!is_string($category) || (!in_array($category, ['all', 'uncategorized'], true) && !ctype_digit($category))) {
+            $category = 'all';
+        }
+
+        $activeProducts = tbl_product::where('status', 'active');
+
+        $stats = [
+            'total' => tbl_product::count(),
+            'active' => (clone $activeProducts)->count(),
+            'inactive' => tbl_product::where('status', 'inactive')->count(),
+            'low_stock' => (clone $activeProducts)->where('stock_quantity', '>', 0)->whereColumn('stock_quantity', '<=', 'min_stock_level')->count(),
+            'out_of_stock' => (clone $activeProducts)->where('stock_quantity', '<=', 0)->count()
+        ];
+
+        $query = tbl_product::with('category');
+
+        if($search !== '') {
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('description', 'like', '%'.$search.'%');
+            });
+        }
+
+        if($category === 'uncategorized') {
+            $query->whereNull('category_id');
+        } else if($category !== 'all') {
+            $query->where('category_id', $category);
+        }
+
+        if($status !== 'all') {
+            $query->where('status', $status);
+        }
+
+        switch($stock) {
+            case 'normal':
+                $query->where('stock_quantity', '>', 0)->whereColumn('stock_quantity', '>', 'min_stock_level');
+                break;
+
+            case 'low':
+                $query->where('stock_quantity', '>', 0)->whereColumn('stock_quantity', '<=', 'min_stock_level');
+                break;
+
+            case 'out':
+                $query->where('stock_quantity', '<=', 0);
+                break;
+        }
+
+        $products = $query->orderByDesc('created_at')
+            ->orderByDesc('product_id')
+            ->paginate(12)
+            ->withQueryString();
+
+        $categories = tbl_category::orderBy('name')->get();
+
+        return view('staff.productListPage.productListPage', [
+            'products' => $products,
+            'categories' => $categories,
+            'stats' => $stats,
+            'search' => $search,
+            'currentCategory' => $category,
+            'currentStatus' => $status,
+            'currentStock' => $stock
+        ]);
     }
 
-    public function addProduct()
-    {
+    public function addProduct(){
         if(!session()->has('LoggedStaff')) {
             return redirect('/login');
         }
-        $categories = tbl_category::where('status', 'active')->get();
-        
-        return view('staff.addProductPage.addProductPage', ['categories'=> $categories]);
+
+        $categories = tbl_category::where('status', 'active')->orderBy('name')->get();
+
+        return view('staff.addProductPage.addProductPage', [
+            'categories' => $categories
+        ]);
     }
 
     public function storeProduct(Request $request){
@@ -58,87 +133,95 @@ class StaffController extends Controller
             return redirect('/login');
         }
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:200',
-            'price' => 'required|numeric|min:0',
+            'price' => 'required|numeric|min:0|decimal:0,2',
             'description' => 'required|string',
             'stock_quantity' => 'required|integer|min:0',
             'min_stock_level' => 'required|integer|min:0',
-            'category_id' => 'nullable|exists:tbl_category,category_id'
+            'category_id' => 'nullable|exists:tbl_category,category_id',
+            'status' => 'required|in:active,inactive',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048'
         ]);
 
-        $product = new tbl_product();
-        $product->name = $request->name;
-        $product->description = $request->description;
-        $product->price = $request->price;
-        $product->stock_quantity = $request->stock_quantity;
-        $product->min_stock_level = $request->min_stock_level;
-        $product->category_id = $request->category_id;
-        $product->status = 'active';
-
-        if($request->hasFile('image')) {
-            $image = $request->file('image');
-            
-            // Check file size (max 2MB)
-            if($image->getSize() > 2 * 1024 * 1024) {
-                return redirect()->back()->with('error', 'Image size must be less than 2MB')->withInput();
-            }
-            
-            // Check file extension
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif'];
-            $extension = strtolower($image->getClientOriginalExtension());
-            
-            if(!in_array($extension, $allowedExtensions)) {
-                return redirect()->back()->with('error', 'Only JPG, JPEG, PNG, GIF images are allowed')->withInput();
-            }
-            
-            $originalName = pathinfo($image->getClientOriginalName(), PATHINFO_FILENAME);
-            $originalName = preg_replace('/[^A-Za-z0-9\-]/', '_', $originalName);
-            $imageName = $originalName . '_' . date('Ymd_His') . '.' . $extension;
-
-            $image->move(public_path('img'), $imageName);
-            $product->image = 'img/' . $imageName;
+        if(!empty($validated['category_id']) && !tbl_category::where('category_id', $validated['category_id'])->where('status', 'active')->exists()) {
+            return back()->withInput()->withErrors(['category_id' => 'Please select an active category.']);
         }
-        $product->save();
 
-        return redirect('/staff/productList')->with('success', 'Product added successfully!');
+        $product = new tbl_product();
+        $product->name = $validated['name'];
+        $product->description = $validated['description'];
+        $product->price = $validated['price'];
+        $product->stock_quantity = $validated['stock_quantity'];
+        $product->min_stock_level = $validated['min_stock_level'];
+        $product->category_id = $validated['category_id'] ?? null;
+        $product->status = $validated['status'];
+
+        $newImagePath = null;
+
+        try {
+            if($request->hasFile('image')) {
+                $image = $request->file('image');
+                $imageName = 'product_'.\Illuminate\Support\Str::uuid().'.'.$image->extension();
+
+                \Illuminate\Support\Facades\File::ensureDirectoryExists(public_path('img/products'));
+
+                $image->move(public_path('img/products'), $imageName);
+
+                $newImagePath = 'img/products/'.$imageName;
+                $product->image = $newImagePath;
+            }
+
+            $product->save();
+
+        } catch(\Throwable $e) {
+            if($newImagePath && file_exists(public_path($newImagePath))) {
+                unlink(public_path($newImagePath));
+            }
+
+            report($e);
+
+            return back()->withInput()->with('error', 'Unable to save product. Please try again.');
+        }
+
+        return redirect('/staff/productList')->with('success', 'Product added successfully.');
     }
 
-    public function deleteProduct($id){
+    public function updateProductStatus(Request $request, $id){
         if(!session()->has('LoggedStaff')) {
             return redirect('/login');
         }
 
-        $product = tbl_product::find($id);
+        $validated = $request->validate([
+            'status' => 'required|in:active,inactive'
+        ]);
 
-        if($product) {
-            if($product->image && !empty($product->image)) {
-                $imagePath = public_path($product->image);
-                if(file_exists($imagePath)) {
-                    unlink($imagePath);
-                }
-            }
+        $product = tbl_product::findOrFail($id);
+        $product->status = $validated['status'];
+        $product->save();
 
-            $product->delete();
-            return redirect('/staff/productList')->with('success', 'Product deleted successfully!');
-        }
+        $message = $product->status === 'active'
+            ? 'Product activated successfully.'
+            : 'Product deactivated successfully.';
 
-        return redirect('/staff/productList')->with('error', 'Product not found');
+        return redirect('/staff/productList')->with('success', $message);
     }
 
     public function editProduct($id){
         if(!session()->has('LoggedStaff')) {
             return redirect('/login');
         }
-        
-        $product = tbl_product::find($id);
-        
-        if(!$product) {
-            return redirect('/staff/productList')->with('error', 'Product not found');
-        }
-        
-        $categories = tbl_category::where('status', 'active')->get();
-        
+
+        $product = tbl_product::findOrFail($id);
+
+        $categories = tbl_category::where(function($query) use ($product) {
+            $query->where('status', 'active');
+
+            if($product->category_id) {
+                $query->orWhere('category_id', $product->category_id);
+            }
+        })->orderBy('name')->get();
+
         return view('staff.editProductPage.editProductPage', [
             'product' => $product,
             'categories' => $categories
@@ -150,61 +233,68 @@ class StaffController extends Controller
             return redirect('/login');
         }
 
-        $product = tbl_product::find($id);
+        $product = tbl_product::findOrFail($id);
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:200',
-            'price' => 'required|numeric|min:0',
+            'price' => 'required|numeric|min:0|decimal:0,2',
             'description' => 'required|string',
             'stock_quantity' => 'required|integer|min:0',
             'min_stock_level' => 'required|integer|min:0',
-            'category_id' => 'nullable|exists:tbl_category,category_id'
+            'category_id' => 'nullable|exists:tbl_category,category_id',
+            'status' => 'required|in:active,inactive',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048'
         ]);
-    
-        if(!$product) {
-            return redirect('/staff/productList')->with('error', 'Product not found');
+
+        $categoryId = $validated['category_id'] ?? null;
+
+        if($categoryId && (string)$categoryId !== (string)$product->category_id && !tbl_category::where('category_id', $categoryId)->where('status', 'active')->exists()) {
+            return back()->withInput()->withErrors(['category_id' => 'Please select an active category.']);
         }
 
-        $product->name = $request->name;
-        $product->description = $request->description;
-        $product->price = $request->price;
-        $product->stock_quantity = $request->stock_quantity;
-        $product->min_stock_level = $request->min_stock_level;
-        $product->category_id = $request->category_id;
+        $oldImage = $product->image;
+        $newImagePath = null;
 
-        if($request->hasFile('image')) {
-            $image = $request->file('image');
-            
-            // Check file size (max 2MB)
-            if($image->getSize() > 2 * 1024 * 1024) {
-                return redirect()->back()->with('error', 'Image size must be less than 2MB')->withInput();
-            }
-            
-            // Check file extension
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif'];
-            $extension = strtolower($image->getClientOriginalExtension());
-            
-            if(!in_array($extension, $allowedExtensions)) {
-                return redirect()->back()->with('error', 'Only JPG, JPEG, PNG, GIF images are allowed')->withInput();
-            }
-            
-            // Delete old image if exists
-            if($product->image && file_exists(public_path($product->image))) {
-                unlink(public_path($product->image));
-            }
-            
-            // Upload new image
-            $originalName = pathinfo($image->getClientOriginalName(), PATHINFO_FILENAME);
-            $originalName = preg_replace('/[^A-Za-z0-9\-]/', '_', $originalName);
-            $imageName = $originalName . '_' . date('Ymd_His') . '.' . $extension;
+        $product->name = $validated['name'];
+        $product->description = $validated['description'];
+        $product->price = $validated['price'];
+        $product->stock_quantity = $validated['stock_quantity'];
+        $product->min_stock_level = $validated['min_stock_level'];
+        $product->category_id = $categoryId;
+        $product->status = $validated['status'];
 
-            $image->move(public_path('img'), $imageName);
-            $product->image = 'img/' . $imageName;
+        try {
+            if($request->hasFile('image')) {
+                $image = $request->file('image');
+                $imageName = 'product_'.\Illuminate\Support\Str::uuid().'.'.$image->extension();
+
+                \Illuminate\Support\Facades\File::ensureDirectoryExists(public_path('img/products'));
+
+                $image->move(public_path('img/products'), $imageName);
+
+                $newImagePath = 'img/products/'.$imageName;
+                $product->image = $newImagePath;
+            }
+
+            $product->save();
+
+        } catch(\Throwable $e) {
+            if($newImagePath && file_exists(public_path($newImagePath))) {
+                unlink(public_path($newImagePath));
+            }
+
+            report($e);
+
+            return back()->withInput()->with('error', 'Unable to update product. Please try again.');
         }
 
-        $product->save();
+        if($newImagePath && $oldImage && preg_match('/^img\/products\/product_[a-f0-9-]{36}\.(jpg|jpeg|png|webp|gif)$/', $oldImage)) {
+            if(!tbl_product::where('image', $oldImage)->exists() && is_file(public_path($oldImage))) {
+                \Illuminate\Support\Facades\File::delete(public_path($oldImage));
+            }
+        }
 
-        return redirect('/staff/productList')->with('success', 'Product updated successfully!');
+        return redirect('/staff/productList')->with('success', 'Product updated successfully.');
     }
 
     public function categoryList(){

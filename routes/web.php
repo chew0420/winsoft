@@ -58,7 +58,7 @@ Route::post('/superadmin/staffList/status/{id}', [SuperAdminController::class, '
 Route::get('/superadmin/productList', [SuperAdminController::class, 'productList'])->name('superadmin.productList');
 Route::get('/superadmin/productList/addProduct', [SuperAdminController::class, 'addProduct'])->name('superadmin.addProduct');
 Route::post('/superadmin/productList/store', [SuperAdminController::class, 'storeProduct'])->name('superadmin.storeProduct');
-Route::delete('/superadmin/productList/delete/{id}', [SuperAdminController::class, 'deleteProduct'])->name('superadmin.deleteProduct');
+Route::post('/superadmin/productList/status/{id}', [SuperAdminController::class, 'updateProductStatus'])->name('superadmin.updateProductStatus');
 Route::get('/superadmin/productList/edit/{id}', [SuperAdminController::class, 'editProduct'])->name('superadmin.editProduct');
 Route::post('/superadmin/productList/update/{id}', [SuperAdminController::class, 'updateProduct'])->name('superadmin.updateProduct');
 Route::get('/superadmin/categoryList', [SuperAdminController::class, 'categoryList'])->name('superadmin.categoryList');
@@ -100,7 +100,7 @@ Route::post('/staff/updateOrderStatus/{id}', [StaffController::class, 'updateOrd
 Route::get('/staff/productList', [StaffController::class, 'productList'])->name('staff.productList');
 Route::get('/staff/productList/addProduct', [StaffController::class, 'addProduct'])->name('staff.addProduct');
 Route::post('/staff/productList/store', [StaffController::class, 'storeProduct'])->name('staff.storeProduct');
-Route::delete('/staff/productList/delete/{id}', [StaffController::class, 'deleteProduct'])->name('staff.deleteProduct');
+Route::post('/staff/productList/status/{id}', [StaffController::class, 'updateProductStatus'])->name('staff.updateProductStatus');
 Route::get('/staff/productList/edit/{id}', [StaffController::class, 'editProduct'])->name('staff.editProduct');
 Route::post('/staff/productList/update/{id}', [StaffController::class, 'updateProduct'])->name('staff.updateProduct');
 Route::get('/staff/categoryList', [StaffController::class, 'categoryList'])->name('staff.categoryList');
