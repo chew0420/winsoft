@@ -30,6 +30,9 @@
                     <a href="/staff/categoryList" class="nav-link">
                         <i class="bi bi-grid"></i> Manage Category
                     </a>
+                    <a href="{{ url('/staff/customerMessages') }}" class="nav-link {{ request()->is('staff/customerMessages*') ? 'active' : '' }}">
+                        <i class="bi bi-envelope"></i> Customer Messages
+                    </a>
                     <hr class="bg-light">
                     <a href="/logout" class="nav-link">
                         <i class="bi bi-box-arrow-right"></i> Logout

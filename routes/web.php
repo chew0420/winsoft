@@ -12,6 +12,7 @@ use App\Http\Controllers\VisitorController;
 use App\Http\Controllers\SuperAdminController;
 use App\Http\Controllers\TechnicianController;
 use App\Http\Controllers\StaffController;
+use App\Http\Controllers\ContactMessageController;
 
 Route::get('/', [PageController::class, 'index']);
 Route::get('/mainPage',[PageController::class,'index']);
@@ -107,3 +108,9 @@ Route::delete('/staff/categoryList/delete/{id}', [StaffController::class, 'delet
 Route::get('/staff/categoryList/edit/{id}', [StaffController::class, 'editCategory'])->name('staff.editCategory');
 Route::post('/staff/categoryList/update/{id}', [StaffController::class, 'updateCategory'])->name('staff.updateCategory');
 Route::delete('/staff/categoryList/removeProduct/{id}', [StaffController::class, 'removeProductFromCategory']);
+Route::prefix('{role}/customerMessages')->where(['role' => 'staff|superadmin'])->group(function () {
+    Route::get('/', [ContactMessageController::class, 'index'])->name('customerMessages.index');
+    Route::get('/{id}', [ContactMessageController::class, 'show'])->whereNumber('id');
+    Route::post('/{id}/read', [ContactMessageController::class, 'markRead'])->whereNumber('id');
+    Route::post('/{id}/update', [ContactMessageController::class, 'update'])->whereNumber('id');
+});

@@ -39,6 +39,9 @@
                     <a href="/superadmin/serviceRequestList" class="nav-link">
                         <i class="bi bi-tools"></i> Manage Request
                     </a>
+                    <a href="{{ url('/superadmin/customerMessages') }}" class="nav-link {{ request()->is('superadmin/customerMessages*') ? 'active' : '' }}">
+                        <i class="bi bi-envelope"></i> Customer Messages
+                    </a>
                     <a href="{{ url('/superadmin/pageList') }}" class="nav-link {{ request()->is('superadmin/pageList', 'superadmin/pageBuilder/*', 'superadmin/webEditor/*') ? 'active' : '' }}">
                         <i class="bi bi-window-stack"></i> Website Pages
                     </a>
