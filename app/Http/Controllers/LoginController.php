@@ -14,22 +14,34 @@ class LoginController extends Controller
         return view("visitor.login.login");
     }
 
-    function check(Request $request){
-        session()->flush();
-        session()->start();
+    public function check(Request $request){
+        $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|string'
+        ]);
+
+        $request->session()->flush();
 
         $email = $request->input('email');
         $password = $request->input('password');
 
         $userInfo = DB::table('tbl_user')->where('email', $email)->first();
 
-        if ($userInfo){
-            if (Hash::check($password, $userInfo->password)) {
-                return $this->handleSuccessfulLogin($request, $userInfo, $email);
-            }
+        if(!$userInfo || !Hash::check($password, $userInfo->password)) {
+            return redirect()->back()->withInput($request->only('email'))->with('fail', 'Email or Password is Invalid!');
         }
 
-        return redirect()->back()->with('fail', 'Email or Password is Invalid !');
+        if(in_array($userInfo->role, ['admin', 'staff', 'technician'], true) && $userInfo->status !== 'active') {
+            return redirect()->back()->withInput($request->only('email'))->with('fail', 'Your account has been deactivated. Please contact the administrator.');
+        }
+
+        if(!in_array($userInfo->role, ['customer', 'admin', 'staff', 'technician'], true)) {
+            return redirect()->back()->with('fail', 'Invalid account role.');
+        }
+
+        $request->session()->regenerate();
+
+        return $this->handleSuccessfulLogin($request, $userInfo, $email);
     }
 
     private function clearSession($request)

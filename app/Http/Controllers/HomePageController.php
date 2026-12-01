@@ -209,7 +209,10 @@ class HomePageController extends Controller
             'technicians' => tbl_user::where('role', 'technician')->where('status', 'active')->count(),
             'stores' => tbl_store::active()->count(),
             'categories' => tbl_category::count(),
-            'low_stock' => tbl_product::where('status', 'active')->whereBetween('stock_quantity', [1, 5])->count(),
+            'low_stock' => tbl_product::where('status', 'active')
+                ->where('stock_quantity', '>', 0)
+                ->whereColumn('stock_quantity', '<=', 'min_stock_level')
+                ->count(),
             'out_of_stock' => tbl_product::where('status', 'active')->where('stock_quantity', '<=', 0)->count()
         ];
 
@@ -271,7 +274,10 @@ class HomePageController extends Controller
 
         // Inventory alerts
         $lowStockProducts = tbl_product::where('status', 'active')
-            ->where('stock_quantity', '<=', 5)
+            ->where(function($query) {
+                $query->where('stock_quantity', '<=', 0)
+                    ->orWhereColumn('stock_quantity', '<=', 'min_stock_level');
+            })
             ->orderBy('stock_quantity')
             ->limit(5)
             ->get();

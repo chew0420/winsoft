@@ -468,7 +468,7 @@
             <div class="sd-card-header">
                 <div>
                     <h2>Inventory Alerts</h2>
-                    <p>Products with five or fewer units in stock.</p>
+                    <p>Products at or below their minimum stock level.</p>
                 </div>
                 <a href="{{ url('/superadmin/productList') }}" class="sd-card-link">Manage Stock <i class="bi bi-arrow-right"></i></a>
             </div>

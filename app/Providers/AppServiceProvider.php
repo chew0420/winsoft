@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
 use App\Models\tbl_website_setting;
+use App\Http\Middleware\CheckEmployeeAccount;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,5 +25,6 @@ class AppServiceProvider extends ServiceProvider
         View::composer('*', function($view) {
             $view->with('websiteSettings', app('website.settings'));
         });
+        $this->app['router']->pushMiddlewareToGroup('web', CheckEmployeeAccount::class);
     }
 }

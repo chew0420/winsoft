@@ -19,66 +19,180 @@ use App\Models\tbl_store;
 
 class SuperAdminController extends Controller
 {
-    //
-    public function staffList(){
-        if(!session()->has('LoggedSuperadmin')) {
+    public function staffList(Request $request){
+        if(!$this->canManageStaff()) {
             return redirect('/login');
         }
 
-        $users = tbl_user::whereIn('role', ['staff', 'technician'])->orderBy('created_at')->get();
+        $role = $request->query('role', 'all');
+        $status = $request->query('status', 'all');
+        $search = $request->query('search', '');
+        $search = is_string($search) ? trim($search) : '';
+
+        if(!in_array($role, ['all', 'staff', 'technician'], true)) {
+            $role = 'all';
+        }
+
+        if(!in_array($status, ['all', 'active', 'inactive'], true)) {
+            $status = 'all';
+        }
+
+        $employees = tbl_user::whereIn('role', ['staff', 'technician']);
+
+        $stats = [
+            'total' => (clone $employees)->count(),
+            'active' => (clone $employees)->where('status', 'active')->count(),
+            'inactive' => (clone $employees)->where('status', 'inactive')->count(),
+            'technicians' => (clone $employees)->where('role', 'technician')->count()
+        ];
+
+        $query = clone $employees;
+
+        if($role !== 'all') {
+            $query->where('role', $role);
+        }
+
+        if($status !== 'all') {
+            $query->where('status', $status);
+        }
+
+        if($search !== '') {
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('email', 'like', '%'.$search.'%')
+                    ->orWhere('phone_number', 'like', '%'.$search.'%');
+            });
+        }
+
+        $users = $query->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+            ->orderByDesc('created_at')
+            ->orderByDesc('user_id')
+            ->paginate(10)
+            ->withQueryString();
 
         return view('superadmin.staffListPage.staffListPage', [
-            'users' => $users
+            'users' => $users,
+            'stats' => $stats,
+            'currentRole' => $role,
+            'currentStatus' => $status,
+            'search' => $search
         ]);
     }
 
-    public function addStaff()
-    {
-        if(!session()->has('LoggedSuperadmin')) {
+    public function addStaff(){
+        if(!$this->canManageStaff()) {
             return redirect('/login');
         }
-        
-        return view('superadmin.addStaffPage.addStaffPage');
+
+        $employee = new tbl_user();
+        $employee->role = 'staff';
+        $employee->status = 'active';
+
+        return view('superadmin.addStaffPage.addStaffPage', [
+            'employee' => $employee,
+            'isEdit' => false
+        ]);
     }
 
     public function storeStaff(Request $request){
-        if(!session()->has('LoggedSuperadmin')) {
+        if(!$this->canManageStaff()) {
             return redirect('/login');
         }
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:100',
-            'email' => 'required|email|unique:tbl_user,email',
+            'email' => 'required|email|max:255|unique:tbl_user,email',
             'phone_number' => 'nullable|string|max:20',
             'role' => 'required|in:staff,technician',
-            'password' => 'required|min:6'
+            'password' => 'required|string|min:8|max:72|confirmed'
         ]);
 
         $user = new tbl_user();
-        $user->name = $request->name;
-        $user->email = $request->email;
-        $user->phone_number = $request->phone_number;
-        $user->role = $request->role;
-        $user->password = Hash::make($request->password);
+        $user->name = $validated['name'];
+        $user->email = $validated['email'];
+        $user->phone_number = $validated['phone_number'] ?? null;
+        $user->role = $validated['role'];
+        $user->password = Hash::make($validated['password']);
         $user->status = 'active';
         $user->save();
 
-        return redirect('/superadmin/staffList')->with('success', 'Staff added successfully!');
+        return redirect('/superadmin/staffList')->with('success', 'Employee account created successfully.');
     }
 
-    public function deleteStaff($id){
-        if(!session()->has('LoggedSuperadmin')) {
+    public function editStaff($id){
+        if(!$this->canManageStaff()) {
             return redirect('/login');
         }
 
-        $user = tbl_user::find($id);
+        $employee = tbl_user::whereIn('role', ['staff', 'technician'])->findOrFail($id);
 
-        if($user) {
-            $user->delete();
-            return redirect('/superadmin/staffList')->with('success', 'Staff deleted successfully!');
+        return view('superadmin.addStaffPage.addStaffPage', [
+            'employee' => $employee,
+            'isEdit' => true
+        ]);
+    }
+
+    public function updateStaff(Request $request, $id){
+        if(!$this->canManageStaff()) {
+            return redirect('/login');
         }
 
-        return redirect('/superadmin/staffList')->with('error', 'User not found');
+        $employee = tbl_user::whereIn('role', ['staff', 'technician'])->findOrFail($id);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:100',
+            'email' => 'required|email|max:255|unique:tbl_user,email,'.$employee->user_id.',user_id',
+            'phone_number' => 'nullable|string|max:20',
+            'password' => 'nullable|string|min:8|max:72|confirmed'
+        ]);
+
+        $employee->name = $validated['name'];
+        $employee->email = $validated['email'];
+        $employee->phone_number = $validated['phone_number'] ?? null;
+
+        if(!empty($validated['password'])) {
+            $employee->password = Hash::make($validated['password']);
+        }
+
+        $employee->save();
+
+        return redirect('/superadmin/staffList')->with('success', 'Employee information updated successfully.');
+    }
+
+    public function updateStaffStatus(Request $request, $id){
+        if(!$this->canManageStaff()) {
+            return redirect('/login');
+        }
+
+        $validated = $request->validate([
+            'status' => 'required|in:active,inactive'
+        ]);
+
+        return \Illuminate\Support\Facades\DB::transaction(function() use ($validated, $id) {
+            $employee = tbl_user::whereIn('role', ['staff', 'technician'])
+                ->where('user_id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if($validated['status'] === 'inactive' && $employee->role === 'technician') {
+                $hasActiveJobs = tbl_service_request::where('technician_id', $employee->user_id)
+                    ->whereIn('status', ['pending', 'confirmed', 'in-progress'])
+                    ->exists();
+
+                if($hasActiveJobs) {
+                    return redirect('/superadmin/staffList')->with('error', 'This technician still has active service requests. Please complete or reassign the jobs before deactivating this account.');
+                }
+            }
+
+            $employee->status = $validated['status'];
+            $employee->save();
+
+            $message = $employee->status === 'active'
+                ? 'Employee account activated successfully.'
+                : 'Employee account deactivated successfully.';
+
+            return redirect('/superadmin/staffList')->with('success', $message);
+        });
     }
 
     public function productList()
@@ -1575,5 +1689,16 @@ class SuperAdminController extends Controller
         if(!tbl_store::where('image', $path)->exists() && File::isFile(public_path($path))) {
             File::delete(public_path($path));
         }
+    }
+
+    private function canManageStaff(){
+        if(!session()->has('LoggedSuperadmin')) {
+            return false;
+        }
+
+        return tbl_user::where('email', session()->get('LoggedSuperadmin'))
+            ->where('role', 'admin')
+            ->where('status', 'active')
+            ->exists();
     }
 }

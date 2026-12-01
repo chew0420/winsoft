@@ -52,7 +52,9 @@ Route::post('/customer/order/updateOrderStatus', [CustomerController::class, 'up
 Route::get('/superadmin/staffList', [SuperAdminController::class, 'staffList'])->name('superadmin.staffList');
 Route::get('/superadmin/staffList/addStaff', [SuperAdminController::class, 'addStaff'])->name('superadmin.addStaff');
 Route::post('/superadmin/staffList/store', [SuperAdminController::class, 'storeStaff'])->name('superadmin.storeStaff');
-Route::delete('/superadmin/staffList/delete/{id}', [SuperAdminController::class, 'deleteStaff'])->name('superadmin.deleteStaff');
+Route::get('/superadmin/staffList/edit/{id}', [SuperAdminController::class, 'editStaff'])->name('superadmin.editStaff');
+Route::post('/superadmin/staffList/update/{id}', [SuperAdminController::class, 'updateStaff'])->name('superadmin.updateStaff');
+Route::post('/superadmin/staffList/status/{id}', [SuperAdminController::class, 'updateStaffStatus'])->name('superadmin.updateStaffStatus');
 Route::get('/superadmin/productList', [SuperAdminController::class, 'productList'])->name('superadmin.productList');
 Route::get('/superadmin/productList/addProduct', [SuperAdminController::class, 'addProduct'])->name('superadmin.addProduct');
 Route::post('/superadmin/productList/store', [SuperAdminController::class, 'storeProduct'])->name('superadmin.storeProduct');
