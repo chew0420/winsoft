@@ -64,10 +64,11 @@ Route::post('/superadmin/productList/update/{id}', [SuperAdminController::class,
 Route::get('/superadmin/categoryList', [SuperAdminController::class, 'categoryList'])->name('superadmin.categoryList');
 Route::get('/superadmin/categoryList/addCategory', [SuperAdminController::class, 'addCategory'])->name('superadmin.addCategory');
 Route::post('/superadmin/categoryList/store', [SuperAdminController::class, 'storeCategory'])->name('superadmin.storeCategory');
-Route::delete('/superadmin/categoryList/delete/{id}', [SuperAdminController::class, 'deleteCategory'])->name('superadmin.deleteCategory');
 Route::get('/superadmin/categoryList/edit/{id}', [SuperAdminController::class, 'editCategory'])->name('superadmin.editCategory');
 Route::post('/superadmin/categoryList/update/{id}', [SuperAdminController::class, 'updateCategory'])->name('superadmin.updateCategory');
-Route::delete('/superadmin/categoryList/removeProduct/{id}', [SuperAdminController::class, 'removeProductFromCategory']);
+Route::post('/superadmin/categoryList/status/{id}', [SuperAdminController::class, 'updateCategoryStatus'])->name('superadmin.updateCategoryStatus');
+Route::delete('/superadmin/categoryList/{categoryId}/removeProduct/{productId}', [SuperAdminController::class, 'removeProductFromCategory'])->name('superadmin.removeProductFromCategory');
+Route::post('/superadmin/categoryList/{id}/assignProducts', [SuperAdminController::class, 'assignProductsToCategory'])->name('superadmin.assignProductsToCategory');
 Route::get('/superadmin/pageList', [SuperAdminController::class, 'pageList'])->name('superadmin.pageList');
 Route::get('/superadmin/webEditor/{id}', [SuperAdminController::class, 'webEditor'])->name('superadmin.webEditor');
 Route::post('/superadmin/webEditor/saveEdit/{id}', [SuperAdminController::class, 'saveEdit'])->name('superadmin.saveEdit');
@@ -106,10 +107,11 @@ Route::post('/staff/productList/update/{id}', [StaffController::class, 'updatePr
 Route::get('/staff/categoryList', [StaffController::class, 'categoryList'])->name('staff.categoryList');
 Route::get('/staff/categoryList/addCategory', [StaffController::class, 'addCategory'])->name('staff.addCategory');
 Route::post('/staff/categoryList/store', [StaffController::class, 'storeCategory'])->name('staff.storeCategory');
-Route::delete('/staff/categoryList/delete/{id}', [StaffController::class, 'deleteCategory'])->name('staff.deleteCategory');
 Route::get('/staff/categoryList/edit/{id}', [StaffController::class, 'editCategory'])->name('staff.editCategory');
 Route::post('/staff/categoryList/update/{id}', [StaffController::class, 'updateCategory'])->name('staff.updateCategory');
-Route::delete('/staff/categoryList/removeProduct/{id}', [StaffController::class, 'removeProductFromCategory']);
+Route::post('/staff/categoryList/status/{id}', [StaffController::class, 'updateCategoryStatus'])->name('staff.updateCategoryStatus');
+Route::delete('/staff/categoryList/{categoryId}/removeProduct/{productId}', [StaffController::class, 'removeProductFromCategory'])->name('staff.removeProductFromCategory');
+Route::post('/staff/categoryList/{id}/assignProducts', [StaffController::class, 'assignProductsToCategory'])->name('staff.assignProductsToCategory');
 Route::prefix('{role}/customerMessages')->where(['role' => 'staff|superadmin'])->group(function () {
     Route::get('/', [ContactMessageController::class, 'index'])->name('customerMessages.index');
     Route::get('/{id}', [ContactMessageController::class, 'show'])->whereNumber('id');

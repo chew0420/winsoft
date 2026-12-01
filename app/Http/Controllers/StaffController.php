@@ -297,25 +297,59 @@ class StaffController extends Controller
         return redirect('/staff/productList')->with('success', 'Product updated successfully.');
     }
 
-    public function categoryList(){
+    public function categoryList(Request $request){
         if(!session()->has('LoggedStaff')) {
             return redirect('/login');
         }
-        
-        $categories = tbl_category::all();
-        
-        foreach($categories as $category) {
-            $category->product_count = tbl_product::where('category_id', $category->category_id)->count();
+
+        $search = $request->query('search', '');
+        $search = is_string($search) ? trim($search) : '';
+        $status = $request->query('status', 'all');
+
+        if(!in_array($status, ['all', 'active', 'inactive'], true)) {
+            $status = 'all';
         }
-        
-        return view('staff.categoryListPage.categoryListPage', ['categories' => $categories]);
+
+        $stats = [
+            'total' => tbl_category::count(),
+            'active' => tbl_category::where('status', 'active')->count(),
+            'inactive' => tbl_category::where('status', 'inactive')->count(),
+            'uncategorized' => tbl_product::whereNull('category_id')->count()
+        ];
+
+        $query = tbl_category::withCount([
+            'products',
+            'products as active_products_count' => function($q) {
+                $q->where('status', 'active');
+            }
+        ]);
+
+        if($search !== '') {
+            $query->where('name', 'like', '%'.$search.'%');
+        }
+
+        if($status !== 'all') {
+            $query->where('status', $status);
+        }
+
+        $categories = $query->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+            ->orderBy('name')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('staff.categoryListPage.categoryListPage', [
+            'categories' => $categories,
+            'stats' => $stats,
+            'search' => $search,
+            'currentStatus' => $status
+        ]);
     }
 
     public function addCategory(){
         if(!session()->has('LoggedStaff')) {
             return redirect('/login');
         }
-        
+
         return view('staff.addCategoryPage.addCategoryPage');
     }
 
@@ -323,59 +357,85 @@ class StaffController extends Controller
         if(!session()->has('LoggedStaff')) {
             return redirect('/login');
         }
-    
-        $request->validate([
+
+        $request->merge([
+            'name' => is_string($request->name) ? trim($request->name) : $request->name
+        ]);
+
+        $validated = $request->validate([
             'name' => 'required|string|max:100|unique:tbl_category,name',
             'status' => 'required|in:active,inactive'
         ]);
-        
+
         $category = new tbl_category();
-        $category->name = $request->name;
-        $category->status = $request->status;
+        $category->name = $validated['name'];
+        $category->status = $validated['status'];
         $category->save();
-        
-        return redirect('/staff/categoryList')->with('success', 'Category added successfully!');
+
+        return redirect('/staff/categoryList')->with('success', 'Category created successfully.');
     }
 
-    public function deleteCategory($id){
+    public function updateCategoryStatus(Request $request, $id){
         if(!session()->has('LoggedStaff')) {
             return redirect('/login');
         }
 
-        $category = tbl_category::find($id);
+        $validated = $request->validate([
+            'status' => 'required|in:active,inactive'
+        ]);
 
-        if(!$category) {
-            return redirect('/staff/categories')->with('error', 'Category not found');
-        }
+        $category = tbl_category::findOrFail($id);
+        $category->status = $validated['status'];
+        $category->save();
 
-        $productCount = tbl_product::where('category_id', $id)->count();
-        if($productCount > 0) {
-            return redirect('/staff/categoryList')->with('error', 'Cannot delete category. It contains ' . $productCount . ' product(s). Reassign them first.');
-        }
+        $message = $category->status === 'active'
+            ? 'Category activated successfully.'
+            : 'Category deactivated successfully.';
 
-        $category->delete();
-
-        return redirect('/staff/categoryList')->with('success','Category deleted successfully!');
+        return redirect('/staff/categoryList')->with('success', $message);
     }
 
-    public function editCategory($id){
+    public function editCategory(Request $request, $id){
         if(!session()->has('LoggedStaff')) {
             return redirect('/login');
         }
 
-        $category = tbl_category::find($id);
+        $category = tbl_category::withCount('products')->findOrFail($id);
 
-        if(!$category) {
-            return redirect('/staff/categoryList')->with('error', 'Category not found');
+        $productSearch = $request->query('product_search', '');
+        $productSearch = is_string($productSearch) ? trim($productSearch) : '';
+
+        $productQuery = tbl_product::where('category_id', $id);
+
+        $productCount = (clone $productQuery)->count();
+
+        $categoryStats = [
+            'total' => $productCount,
+            'active' => (clone $productQuery)->where('status', 'active')->count(),
+            'inactive' => (clone $productQuery)->where('status', 'inactive')->count(),
+            'low_stock' => (clone $productQuery)->where('status', 'active')->where('stock_quantity', '>', 0)->whereColumn('stock_quantity', '<=', 'min_stock_level')->count(),
+            'out_of_stock' => (clone $productQuery)->where('status', 'active')->where('stock_quantity', '<=', 0)->count()
+        ];
+
+        if($productSearch !== '') {
+            $productQuery->where('name', 'like', '%'.$productSearch.'%');
         }
 
-        $productCount = tbl_product::where('category_id', $id)->count();
-        $products = tbl_product::where('category_id', $id)->get();
+        $products = $productQuery->orderBy('name')
+            ->paginate(10, ['*'], 'products_page')
+            ->withQueryString();
+
+        $availableProducts = tbl_product::whereNull('category_id')
+            ->orderBy('name')
+            ->get();
 
         return view('staff.editCategoryPage.editCategoryPage', [
             'category' => $category,
             'productCount' => $productCount,
-            'products' => $products
+            'products' => $products,
+            'categoryStats' => $categoryStats,
+            'availableProducts' => $availableProducts,
+            'productSearch' => $productSearch
         ]);
     }
 
@@ -384,37 +444,86 @@ class StaffController extends Controller
             return redirect('/login');
         }
 
-        $category = tbl_category::find($id);
+        $category = tbl_category::findOrFail($id);
 
-        if(!$category) {
-            return redirect('/staff/categoryList')->with('error', 'Category not found');
-        }
+        $request->merge([
+            'name' => is_string($request->name) ? trim($request->name) : $request->name
+        ]);
 
-        $request->validate([
-            'name' => 'required|string|max:100|unique:tbl_category,name,' . $id . ',category_id',
+        $validated = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:100',
+                \Illuminate\Validation\Rule::unique('tbl_category', 'name')->ignore($category->category_id, 'category_id')
+            ],
             'status' => 'required|in:active,inactive'
         ]);
 
-        $category->name = $request->name;
-        $category->status = $request->status;
+        $category->name = $validated['name'];
+        $category->status = $validated['status'];
         $category->save();
 
-        return redirect('/staff/categoryList')->with('success', 'Category updated successfully!');
+        return redirect('/staff/categoryList/edit/'.$id)->with('success', 'Category information updated successfully.');
     }
 
-    public function removeProductFromCategory($productId){
+    public function removeProductFromCategory($categoryId, $productId){
         if(!session()->has('LoggedStaff')) {
             return redirect('/login');
         }
 
-        $product = tbl_product::find($productId);
+        $category = tbl_category::findOrFail($categoryId);
 
-        if($product) {
-            $product->category_id = null;
-            $product->save();
-            return redirect()->back()->with('success', 'Product removed from category successfully!');
+        $updated = tbl_product::where('product_id', $productId)
+            ->where('category_id', $category->category_id)
+            ->update([
+                'category_id' => null
+            ]);
+
+        if(!$updated) {
+            return redirect('/staff/categoryList/edit/'.$categoryId)->with('error', 'This product does not belong to the selected category.');
         }
 
-        return redirect()->back()->with('error', 'Product not found');
+        return redirect('/staff/categoryList/edit/'.$categoryId)->with('success', 'Product removed from category successfully.');
+    }
+
+    public function assignProductsToCategory(Request $request, $id){
+        if(!session()->has('LoggedStaff')) {
+            return redirect('/login');
+        }
+
+        $validated = $request->validate([
+            'product_ids' => 'required|array|min:1|max:100',
+            'product_ids.*' => 'required|integer|distinct|exists:tbl_product,product_id'
+        ]);
+
+        return \Illuminate\Support\Facades\DB::transaction(function() use ($validated, $id) {
+            $category = tbl_category::where('category_id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if($category->status !== 'active') {
+                return redirect('/staff/categoryList/edit/'.$id)->with('error', 'Please activate this category before assigning products.');
+            }
+
+            $products = tbl_product::whereIn('product_id', $validated['product_ids'])
+                ->orderBy('product_id')
+                ->lockForUpdate()
+                ->get();
+
+            if($products->count() !== count($validated['product_ids']) || $products->contains(function($product) {
+                return $product->category_id !== null;
+            })) {
+                return redirect('/staff/categoryList/edit/'.$id)->with('error', 'Some selected products are no longer uncategorized. Please review your selection.');
+            }
+
+            tbl_product::whereIn('product_id', $validated['product_ids'])
+                ->whereNull('category_id')
+                ->update([
+                    'category_id' => $category->category_id
+                ]);
+
+            return redirect('/staff/categoryList/edit/'.$id)->with('success', $products->count().' product(s) assigned successfully.');
+        });
     }
 }

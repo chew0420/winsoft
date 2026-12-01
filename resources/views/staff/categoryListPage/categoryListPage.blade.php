@@ -3,18 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Category List | {{ $websiteSettings->website_name }}</title>
+    <title>Category Management | {{ $websiteSettings->website_name }}</title>
     @include('shared.favicon')
-    <link href="/css/staff.css" rel="stylesheet"/>
-    <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link href="{{ asset('css/staff.css') }}" rel="stylesheet">
 </head>
 <body>
     @include('staff.navBar')
     @include('staff.categoryListPage.categoryListPageContent')
-    <!-- Bootstrap JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
