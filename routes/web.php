@@ -84,6 +84,12 @@ Route::post('/superadmin/websiteSettings/update', [SuperAdminController::class, 
 Route::post('/superadmin/websiteSettings/reset/{type}', [SuperAdminController::class, 'resetWebsiteSettings']);
 Route::post('/superadmin/websiteSettings/footer', [SuperAdminController::class, 'updateFooterSettings'])->name('superadmin.websiteSettings.footer');
 Route::post('/superadmin/websiteSettings/contact', [SuperAdminController::class, 'updateContactSettings'])->name('superadmin.websiteSettings.contact');
+Route::get('/superadmin/storeList', [SuperAdminController::class, 'storeList'])->name('superadmin.storeList');
+Route::get('/superadmin/storeList/add', [SuperAdminController::class, 'addStore'])->name('superadmin.addStore');
+Route::post('/superadmin/storeList/add', [SuperAdminController::class, 'saveStore']);
+Route::get('/superadmin/storeList/edit/{id}', [SuperAdminController::class, 'editStore'])->name('superadmin.editStore');
+Route::post('/superadmin/storeList/edit/{id}', [SuperAdminController::class, 'updateStore']);
+Route::post('/superadmin/storeList/status/{id}', [SuperAdminController::class, 'updateStoreStatus']);
 Route::get('/', [SuperAdminController::class, 'visitorHome'])->name('home');
 Route::post('/technician/updateStatus/{id}', [TechnicianController::class, 'updateStatus']);
 Route::get('/technician/jobHistory', [TechnicianController::class, 'jobHistory']);

@@ -26,6 +26,15 @@
                     </div>
                 </div>
 
+                @if($errors->any())
+                    <div class="service-validation-errors">
+                        <strong><i class="fas fa-circle-exclamation"></i> Please check your booking information.</strong>
+                        @foreach($errors->all() as $error)
+                            <p>{{ $error }}</p>
+                        @endforeach
+                    </div>
+                @endif
+
                 <form method="post" action="{{ url('/customer/service') }}" id="serviceBookingForm">
                     @csrf
 
@@ -128,7 +137,7 @@
 
                     <div class="service-option-grid">
                         <label class="service-option-card" for="service_walkin">
-                            <input type="radio" name="service_option" id="service_walkin" value="walk-in" required>
+                            <input type="radio" name="service_option" id="service_walkin" value="walk-in" @checked(old('service_option') === 'walk-in' && $stores->isNotEmpty()) @disabled($stores->isEmpty())>
                             <div class="service-option-icon"><i class="fas fa-store"></i></div>
                             <div>
                                 <strong>Walk-in Service</strong>
@@ -137,7 +146,7 @@
                         </label>
 
                         <label class="service-option-card" for="service_door">
-                            <input type="radio" name="service_option" id="service_door" value="door-to-door" required>
+                            <input type="radio" name="service_option" id="service_door" value="door-to-door" @checked(old('service_option') === 'door-to-door' || $stores->isEmpty())>
                             <div class="service-option-icon"><i class="fas fa-house"></i></div>
                             <div>
                                 <strong>On-Site Service</strong>
@@ -147,41 +156,30 @@
                     </div>
 
                     <div id="walkInLocationWrapper" class="service-location-wrapper">
-                        <div class="service-section-title">
-                            <h3>Select Service Centre</h3>
-                            <p>Choose the Winsoft location you would like to visit.</p>
-                        </div>
+                        <div class="service-form-group">
+                            <label>Select Store Location *</label>
 
-                        <div class="service-location-options">
+                            <div class="service-location-options">
+                                @forelse($stores as $store)
+                                    <label class="service-location-card">
+                                        <input type="radio" name="store_id" value="{{ $store->store_id }}" data-days="{{ implode(',', $store->operating_days ?? []) }}" data-opening="{{ substr($store->opening_time, 0, 5) }}" data-closing="{{ substr($store->closing_time, 0, 5) }}" @checked(old('store_id') == $store->store_id)>
 
-                            <label class="service-location-card">
-                                <input type="radio" name="service_location" value="Winsoft Solution (HQ)">
+                                        <div class="service-location-icon"><i class="fas fa-store"></i></div>
 
-                                <div class="service-location-icon">
-                                    <i class="fas fa-store"></i>
-                                </div>
-
-                                <div class="service-location-info">
-                                    <strong>Winsoft Solution (HQ)</strong>
-                                    <span>17, Jalan Cempaka 1, Taman Bunga Cempaka Biru, 86400 Parit Raja, Batu Pahat, Johor</span>
-                                    <small>Monday - Saturday · 9:15 AM - 6:45 PM</small>
-                                </div>
-                            </label>
-
-                            <label class="service-location-card">
-                                <input type="radio" name="service_location" value="Winsoft Solution (BP)">
-
-                                <div class="service-location-icon">
-                                    <i class="fas fa-store"></i>
-                                </div>
-
-                                <div class="service-location-info">
-                                    <strong>Winsoft Solution (BP)</strong>
-                                    <span>15, Jalan Kuning, Taman Bukit Pasir, 83000 Batu Pahat, Johor</span>
-                                    <small>Monday - Saturday · 9:15 AM - 5:45 PM</small>
-                                </div>
-                            </label>
-
+                                        <div class="service-location-info">
+                                            <strong>{{ $store->store_name }}</strong>
+                                            <span>{{ $store->address }}</span>
+                                            <small>{{ $store->operating_days_label }}</small>
+                                            <small>{{ $store->business_hours }}</small>
+                                        </div>
+                                    </label>
+                                @empty
+                                    <div class="service-no-stores">
+                                        <i class="fas fa-circle-info"></i>
+                                        <p>No walk-in service locations are currently available. Please select Door-to-Door service instead.</p>
+                                    </div>
+                                @endforelse
+                            </div>
                         </div>
                     </div>
 
@@ -202,13 +200,23 @@
 
                     <div class="service-form-grid">
                         <div class="service-form-group">
-                            <label>Preferred Date <span>*</span></label>
-                            <input type="date" name="preferred_date" id="preferred_date" min="{{ now()->format('Y-m-d') }}" required>
+                            <label for="preferred_date">Preferred Date <span>*</span></label>
+                            <input type="date" name="preferred_date" id="preferred_date" min="{{ now('Asia/Kuala_Lumpur')->format('Y-m-d') }}" value="{{ old('preferred_date') }}" required>
                         </div>
 
                         <div class="service-form-group">
-                            <label>Preferred Time <span>*</span></label>
-                            <input type="time" name="preferred_time" id="preferred_time" step="1800" required>
+                            <label for="preferred_time">Preferred Time <span>*</span></label>
+                            <select name="preferred_time" id="preferred_time" required>
+                                <option value="">Select preferred time</option>
+                                @for($hour = 0; $hour < 24; $hour++)
+                                    @foreach(['00', '30'] as $minute)
+                                        @php
+                                            $time = sprintf('%02d:%s', $hour, $minute);
+                                        @endphp
+                                        <option value="{{ $time }}" @selected(old('preferred_time') === $time)>{{ date('h:i A', strtotime($time)) }}</option>
+                                    @endforeach
+                                @endfor
+                            </select>
                         </div>
                     </div>
 
@@ -305,52 +313,98 @@
     const addressWrapper = document.getElementById('serviceAddressWrapper');
     const addressField = document.getElementById('address');
     const locationWrapper = document.getElementById('walkInLocationWrapper');
-    const locationInputs = document.querySelectorAll('input[name="service_location"]');
+    const locationInputs = document.querySelectorAll('input[name="store_id"]');
+    const preferredDate = document.getElementById('preferred_date');
+    const preferredTime = document.getElementById('preferred_time');
 
     function updateServiceOption() {
         const selectedOption = document.querySelector('input[name="service_option"]:checked');
+        const isWalkIn = selectedOption && selectedOption.value === 'walk-in';
+        const isDoorToDoor = selectedOption && selectedOption.value === 'door-to-door';
 
-        if(!selectedOption) {
-            addressWrapper.style.display = 'none';
-            locationWrapper.style.display = 'none';
-            addressField.required = false;
+        addressWrapper.style.display = isDoorToDoor ? 'block' : 'none';
+        locationWrapper.style.display = isWalkIn ? 'block' : 'none';
 
-            locationInputs.forEach(input => {
-                input.required = false;
-            });
+        addressField.required = !!isDoorToDoor;
+        addressField.disabled = !isDoorToDoor;
 
-            return;
+        locationInputs.forEach(input => {
+            input.required = !!isWalkIn;
+            input.disabled = !isWalkIn;
+        });
+
+        updateStoreHours();
+    }
+
+    function updateStoreHours() {
+        const option = document.querySelector('input[name="service_option"]:checked');
+        const selectedStore = document.querySelector('input[name="store_id"]:checked');
+        const isWalkIn = option && option.value === 'walk-in';
+
+        preferredDate.setCustomValidity('');
+        preferredTime.setCustomValidity('');
+
+        const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Kuala_Lumpur',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23'
+        }).formatToParts(new Date());
+
+        const current = {};
+        parts.forEach(part => current[part.type] = part.value);
+
+        const today = `${current.year}-${current.month}-${current.day}`;
+        const currentTime = `${current.hour}:${current.minute}`;
+
+        preferredDate.min = today;
+
+        let opening = '00:00';
+        let closing = '24:00';
+        let isClosed = false;
+
+        if(isWalkIn && selectedStore) {
+            opening = selectedStore.dataset.opening;
+            closing = selectedStore.dataset.closing;
+
+            const operatingDays = selectedStore.dataset.days.split(',').map(Number);
+
+            if(preferredDate.value) {
+                const day = new Date(preferredDate.value + 'T00:00:00Z').getUTCDay() || 7;
+
+                if(!operatingDays.includes(day)) {
+                    isClosed = true;
+                    preferredDate.setCustomValidity('The selected store is closed on this day.');
+                }
+            }
         }
 
-        if(selectedOption.value === 'door-to-door') {
-            addressWrapper.style.display = 'block';
-            locationWrapper.style.display = 'none';
-            addressField.required = true;
+        Array.from(preferredTime.options).forEach(timeOption => {
+            if(!timeOption.value) return;
 
-            locationInputs.forEach(input => {
-                input.required = false;
-                input.checked = false;
-            });
-        } else {
-            addressWrapper.style.display = 'none';
-            locationWrapper.style.display = 'block';
-            addressField.required = false;
+            const time = timeOption.value;
+            const withinHours = time >= opening && time < closing;
+            const isPast = preferredDate.value === today && time <= currentTime;
+            const available = withinHours && !isPast && !isClosed;
 
-            locationInputs.forEach(input => {
-                input.required = true;
-            });
+            timeOption.disabled = !available;
+            timeOption.hidden = !available;
+        });
+
+        if(preferredTime.selectedOptions[0]?.disabled) {
+            preferredTime.value = '';
         }
     }
 
-    serviceOptions.forEach(option => {
-        option.addEventListener('change', updateServiceOption);
-    });
+    serviceOptions.forEach(option => option.addEventListener('change', updateServiceOption));
+    locationInputs.forEach(input => input.addEventListener('change', updateStoreHours));
+    preferredDate.addEventListener('change', updateStoreHours);
+    preferredTime.addEventListener('focus', updateStoreHours);
 
     updateServiceOption();
-
-    if(window.history.replaceState) {
-        window.history.replaceState(null, null, window.location.href);
-    }
 </script>
 </body>
 </html>

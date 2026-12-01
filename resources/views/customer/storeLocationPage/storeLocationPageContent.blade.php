@@ -4,38 +4,6 @@
     <link href="{{ asset('css/customer.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
-
-@php
-    $stores = [
-        [
-            'name' => 'Winsoft Solution (HQ)',
-            'label' => 'Headquarters',
-            'area' => 'Parit Raja, Johor',
-            'image' => 'img/editor_20260617_115308.jpeg',
-            'address' => '17, Jalan Cempaka 1, Taman Bunga Cempaka Biru, 86400 Parit Raja, Batu Pahat, Johor',
-            'phone' => '07-1234 5678',
-            'phone_link' => '+60712345678',
-            'opening' => '09:15',
-            'closing' => '18:45',
-            'hours' => '9:15 AM - 6:45 PM',
-            'map' => 'https://maps.app.goo.gl/UW84SctYLr9TPNLX7'
-        ],
-        [
-            'name' => 'Winsoft Solution (BP)',
-            'label' => 'Batu Pahat Branch',
-            'area' => 'Batu Pahat, Johor',
-            'image' => 'img/editor_20260617_115259.jpeg',
-            'address' => '15, Jalan Kuning, Taman Bukit Pasir, 83000 Batu Pahat, Johor',
-            'phone' => '018-666 9795',
-            'phone_link' => '+60186669795',
-            'opening' => '09:15',
-            'closing' => '17:45',
-            'hours' => '9:15 AM - 5:45 PM',
-            'map' => 'https://maps.app.goo.gl/njEqwBP5PbfDy24p6'
-        ]
-    ];
-@endphp
-
 <div class="sl-page">
     <div class="sl-container">
         <div class="sl-breadcrumb">
@@ -51,7 +19,7 @@
                 <p>Visit our stores for computer products, professional repairs and technical support. Our team is ready to assist you.</p>
                 <div class="sl-hero-meta">
                     <i class="fas fa-location-dot"></i>
-                    <span>{{ count($stores) }} Store Locations in Johor</span>
+                    <span>{{ $stores->count() }} Store Locations</span>
                 </div>
             </div>
             <div class="sl-hero-icon"><i class="fas fa-map-location-dot"></i></div>
@@ -67,13 +35,17 @@
         </div>
 
         <div class="sl-stores-grid">
-            @foreach($stores as $store)
+            @forelse($stores as $store)
                 <article class="sl-store-card">
                     <div class="sl-image-wrapper">
-                        <img src="{{ asset($store['image']) }}" alt="{{ $store['name'] }}" class="sl-store-image">
+                        @if($store->image_url)
+                            <img src="{{ $store->image_url }}" alt="{{ $store->store_name }}" class="sl-store-image">
+                        @endif
+
                         <div class="sl-image-fallback"><i class="fas fa-store"></i></div>
-                        <span class="sl-store-label">{{ $store['label'] }}</span>
-                        <span class="sl-store-status" data-opening="{{ $store['opening'] }}" data-closing="{{ $store['closing'] }}">
+                        <span class="sl-store-label">{{ $store->type_label }}</span>
+
+                        <span class="sl-store-status" data-opening="{{ $store->opening_time }}" data-closing="{{ $store->closing_time }}" data-days="{{ implode(',', $store->operating_days ?? []) }}">
                             <span class="sl-status-dot"></span>
                             <span class="sl-status-text">Checking hours...</span>
                         </span>
@@ -81,8 +53,8 @@
 
                     <div class="sl-store-body">
                         <div class="sl-store-heading">
-                            <h3>{{ $store['name'] }}</h3>
-                            <span><i class="fas fa-location-dot"></i> {{ $store['area'] }}</span>
+                            <h3>{{ $store->store_name }}</h3>
+                            <span><i class="fas fa-location-dot"></i> {{ $store->city }}, {{ $store->state }}</span>
                         </div>
 
                         <div class="sl-store-details">
@@ -90,17 +62,29 @@
                                 <div class="sl-detail-icon"><i class="fas fa-map-marker-alt"></i></div>
                                 <div class="sl-detail-content">
                                     <span>Store Address</span>
-                                    <p>{{ $store['address'] }}</p>
+                                    <p>{{ $store->address }}</p>
                                 </div>
                             </div>
 
-                            <div class="sl-detail-item">
-                                <div class="sl-detail-icon"><i class="fas fa-phone"></i></div>
-                                <div class="sl-detail-content">
-                                    <span>Contact Number</span>
-                                    <a href="tel:{{ $store['phone_link'] }}">{{ $store['phone'] }}</a>
+                            @if($store->phone_number)
+                                <div class="sl-detail-item">
+                                    <div class="sl-detail-icon"><i class="fas fa-phone"></i></div>
+                                    <div class="sl-detail-content">
+                                        <span>Contact Number</span>
+                                        <a href="{{ $store->phone_link }}">{{ $store->phone_number }}</a>
+                                    </div>
                                 </div>
-                            </div>
+                            @endif
+
+                            @if($store->email)
+                                <div class="sl-detail-item">
+                                    <div class="sl-detail-icon"><i class="fas fa-envelope"></i></div>
+                                    <div class="sl-detail-content">
+                                        <span>Email Address</span>
+                                        <a href="mailto:{{ $store->email }}">{{ $store->email }}</a>
+                                    </div>
+                                </div>
+                            @endif
 
                             <div class="sl-detail-item">
                                 <div class="sl-detail-icon"><i class="fas fa-clock"></i></div>
@@ -108,25 +92,41 @@
                                     <span>Business Hours</span>
                                     <div class="sl-business-hours">
                                         <div class="sl-hours-row">
-                                            <span>Monday - Saturday</span>
-                                            <strong>{{ $store['hours'] }}</strong>
+                                            <span>{{ $store->operating_days_label }}</span>
+                                            <strong>{{ $store->business_hours }}</strong>
                                         </div>
                                         <div class="sl-hours-row">
-                                            <span>Sunday</span>
-                                            <strong class="sl-closed-text">Closed</strong>
+                                            <span>Other Days</span>
+                                            <strong class="sl-closed-text">{{ count($store->operating_days ?? []) === 7 ? 'Open Daily' : 'Closed' }}</strong>
                                         </div>
                                     </div>
                                 </div>
                             </div>
+
+                            @if($store->accept_service_booking)
+                                <div class="sl-service-available">
+                                    <i class="fas fa-circle-check"></i> Repair Service Available
+                                </div>
+                            @endif
                         </div>
 
                         <div class="sl-store-actions">
-                            <a href="{{ $store['map'] }}" target="_blank" rel="noopener noreferrer" class="sl-direction-btn"><i class="fas fa-location-arrow"></i> Get Directions <i class="fas fa-arrow-up-right-from-square sl-external-icon"></i></a>
-                            <a href="tel:{{ $store['phone_link'] }}" class="sl-call-btn"><i class="fas fa-phone"></i> Call Store</a>
+                            <a href="{{ $store->directions_url }}" target="_blank" rel="noopener noreferrer" class="sl-direction-btn"><i class="fas fa-location-arrow"></i> Get Directions</a>
+
+                            @if($store->phone_number)
+                                <a href="{{ $store->phone_link }}" class="sl-call-btn"><i class="fas fa-phone"></i> Call Store</a>
+                            @endif
                         </div>
                     </div>
                 </article>
-            @endforeach
+            @empty
+                <div class="sl-empty-state">
+                    <i class="fas fa-store"></i>
+                    <h3>No store locations available</h3>
+                    <p>Please check back later or contact our customer support team.</p>
+                    <a href="{{ url('/customer/contactUs') }}" class="sl-book-btn">Contact Us</a>
+                </div>
+            @endforelse
         </div>
 
         <section class="sl-support-banner">
@@ -159,6 +159,17 @@
         const current = {};
         parts.forEach(part => current[part.type] = part.value);
 
+        const weekdays = {
+            Mon: 1,
+            Tue: 2,
+            Wed: 3,
+            Thu: 4,
+            Fri: 5,
+            Sat: 6,
+            Sun: 7
+        };
+
+        const currentDay = weekdays[current.weekday];
         const currentMinutes = Number(current.hour) * 60 + Number(current.minute);
 
         function toMinutes(time) {
@@ -167,9 +178,11 @@
         }
 
         document.querySelectorAll('.sl-store-status').forEach(store => {
+            const operatingDays = store.dataset.days.split(',').map(Number);
             const opening = toMinutes(store.dataset.opening);
             const closing = toMinutes(store.dataset.closing);
-            const isOpen = current.weekday !== 'Sun' && currentMinutes >= opening && currentMinutes < closing;
+
+            const isOpen = operatingDays.includes(currentDay) && currentMinutes >= opening && currentMinutes < closing;
 
             store.classList.toggle('sl-status-open', isOpen);
             store.classList.toggle('sl-status-closed', !isOpen);

@@ -15,6 +15,7 @@ use App\Models\tbl_page_section;
 use App\Models\tbl_website_setting;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Models\tbl_store;
 
 class SuperAdminController extends Controller
 {
@@ -1375,5 +1376,204 @@ class SuperAdminController extends Controller
         $order->save();
         
         return redirect()->back()->with('success', 'Order status updated successfully!');
+    }
+
+    public function storeList(){
+        if(!session()->has('LoggedSuperadmin')) {
+            return redirect('/login');
+        }
+
+        $stores = tbl_store::withCount('serviceRequests')
+            ->orderBy('display_order')
+            ->orderBy('store_id')
+            ->get();
+
+        $stats = [
+            'total' => $stores->count(),
+            'active' => $stores->where('status', 'active')->count(),
+            'inactive' => $stores->where('status', 'inactive')->count(),
+            'bookable' => $stores->where('status', 'active')->where('accept_service_booking', true)->count()
+        ];
+
+        return view('superadmin.storeListPage.storeListPage', [
+            'stores' => $stores,
+            'stats' => $stats
+        ]);
+    }
+
+    public function addStore(){
+        if(!session()->has('LoggedSuperadmin')) {
+            return redirect('/login');
+        }
+
+        $store = new tbl_store([
+            'store_type' => 'branch',
+            'state' => 'Johor',
+            'opening_time' => '09:15:00',
+            'closing_time' => '18:00:00',
+            'operating_days' => [1, 2, 3, 4, 5, 6],
+            'accept_service_booking' => true,
+            'status' => 'active',
+            'display_order' => (tbl_store::max('display_order') ?? 0) + 1
+        ]);
+
+        return view('superadmin.storeFormPage.storeFormPage', [
+            'store' => $store,
+            'isEdit' => false
+        ]);
+    }
+
+    public function editStore($id){
+        if(!session()->has('LoggedSuperadmin')) {
+            return redirect('/login');
+        }
+
+        $store = tbl_store::findOrFail($id);
+
+        return view('superadmin.storeFormPage.storeFormPage', [
+            'store' => $store,
+            'isEdit' => true
+        ]);
+    }
+
+    private function validateStore(Request $request){
+        $validated = $request->validate([
+            'store_name' => 'required|string|max:150',
+            'store_type' => 'required|in:headquarters,branch',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:max_width=6000,max_height=6000',
+            'address' => 'required|string|max:1000',
+            'city' => 'required|string|max:100',
+            'state' => 'required|string|max:100',
+            'postcode' => 'required|digits:5',
+            'phone_number' => 'nullable|string|max:30|regex:/^\+?[0-9 ()-]+$/',
+            'email' => 'nullable|email|max:255',
+            'opening_time' => 'required|date_format:H:i',
+            'closing_time' => 'required|date_format:H:i|after:opening_time',
+            'operating_days' => 'required|array|min:1|max:7',
+            'operating_days.*' => 'required|integer|between:1,7|distinct',
+            'map_url' => 'nullable|url:https|max:500',
+            'accept_service_booking' => 'required|boolean',
+            'status' => 'required|in:active,inactive',
+            'display_order' => 'required|integer|min:0|max:999999'
+        ]);
+
+        $validated['operating_days'] = array_map('intval', $validated['operating_days']);
+        sort($validated['operating_days']);
+
+        $validated['accept_service_booking'] = $request->boolean('accept_service_booking');
+
+        unset($validated['image']);
+
+        return $validated;
+    }
+
+    public function saveStore(Request $request){
+        if(!session()->has('LoggedSuperadmin')) {
+            return redirect('/login');
+        }
+
+        $validated = $this->validateStore($request);
+        $imagePath = null;
+
+        try {
+            if($request->hasFile('image')) {
+                $imagePath = $this->uploadStoreImage($request->file('image'));
+            }
+
+            $validated['image'] = $imagePath;
+
+            tbl_store::create($validated);
+        } catch(\Throwable $e) {
+            $this->deleteStoreImage($imagePath);
+            report($e);
+
+            return redirect()->back()->withInput()->with('error', 'Unable to create store. Please try again.');
+        }
+
+        return redirect('/superadmin/storeList')->with('success', 'New store added successfully.');
+    }
+
+    public function updateStore(Request $request, $id){
+        if(!session()->has('LoggedSuperadmin')) {
+            return redirect('/login');
+        }
+
+        $store = tbl_store::findOrFail($id);
+        $validated = $this->validateStore($request);
+        $newImage = null;
+
+        try {
+            if($request->hasFile('image')) {
+                $newImage = $this->uploadStoreImage($request->file('image'));
+            }
+
+            $oldImage = DB::transaction(function() use ($id, $validated, $newImage) {
+                $store = tbl_store::where('store_id', $id)->lockForUpdate()->firstOrFail();
+                $oldImage = $store->image;
+
+                $store->fill($validated);
+
+                if($newImage) {
+                    $store->image = $newImage;
+                }
+
+                $store->save();
+
+                return $oldImage;
+            });
+        } catch(\Throwable $e) {
+            $this->deleteStoreImage($newImage);
+            report($e);
+
+            return redirect()->back()->withInput()->with('error', 'Unable to update store. Please try again.');
+        }
+
+        if($newImage) {
+            $this->deleteStoreImage($oldImage);
+        }
+
+        return redirect('/superadmin/storeList')->with('success', 'Store information updated successfully.');
+    }
+
+    public function updateStoreStatus(Request $request, $id){
+        if(!session()->has('LoggedSuperadmin')) {
+            return redirect('/login');
+        }
+
+        $validated = $request->validate([
+            'status' => 'required|in:active,inactive'
+        ]);
+
+        $store = tbl_store::findOrFail($id);
+        $store->status = $validated['status'];
+        $store->save();
+
+        $message = $store->status === 'active' ? 'Store activated successfully.' : 'Store deactivated successfully.';
+
+        return redirect('/superadmin/storeList')->with('success', $message);
+    }
+
+    private function uploadStoreImage($image){
+        $directory = public_path('img/stores');
+
+        File::ensureDirectoryExists($directory);
+
+        $filename = 'store_'.Str::uuid().'.'.$image->extension();
+
+        $image->move($directory, $filename);
+
+        return 'img/stores/'.$filename;
+    }
+
+    private function deleteStoreImage($path){
+        if(!$path) return;
+
+        if(!preg_match('/^img\/stores\/store_[a-f0-9-]{36}\.(jpg|jpeg|png|webp)$/i', $path)) {
+            return;
+        }
+
+        if(!tbl_store::where('image', $path)->exists() && File::isFile(public_path($path))) {
+            File::delete(public_path($path));
+        }
     }
 }

@@ -45,6 +45,9 @@
                     <a href="{{ url('/superadmin/websiteSettings') }}" class="nav-link {{ request()->is('superadmin/websiteSettings*') ? 'active' : '' }}">
                         <i class="bi bi-gear"></i> Website Settings
                     </a>
+                    <a href="{{ url('/superadmin/storeList') }}" class="nav-link {{ request()->is('superadmin/storeList*') ? 'active' : '' }}">
+                        <i class="bi bi-shop"></i> Store Management
+                    </a>
                     <hr class="bg-light">
                     <a href="/logout" class="nav-link">
                         <i class="bi bi-box-arrow-right"></i> Logout

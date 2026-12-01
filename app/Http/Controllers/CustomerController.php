@@ -10,6 +10,7 @@ use App\Models\tbl_service_request;
 use App\Models\tbl_cart;
 use App\Models\tbl_order;
 use App\Models\tbl_contact_message;
+use App\Models\tbl_store;
 
 class CustomerController extends Controller
 {
@@ -40,15 +41,22 @@ class CustomerController extends Controller
             return redirect('/login');
         }
 
-        $customerEmail = session()->get('LoggedCustomer');
-        $customer = tbl_user::where('email', $customerEmail)->first();
+        $customer = tbl_user::where('email', session()->get('LoggedCustomer'))->first();
 
-        $showPopup = false;
-        $requestId = '';
+        if(!$customer) {
+            return redirect('/login');
+        }
+
+        $stores = tbl_store::bookable()
+            ->orderBy('display_order')
+            ->orderBy('store_id')
+            ->get();
+
         return view('customer.servicePage.servicePage', [
             'customer' => $customer,
-            'showPopup' => $showPopup,
-            'requestId' => $requestId
+            'stores' => $stores,
+            'showPopup' => session()->has('service_request_id'),
+            'requestId' => session('service_request_id', '')
         ]);
     }
 
@@ -57,6 +65,14 @@ class CustomerController extends Controller
             return redirect('/login');
         }
 
+        $customer = tbl_user::where('email', session()->get('LoggedCustomer'))->first();
+
+        if(!$customer) {
+            return redirect('/login');
+        }
+
+        $today = now('Asia/Kuala_Lumpur')->format('Y-m-d');
+
         $validated = $request->validate([
             'service_type' => 'required|string|max:50',
             'service_option' => 'required|in:walk-in,door-to-door',
@@ -64,42 +80,86 @@ class CustomerController extends Controller
             'device_brand' => 'required|string|max:50',
             'device_model' => 'nullable|string|max:100',
             'problem_description' => 'required|string|max:2000',
-            'service_location' => 'nullable|required_if:service_option,walk-in|in:Winsoft Solution (HQ),Winsoft Solution (BP)',
-            'address' => 'nullable|required_if:service_option,door-to-door|string|max:500',
-            'preferred_date' => 'required|date|after_or_equal:today',
-            'preferred_time' => 'required|date_format:H:i'
+            'store_id' => 'exclude_unless:service_option,walk-in|required|integer|exists:tbl_store,store_id',
+            'address' => 'exclude_unless:service_option,door-to-door|required|string|max:500',
+            'preferred_date' => 'required|date_format:Y-m-d|after_or_equal:'.$today,
+            'preferred_time' => ['required', 'date_format:H:i', 'regex:/^(?:[01][0-9]|2[0-3]):(?:00|30)$/']
         ]);
 
-        $customerEmail = session()->get('LoggedCustomer');
-        $customer = tbl_user::where('email', $customerEmail)->first();
+        $store = null;
 
-        $service = new tbl_service_request();
-        $service->customer_id = $customer->user_id;
-        $service->service_type = $validated['service_type'];
-        $service->service_option = $validated['service_option'];
-        $service->device_type = $validated['device_type'];
-        $service->device_brand = $validated['device_brand'];
-        $service->device_model = $validated['device_model'] ?? null;
-        $service->problem_description = $validated['problem_description'];
-        $service->preferred_date = $validated['preferred_date'];
-        $service->preferred_time = $validated['preferred_time'];
-        $service->status = 'pending';
+        $appointment = \Carbon\Carbon::createFromFormat(
+            'Y-m-d H:i',
+            $validated['preferred_date'].' '.$validated['preferred_time'],
+            'Asia/Kuala_Lumpur'
+        );
 
-        if($validated['service_option'] === 'door-to-door') {
-            $service->address = $validated['address'];
-            $service->service_location = null;
-        } else {
-            $service->address = null;
-            $service->service_location = $validated['service_location'];
+        if($appointment->lessThanOrEqualTo(now('Asia/Kuala_Lumpur'))) {
+            return redirect()->back()->withInput()->withErrors([
+                'preferred_time' => 'Please select a future appointment time.'
+            ]);
         }
 
-        $service->save();
+        return \Illuminate\Support\Facades\DB::transaction(function() use ($validated, $customer, $appointment) {
+            $store = null;
 
-        return view('customer.servicePage.servicePage', [
-            'customer' => $customer,
-            'showPopup' => true,
-            'requestId' => $service->request_id
-        ]);
+            if($validated['service_option'] === 'walk-in') {
+                $store = tbl_store::bookable()
+                    ->where('store_id', $validated['store_id'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if(!$store) {
+                    return redirect()->back()->withInput()->withErrors([
+                        'store_id' => 'This store is no longer available for service booking.'
+                    ]);
+                }
+
+                $operatingDays = array_map('intval', $store->operating_days ?? []);
+
+                if(!in_array($appointment->dayOfWeekIso, $operatingDays, true)) {
+                    return redirect()->back()->withInput()->withErrors([
+                        'preferred_date' => 'The selected store is closed on this day.'
+                    ]);
+                }
+
+                $openingTime = substr($store->opening_time, 0, 5);
+                $closingTime = substr($store->closing_time, 0, 5);
+                $preferredTime = $validated['preferred_time'];
+
+                if($preferredTime < $openingTime || $preferredTime >= $closingTime) {
+                    return redirect()->back()->withInput()->withErrors([
+                        'preferred_time' => 'Please select a time within the store business hours: '.$store->business_hours
+                    ]);
+                }
+            }
+
+            $service = new tbl_service_request();
+            $service->customer_id = $customer->user_id;
+            $service->service_type = $validated['service_type'];
+            $service->service_option = $validated['service_option'];
+            $service->device_type = $validated['device_type'];
+            $service->device_brand = $validated['device_brand'];
+            $service->device_model = $validated['device_model'] ?? null;
+            $service->problem_description = $validated['problem_description'];
+            $service->preferred_date = $validated['preferred_date'];
+            $service->preferred_time = $validated['preferred_time'];
+            $service->status = 'pending';
+
+            if($store) {
+                $service->store_id = $store->store_id;
+                $service->service_location = $store->store_name;
+                $service->address = null;
+            } else {
+                $service->store_id = null;
+                $service->service_location = null;
+                $service->address = $validated['address'];
+            }
+
+            $service->save();
+
+            return redirect('/customer/service')->with('service_request_id', $service->request_id);
+        });
     }
 
     public function serviceRequests(Request $request){
@@ -215,7 +275,14 @@ class CustomerController extends Controller
     }
 
     public function storeLocation(){
-        return view('customer.storeLocationPage.storeLocationPage');
+        $stores = tbl_store::active()
+            ->orderBy('display_order')
+            ->orderBy('store_id')
+            ->get();
+
+        return view('customer.storeLocationPage.storeLocationPage', [
+            'stores' => $stores
+        ]);
     }
 
     public function productDetail ($id){

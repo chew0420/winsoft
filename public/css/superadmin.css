@@ -1534,3 +1534,361 @@
         font-size: 15px;
     }
 }
+
+/* =========================================================
+   STORE MANAGEMENT
+========================================================= */
+
+.sm-page [hidden] {
+    display: none !important;
+}
+
+.sm-icon-green {
+    background: #ecfdf5;
+    color: #15803d;
+}
+
+.sm-add-btn,
+.sm-edit-btn,
+.sm-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 10px 15px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.sm-add-btn {
+    background: #2563eb;
+    color: #fff;
+}
+
+.sm-add-btn:hover {
+    background: #1d4ed8;
+    color: #fff;
+}
+
+/* Filters */
+
+.sm-filter-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 160px 180px;
+    gap: 12px;
+    padding: 0 24px 18px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.sm-filter-bar .pl-search input {
+    width: 100%;
+}
+
+.sm-filter-bar .form-select,
+.sm-page .ws-form-group .form-select {
+    min-height: 42px;
+    border-color: #dbe1e8;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+/* Store Cards */
+
+.sm-store-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    padding: 0 24px 24px;
+    background: #f8fafc;
+}
+
+.sm-store-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.sm-store-image {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 210px;
+    overflow: hidden;
+    background: #e2e8f0;
+}
+
+.sm-store-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sm-image-fallback {
+    color: #94a3b8;
+    font-size: 55px;
+}
+
+.sm-store-type,
+.sm-status {
+    position: absolute;
+    top: 15px;
+    padding: 7px 11px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.sm-store-type {
+    left: 15px;
+    background: #1f2937;
+    color: #fff;
+}
+
+.sm-status {
+    right: 15px;
+}
+
+.sm-status-active {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.sm-status-inactive {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.sm-store-body {
+    flex: 1;
+    padding: 22px;
+}
+
+.sm-store-heading small {
+    color: #94a3b8;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.sm-store-heading h3 {
+    margin: 6px 0;
+    color: #1f2937;
+    font-size: 19px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.sm-store-heading > span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.sm-store-details {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 18px;
+    padding: 18px 0;
+    border-top: 1px solid #eef0f2;
+}
+
+.sm-store-details > div {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: #475569;
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.sm-store-details > div > i {
+    flex-shrink: 0;
+    color: #94a3b8;
+}
+
+.sm-store-details strong {
+    display: block;
+    color: #334155;
+    font-weight: 600;
+}
+
+.sm-store-meta {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 7px;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 11px;
+}
+
+.sm-store-footer {
+    display: flex;
+    gap: 10px;
+    padding: 16px 22px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.sm-store-footer form {
+    margin: 0;
+}
+
+.sm-edit-btn {
+    flex: 1;
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.sm-edit-btn:hover {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.sm-deactivate {
+    border-color: #fecaca;
+    background: #fff;
+    color: #dc2626;
+}
+
+.sm-deactivate:hover {
+    background: #fef2f2;
+}
+
+.sm-activate {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+    color: #15803d;
+}
+
+.sm-activate:hover {
+    background: #dcfce7;
+}
+
+/* Store Form Image */
+
+.sm-upload-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 250px;
+    overflow: hidden;
+    padding: 20px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    cursor: pointer;
+}
+
+.sm-upload-area:hover {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+
+.sm-upload-area img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+/* Operating Days */
+
+.sm-day-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.sm-day-option {
+    position: relative;
+    cursor: pointer;
+}
+
+.sm-day-option input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.sm-day-option span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 65px;
+    min-height: 43px;
+    padding: 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #64748b !important;
+    font-size: 12px;
+    transition: 0.2s ease;
+}
+
+.sm-day-option input:checked + span {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff !important;
+}
+
+.sm-day-option input:focus-visible + span {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 3px;
+}
+
+@media (max-width: 1000px) {
+    .sm-store-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .sm-filter-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sm-filter-bar .pl-search {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 576px) {
+    .sm-store-grid {
+        padding: 0 15px 15px;
+    }
+
+    .sm-filter-bar {
+        padding: 0 15px 15px;
+    }
+
+    .sm-store-image {
+        height: 180px;
+    }
+
+    .sm-store-body {
+        padding: 18px;
+    }
+
+    .sm-store-footer {
+        padding: 15px;
+    }
+
+    .sm-day-option span {
+        min-width: 52px;
+    }
+
+    .sm-upload-area {
+        height: 180px;
+    }
+}

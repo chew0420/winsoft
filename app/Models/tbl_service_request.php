@@ -19,4 +19,8 @@ class tbl_service_request extends Model
     {
         return $this->belongsTo(tbl_user::class, 'technician_id', 'user_id');
     }
+
+    public function store(){
+        return $this->belongsTo(tbl_store::class, 'store_id', 'store_id');
+    }
 }
