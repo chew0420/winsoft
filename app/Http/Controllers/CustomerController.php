@@ -15,25 +15,109 @@ use App\Models\tbl_store;
 class CustomerController extends Controller
 {
     //
-    public function shop(Request $request) {
-        $categories = tbl_category::all();
-
-        $selected_category = $request->input('category');
-        $query = tbl_product::where('status', 'active');
-        if($selected_category) {
-            // First get the category ID from category name
-            $category = tbl_category::where('name', $selected_category)->first();
-            if($category) {
-                $query->where('category_id', $category->category_id);
-            }
-        }
-        $products = $query->get();
-
-        if(session()->has('LoggedCustomer')) {
-            return view('customer.shopPage.shopPage', ['products'=> $products , 'categories'=> $categories, 'selected_category' => $selected_category]);
-        } else {
+    public function shop(Request $request){
+        if(!session()->has('LoggedCustomer')) {
             return redirect('/shop');
         }
+
+        $customer = tbl_user::where('email', session()->get('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->first();
+
+        if(!$customer) {
+            return redirect('/login');
+        }
+
+        $validated = $request->validate([
+            'search' => 'nullable|string|max:200',
+            'category' => 'nullable|string|max:100',
+            'sort' => 'nullable|in:latest,price_asc,price_desc,name_asc,name_desc',
+            'min_price' => 'nullable|numeric|min:0',
+            'max_price' => 'nullable|numeric|min:0',
+            'in_stock' => 'nullable|in:1'
+        ]);
+
+        $search = trim($validated['search'] ?? '');
+        $selected_category = $validated['category'] ?? null;
+        $sort = $validated['sort'] ?? 'latest';
+        $minPrice = $validated['min_price'] ?? null;
+        $maxPrice = $validated['max_price'] ?? null;
+        $inStock = ($validated['in_stock'] ?? null) == '1';
+
+        if($minPrice !== null && $maxPrice !== null && $minPrice > $maxPrice) {
+            return redirect('/customer/shop')->with('error', 'Maximum price must be greater than or equal to minimum price.');
+        }
+
+        $categories = tbl_category::where('status', 'active')->orderBy('name')->get();
+
+        $query = tbl_product::with('category')->where('status', 'active');
+
+        if($selected_category !== null && $selected_category !== '') {
+            $category = $categories->firstWhere('name', $selected_category);
+
+            if(!$category) {
+                return redirect('/customer/shop')->with('error', 'This category is no longer available.');
+            }
+
+            $query->where('category_id', $category->category_id);
+        }
+
+        if($search !== '') {
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('description', 'like', '%'.$search.'%');
+            });
+        }
+
+        if($minPrice !== null) {
+            $query->where('price', '>=', $minPrice);
+        }
+
+        if($maxPrice !== null) {
+            $query->where('price', '<=', $maxPrice);
+        }
+
+        if($inStock) {
+            $query->where('stock_quantity', '>', 0);
+        }
+
+        switch($sort) {
+            case 'price_asc':
+                $query->orderBy('price', 'asc');
+                break;
+
+            case 'price_desc':
+                $query->orderBy('price', 'desc');
+                break;
+
+            case 'name_asc':
+                $query->orderBy('name', 'asc');
+                break;
+
+            case 'name_desc':
+                $query->orderBy('name', 'desc');
+                break;
+
+            default:
+                $query->orderByDesc('created_at');
+                break;
+        }
+
+        $products = $query->orderByDesc('product_id')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('customer.shopPage.shopPage', [
+            'customer' => $customer,
+            'products' => $products,
+            'categories' => $categories,
+            'selected_category' => $selected_category,
+            'search' => $search,
+            'sort' => $sort,
+            'minPrice' => $minPrice,
+            'maxPrice' => $maxPrice,
+            'inStock' => $inStock
+        ]);
     }
 
     public function bookService(){
