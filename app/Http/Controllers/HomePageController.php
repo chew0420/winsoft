@@ -28,54 +28,7 @@ class HomePageController extends Controller
             return $this->superadminDashboard($request);
 
         } else if(session()->has('LoggedStaff')){
-            $staffSession = session()->get('LoggedStaff');
-
-            $status = $request->get('status', 'all');
-            $query = tbl_order::orderBy('created_at', 'desc');
-
-            switch($status) {
-                case 'to_pay':
-                    $query->where('payment_status', 'unpaid');
-                    break;
-                case 'to_ship':
-                    $query->whereIn('status', ['pending', 'processing']);
-                    break;
-                case 'to_receive':
-                    $query->whereIn('status', ['shipped', 'delivered']);
-                    break;
-                case 'completed':
-                    $query->where('status', 'completed');
-                    break;
-                case 'cancelled':
-                    $query->where('status', 'cancelled');
-                    break;
-                default:
-                    break;
-            }
-
-            $orders = $query->paginate(15);
-
-            foreach($orders as $order) {
-                $customer = tbl_user::find($order->user_id);
-                $order->customer_name = $customer ? $customer->name : 'Unknown';
-
-                $order->order_items = json_decode($order->order_items, true);
-            }
-
-            $counts = [
-                'all' => tbl_order::count(),
-                'to_pay' => tbl_order::where('payment_status', 'unpaid')->count(),
-                'to_ship' => tbl_order::whereIn('status', ['pending', 'processing'])->count(),
-                'to_receive' => tbl_order::whereIn('status', ['shipped', 'delivered'])->count(),
-                'completed' => tbl_order::where('status', 'completed')->count(),
-                'cancelled' => tbl_order::where('status', 'cancelled')->count(),
-            ];
-            return view('staff.homePage.homePage', [
-                'staffSession' => $staffSession,
-                'orders' => $orders,
-                'current_status' => $status,
-                'counts' => $counts
-            ]);
+            return $this->staffOrderDashboard($request);
 
         } else if(session()->has('LoggedTechnician')){
             $technicianSession = session()->get('LoggedTechnician');
@@ -301,6 +254,151 @@ class HomePageController extends Controller
             'recentServices' => $recentServices,
             'recentMessages' => $recentMessages,
             'lowStockProducts' => $lowStockProducts
+        ]);
+    }
+
+    private function staffOrderDashboard(Request $request){
+        if(!session()->has('LoggedStaff')) {
+            return redirect('/login');
+        }
+
+        $search = $request->query('search', '');
+        $search = is_string($search) ? trim($search) : '';
+
+        $status = $request->query('status', 'all');
+        $paymentMethod = $request->query('payment_method', 'all');
+        $paymentStatus = $request->query('payment_status', 'all');
+
+        $orderStatuses = [
+            'pending',
+            'processing',
+            'shipped',
+            'delivered',
+            'completed',
+            'cancelled'
+        ];
+
+        $allowedStatuses = array_merge(
+            ['all', 'to_pay', 'to_ship', 'to_receive'],
+            $orderStatuses
+        );
+
+        if(!in_array($status, $allowedStatuses, true)) {
+            $status = 'all';
+        }
+
+        $paymentMethods = tbl_order::whereNotNull('payment_method')
+            ->distinct()
+            ->orderBy('payment_method')
+            ->pluck('payment_method');
+
+        $paymentStatuses = tbl_order::whereNotNull('payment_status')
+            ->distinct()
+            ->orderBy('payment_status')
+            ->pluck('payment_status');
+
+        if($paymentMethod !== 'all' && !$paymentMethods->containsStrict($paymentMethod)) {
+            $paymentMethod = 'all';
+        }
+
+        if($paymentStatus !== 'all' && !$paymentStatuses->containsStrict($paymentStatus)) {
+            $paymentStatus = 'all';
+        }
+
+        $counts = [
+            'all' => tbl_order::count(),
+            'to_ship' => tbl_order::whereIn('status', ['pending', 'processing'])->count(),
+            'to_receive' => tbl_order::whereIn('status', ['shipped', 'delivered'])->count(),
+            'to_pay' => tbl_order::where('payment_status', 'unpaid')->where('status', '!=', 'cancelled')->count()
+        ];
+
+        foreach($orderStatuses as $orderStatus) {
+            $counts[$orderStatus] = tbl_order::where('status', $orderStatus)->count();
+        }
+
+        $query = tbl_order::query();
+
+        switch($status) {
+            case 'to_pay':
+                $query->where('payment_status', 'unpaid')->where('status', '!=', 'cancelled');
+                break;
+
+            case 'to_ship':
+                $query->whereIn('status', ['pending', 'processing']);
+                break;
+
+            case 'to_receive':
+                $query->whereIn('status', ['shipped', 'delivered']);
+                break;
+
+            case 'all':
+                break;
+
+            default:
+                $query->where('status', $status);
+                break;
+        }
+
+        if($paymentMethod !== 'all') {
+            $query->where('payment_method', $paymentMethod);
+        }
+
+        if($paymentStatus !== 'all') {
+            $query->where('payment_status', $paymentStatus);
+        }
+
+        if($search !== '') {
+            $orderIdSearch = ltrim($search, '#');
+
+            $query->where(function($q) use ($search, $orderIdSearch) {
+                $q->where('tracking_number', 'like', '%'.$search.'%')
+                    ->orWhereIn('user_id', tbl_user::select('user_id')->where(function($customerQuery) use ($search) {
+                        $customerQuery->where('name', 'like', '%'.$search.'%')
+                            ->orWhere('email', 'like', '%'.$search.'%')
+                            ->orWhere('phone_number', 'like', '%'.$search.'%');
+                    }));
+
+                if(ctype_digit($orderIdSearch)) {
+                    $q->orWhere('order_id', $orderIdSearch);
+                }
+            });
+        }
+
+        $orders = $query->orderByDesc('created_at')
+            ->orderByDesc('order_id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $customers = tbl_user::whereIn('user_id', $orders->pluck('user_id')->unique())
+            ->get(['user_id', 'name', 'email', 'phone_number'])
+            ->keyBy('user_id');
+
+        foreach($orders as $order) {
+            $customer = $customers->get($order->user_id);
+
+            $order->customer_name = $customer->name ?? 'Unknown Customer';
+            $order->customer_email = $customer->email ?? null;
+            $order->customer_phone = $customer->phone_number ?? null;
+
+            $items = is_array($order->order_items)
+                ? $order->order_items
+                : json_decode($order->order_items ?? '[]', true);
+
+            $order->display_items = is_array($items)
+                ? array_values(array_filter($items, 'is_array'))
+                : [];
+        }
+
+        return view('staff.homePage.homePage', [
+            'staffSession' => session()->get('LoggedStaff'),
+            'orders' => $orders,
+            'counts' => $counts,
+            'current_status' => $status,
+            'search' => $search,
+            'paymentMethods' => $paymentMethods,
+            'paymentStatuses' => $paymentStatuses,
+            'currentPaymentMethod' => $paymentMethod,
+            'currentPaymentStatus' => $paymentStatus
         ]);
     }
 }

@@ -14,22 +14,55 @@ class StaffController extends Controller
         if(!session()->has('LoggedStaff')) {
             return redirect('/login');
         }
-        $order = tbl_order::find($id);
 
-        if(!$order) {
-            return redirect()->back()->with('error', 'Order not found');
-        }
+        $validated = $request->validate([
+            'status' => 'required|in:processing,shipped,delivered',
+            'expected_status' => 'required|in:pending,processing,shipped,delivered',
+            'tracking_number' => 'nullable|string|max:100'
+        ]);
 
-        $newStatus = $request->input('status');
-        $trackingNumber = $request->input('tracking_number');
-        
-        $order->status = $newStatus;
-        if($newStatus == 'shipped' && $trackingNumber) {
-            $order->tracking_number = $trackingNumber;
-        }
-        $order->save();
-        
-        return redirect()->back()->with('success', 'Order status updated successfully!');
+        return \Illuminate\Support\Facades\DB::transaction(function() use ($validated, $id) {
+            $order = tbl_order::where('order_id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if($order->status !== $validated['expected_status']) {
+                return back()->with('error', 'This order has been updated by another user. Please review its latest status.');
+            }
+
+            $allowedTransitions = [
+                'pending' => ['processing'],
+                'processing' => ['shipped'],
+                'shipped' => ['shipped', 'delivered'],
+                'delivered' => ['delivered']
+            ];
+
+            $newStatus = $validated['status'];
+            $allowedStatuses = $allowedTransitions[$order->status] ?? [];
+
+            if(!in_array($newStatus, $allowedStatuses, true)) {
+                return back()->with('error', 'This order status transition is not allowed.');
+            }
+
+            $trackingNumber = trim($validated['tracking_number'] ?? '');
+
+            if(in_array($newStatus, ['shipped', 'delivered'], true)) {
+                if($trackingNumber === '') {
+                    $trackingNumber = trim($order->tracking_number ?? '');
+                }
+
+                if($trackingNumber === '') {
+                    return back()->with('error', 'A tracking number is required before shipping or marking an order as delivered.');
+                }
+
+                $order->tracking_number = $trackingNumber;
+            }
+
+            $order->status = $newStatus;
+            $order->save();
+
+            return back()->with('success', 'Order updated successfully.');
+        });
     }
 
     public function productList(Request $request){

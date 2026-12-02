@@ -588,27 +588,56 @@ class CustomerController extends Controller
 
     public function updateOrderStatus(Request $request){
         if(!session()->has('LoggedCustomer')) {
-            return redirect('/login');
+            return response()->json([
+                'success' => false,
+                'message' => 'Please log in again.'
+            ], 401);
         }
-        
-        $orderId = $request->order_id;
-        $action = $request->action;
-        
-        $customerEmail = session()->get('LoggedCustomer');
-        $customer = tbl_user::where('email', $customerEmail)->first();
-        
-        $order = tbl_order::where('order_id', $orderId)->where('user_id', $customer->user_id)->first();
-        
+
+        $validated = $request->validate([
+            'order_id' => 'required|integer',
+            'action' => 'required|in:received'
+        ]);
+
+        $customer = tbl_user::where('email', session()->get('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->first();
+
+        if(!$customer) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Customer account not found.'
+            ], 401);
+        }
+
+        $order = tbl_order::where('order_id', $validated['order_id'])
+            ->where('user_id', $customer->user_id)
+            ->first();
+
         if(!$order) {
-            return response()->json(['success' => false, 'message' => 'Order not found!']);
+            return response()->json([
+                'success' => false,
+                'message' => 'Order not found.'
+            ], 404);
         }
-        if($action == 'received') {
-            $order->status = 'completed';
-            $order->save();
-            
-            return response()->json(['success' => true, 'message' => 'Order completed!']);
+
+        $updated = tbl_order::where('order_id', $order->order_id)
+            ->where('user_id', $customer->user_id)
+            ->whereIn('status', ['shipped', 'delivered'])
+            ->update([
+                'status' => 'completed'
+            ]);
+
+        if(!$updated) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This order cannot be marked as received.'
+            ]);
         }
-        
-        return response()->json(['success' => false, 'message' => 'Invalid action']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Order completed successfully!'
+        ]);
     }
 }
