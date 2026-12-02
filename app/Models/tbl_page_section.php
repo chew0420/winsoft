@@ -68,7 +68,7 @@ class tbl_page_section extends Model
                 $productUrl = '/product/' . $product->product_id;
             }
             $html .= '<div class="col-md-3 col-sm-6 mb-4">';
-            $html .= '<a href="'.$productUrl.'" style="text-decoration: none; color: inherit;">';
+            $html .= '<a href="'.e(url($productUrl.$product->product_id)).'" style="text-decoration: none; color: inherit;">';
             $html .= '<div class="card h-100 product-card">';
             if($product->image) {
                 $html .= '<img src="'.asset($product->image).'" class="card-img-top" alt="'.$product->name.'" style="height:200px; object-fit:cover;">';

@@ -1,153 +1,106 @@
-<!DOCTYPE html>
-<html>
-    <head>
-        <title>Winsoft Solutions</title>
-        <link href="css/customer.css" rel="stylesheet"/>
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-        <style>
-        .section-wrapper {
-            margin-bottom: 40px;
-            padding: 20px 0;
-        }
-        
-        .products {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-            gap: 20px;
-        }
-        
-        .product-card {
-            background: white;
-            padding: 15px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            text-align: center;
-            transition: transform 0.3s;
-        }
-        
-        .product-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-        }
-        
-        .price {
-            color: #e74c3c;
-            font-weight: bold;
-            font-size: 18px;
-        }
-        
-        .btn {
-            display: inline-block;
-            padding: 8px 20px;
-            background: #3498db;
-            color: white;
-            text-decoration: none;
-            border-radius: 4px;
-            margin-top: 10px;
-        }
-        
-        .btn:hover {
-            background: #2980b9;
-        }
-        
-        .categories-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-            gap: 20px;
-        }
-        
-        .category-card {
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-            text-align: center;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            transition: transform 0.3s;
-        }
-        
-        .category-card:hover {
-            transform: translateY(-3px);
-        }
-        
-        .category-icon {
-            font-size: 48px;
-            margin-bottom: 10px;
-        }
-        
-        .category-card a {
-            text-decoration: none;
-            color: #2c3e50;
-        }
-        
-        .featured-badge {
-            background: #f39c12;
-            color: white;
-            padding: 2px 10px;
-            border-radius: 12px;
-            font-size: 12px;
-            display: inline-block;
-        }
-        
-        .hero-banner {
-            padding: 80px 0;
-            text-align: center;
-            color: white;
-            background-color: #2c3e50;
-        }
-    </style>
-    </head>
-    <body>
-        @php
-            $page = App\Models\tbl_website_page::where(
-                'page_name',
-                'Customer Home Page'
-            )->first();
+<main class="vh-page">
+    @if($page)
+        @forelse($sections as $section)
+            {!! $section->render('customer') !!}
+        @empty
+            <section class="vh-empty-home">
+                <div class="vh-empty-icon"><i class="fas fa-store"></i></div>
+                <h1>Welcome to {{ $websiteSettings->website_name }}</h1>
+                <p>Explore our products and discover the right technology for your needs.</p>
+                <a href="{{ url('/customer/shop') }}" class="vh-primary-btn"><i class="fas fa-shopping-bag"></i> Explore Products</a>
+            </section>
+        @endforelse
+    @else
+        {{-- Fallback Hero Section --}}
+        <section class="vh-fallback-hero" @if(is_file(public_path('img/banner.jpg'))) style="background-image: linear-gradient(90deg, rgba(15,23,42,0.95), rgba(15,23,42,0.45)), url('{{ asset('img/banner.jpg') }}');" @endif>
+            <div class="vh-container">
+                <div class="vh-hero-content">
+                    <span class="vh-eyebrow">WELCOME TO {{ strtoupper($websiteSettings->website_name) }}</span>
+                    <h1>Your Technology.<br>Our Expertise.</h1>
+                    <p>Discover quality IT products, reliable computer accessories and professional technical services.</p>
 
-            $sections = collect();
-
-            if($page) {
-
-                $sections = App\Models\tbl_page_section::where(
-                    'page_id',
-                    $page->page_id
-                )
-                ->where('is_active', true)
-                ->orderBy('order')
-                ->get();
-            }
-        @endphp
-
-
-        @if($sections->count() > 0)
-            @foreach($sections as $section)
-                {!! $section->render('customer') !!}
-            @endforeach
-        @else
-            <!-- banner -->
-            <div class="banner">
-                <img src="img/banner.jpg" alt="Winsoft Banner">
-            </div>
-            
-            <div class="container">
-                
-                <h2>🔥 Top Products</h2>
-                <div class="products">
-                    @foreach($products as $product)
-                        <a href="{{ url('/customer/product/'.$product->product_id) }}" style="text-decoration: none; color: inherit;">
-                            <div class="product-card">
-                                @if($product->image)
-                                    <img src="{{ asset($product->image) }}" alt="{{ $product->name }}" style="width:100%; height:150px; object-fit:cover; border-radius:5px;">
-                                @else
-                                    <div style="width:100%; height:150px; background:#ddd; display:flex; align-items:center; justify-content:center;">No Image</div>
-                                @endif
-                                <h3>{{ $product->name }}</h3>
-                                <p class="price">RM {{ number_format($product->price, 2) }}</p>
-                                <p>{{ substr($product->description, 0, 60) }}...</p>
-                            </div>
-                        </a>
-                    @endforeach
+                    <div class="vh-hero-actions">
+                        <a href="{{ url('/customer/shop') }}" class="vh-primary-btn"><i class="fas fa-shopping-bag"></i> Shop Now</a>
+                        <a href="{{ url('/customer/service') }}" class="vh-secondary-btn"><i class="fas fa-screwdriver-wrench"></i> Book a Service</a>
+                    </div>
                 </div>
             </div>
-        @endif
-    </body>
-</html>
+        </section>
+
+        {{-- Fallback Products --}}
+        <section class="vh-section">
+            <div class="vh-container">
+                <div class="vh-section-header">
+                    <div>
+                        <span class="vh-section-eyebrow">OUR PRODUCTS</span>
+                        <h2>Latest Products</h2>
+                        <p>Explore our latest technology and computer accessories.</p>
+                    </div>
+
+                    <a href="{{ url('/customer/shop') }}" class="vh-view-all">View All Products <i class="fas fa-arrow-right"></i></a>
+                </div>
+
+                <div class="vh-product-grid">
+                    @forelse($products as $product)
+                        <a href="{{ url('/customer/product/'.$product->product_id) }}" class="vh-product-card">
+                            <div class="vh-product-image">
+                                @if($product->image && is_file(public_path($product->image)))
+                                    <img src="{{ asset($product->image) }}" alt="{{ $product->name }}" loading="lazy">
+                                @else
+                                    <i class="fas fa-image"></i>
+                                @endif
+
+                                <span class="vh-stock-badge {{ $product->stock_quantity > 0 ? 'vh-in-stock' : 'vh-out-of-stock' }}">
+                                    {{ $product->stock_quantity > 0 ? 'In Stock' : 'Out of Stock' }}
+                                </span>
+                            </div>
+
+                            <div class="vh-product-body">
+                                <h3>{{ $product->name }}</h3>
+                                <p>{{ \Illuminate\Support\Str::limit(strip_tags($product->description ?? ''), 75) }}</p>
+                                <div class="vh-product-bottom">
+                                    <strong>RM {{ number_format($product->price, 2) }}</strong>
+                                    <span><i class="fas fa-arrow-right"></i></span>
+                                </div>
+                            </div>
+                        </a>
+                    @empty
+                        <div class="vh-empty-grid">
+                            <i class="fas fa-box-open"></i>
+                            <h3>No products available</h3>
+                            <p>Please check back again later.</p>
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </section>
+
+        {{-- Fallback Categories --}}
+        <section class="vh-section vh-category-section">
+            <div class="vh-container">
+                <div class="vh-section-header">
+                    <div>
+                        <span class="vh-section-eyebrow">FIND WHAT YOU NEED</span>
+                        <h2>Shop by Category</h2>
+                        <p>Browse products according to your needs.</p>
+                    </div>
+                </div>
+
+                <div class="vh-category-grid">
+                    @forelse($categories as $category)
+                        <a href="{{ url('/customer/shop').'?'.http_build_query(['category' => $category->name]) }}" class="vh-category-card">
+                            <div class="vh-category-icon"><i class="fas fa-layer-group"></i></div>
+                            <h3>{{ $category->name }}</h3>
+                            <span>Explore Products <i class="fas fa-arrow-right"></i></span>
+                        </a>
+                    @empty
+                        <div class="vh-empty-grid">
+                            <i class="fas fa-layer-group"></i>
+                            <h3>No categories available</h3>
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </section>
+    @endif
+</main>

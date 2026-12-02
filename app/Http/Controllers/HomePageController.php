@@ -11,6 +11,8 @@ use App\Models\tbl_category;
 use App\Models\tbl_contact_message;
 use App\Models\tbl_store;
 use Carbon\Carbon;
+use App\Models\tbl_website_page;
+use App\Models\tbl_page_section;
 
 class HomePageController extends Controller
 {
@@ -19,10 +21,7 @@ class HomePageController extends Controller
         session()->start();
         
         if(session()->has('LoggedCustomer')){
-            $userSession = session()->get('LoggedCustomer');
-            $products = tbl_product::take(4)->get();
-            $categories = tbl_category::all();
-            return view('customer.homePage.homePage', ['userSession' => $userSession, 'products' => $products, 'categories' => $categories]);
+            return $this->customerHomePage();
 
         } else if(session()->has('LoggedSuperadmin')){
             return $this->superadminDashboard($request);
@@ -399,6 +398,42 @@ class HomePageController extends Controller
             'paymentStatuses' => $paymentStatuses,
             'currentPaymentMethod' => $paymentMethod,
             'currentPaymentStatus' => $paymentStatus
+        ]);
+    }
+
+    private function customerHomePage(){
+        $userSession = session()->get('LoggedCustomer');
+
+        $page = tbl_website_page::where('page_name', 'Customer Home Page')->first();
+
+        $sections = collect();
+        $products = collect();
+        $categories = collect();
+
+        if($page) {
+            $sections = tbl_page_section::where('page_id', $page->page_id)
+                ->where('is_active', true)
+                ->orderBy('order')
+                ->orderBy('section_id')
+                ->get();
+        } else {
+            $products = tbl_product::where('status', 'active')
+                ->orderByDesc('created_at')
+                ->limit(8)
+                ->get();
+
+            $categories = tbl_category::where('status', 'active')
+                ->orderBy('name')
+                ->limit(8)
+                ->get();
+        }
+
+        return view('customer.homePage.homePage', [
+            'userSession' => $userSession,
+            'page' => $page,
+            'sections' => $sections,
+            'products' => $products,
+            'categories' => $categories
         ]);
     }
 }
