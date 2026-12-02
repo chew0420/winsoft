@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\tbl_product;
 use App\Models\tbl_category;
+use App\Models\tbl_contact_message;
+use App\Models\tbl_store;
 
 class VisitorController extends Controller
 {
@@ -107,8 +109,40 @@ class VisitorController extends Controller
         return view('visitor.contactUsPage.contactUsPage');
     }
 
+    public function storeContactMessage(Request $request){
+        $validated = $request->validate([
+            'name' => 'required|string|max:100',
+            'email' => 'required|email|max:255',
+            'phone' => 'nullable|string|max:20',
+            'subject' => 'required|in:General Inquiry,Product Question,Order Inquiry,Service Booking,Technical Support,Feedback,Others',
+            'message' => 'required|string|min:10|max:2000'
+        ]);
+
+        $message = new tbl_contact_message();
+        $message->customer_id = null;
+        $message->name = $validated['name'];
+        $message->email = $validated['email'];
+        $message->phone = $validated['phone'] ?? null;
+        $message->subject = $validated['subject'];
+        $message->message = $validated['message'];
+        $message->status = 'unread';
+        $message->save();
+
+        return redirect('/contactUs')->with([
+            'contact_success' => true,
+            'message_id' => $message->message_id
+        ]);
+    }
+
     public function storeLocation(){
-        return view('visitor.storeLocationPage.storeLocationPage');
+        $stores = tbl_store::active()
+            ->orderBy('display_order')
+            ->orderBy('store_id')
+            ->get();
+
+        return view('visitor.storeLocationPage.storeLocationPage', [
+            'stores' => $stores
+        ]);
     }
 
     public function productDetail($id){

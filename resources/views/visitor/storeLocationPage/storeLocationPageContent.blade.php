@@ -1,68 +1,204 @@
 <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Winsoft Solution</title>
-    <link href="/css/visitor.css" rel="stylesheet">
+    <title>Our Store Locations | Winsoft Solutions</title>
+    <link href="{{ asset('css/visitor.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
-
-    <!-- store location content -->
-    <div class="store-container">
-        <div class="page-title">
-            <h1>📍 Our Store Locations</h1>
-            <p>Visit us at any of our convenient locations</p>
+<div class="sl-page">
+    <div class="sl-container">
+        <div class="sl-breadcrumb">
+            <a href="{{ url('/') }}">Home</a>
+            <i class="fas fa-chevron-right"></i>
+            <span>Store Locations</span>
         </div>
 
-        <div class="stores-grid">
-            <!-- store HQ -->
-            <div class="store-card">
-                <img src="/img/editor_20261028_133452_6ae1897cb1cfd.jpg" alt="Winsoft Solution HQ" class="store-image" onerror="this.src='https://placehold.co/600x400/f0f0f0/333?text=Winsoft+HQ'">
-                <div class="store-info">
-                    <h2 class="store-name">Winsoft Solution (HQ)</h2>
-                    <div class="store-address">
-                        <i class="fas fa-map-marker-alt"></i> 
-                        <label>
-                            17, Jalan Cempaka 1, Taman Bunga Cempaka Biru,<br>
-                            86400 Parit Raja, Batu Pahat, Johor
-                        </label>
-                    </div>
-                    <div class="store-phone">
-                        <i class="fas fa-phone"></i> <label>07-1234 5678</label>
-                    </div>
-                    <div class="store-hours">
-                        <i class="fas fa-clock"></i> 
-                        <label>
-                            Monday - Saturday: 9:15 AM - 6:45 PM<br>
-                            Sunday: Closed
-                        </label>
-                    </div>
-                    <a href="https://maps.app.goo.gl/UW84SctYLr9TPNLX7" target="_blank" class="map-link"><i class="fas fa-directions"></i> Get Directions</a>
+        <section class="sl-hero">
+            <div class="sl-hero-content">
+                <span class="sl-eyebrow">Visit Our Stores</span>
+                <h1>Find a Winsoft Store Near You</h1>
+                <p>Visit our stores for computer products, professional repairs and technical support. Our team is ready to assist you.</p>
+                <div class="sl-hero-meta">
+                    <i class="fas fa-location-dot"></i>
+                    <span>{{ $stores->count() }} Store Locations</span>
                 </div>
             </div>
+            <div class="sl-hero-icon"><i class="fas fa-map-location-dot"></i></div>
+        </section>
 
-            <!-- Store 2: Branch -->
-            <div class="store-card">
-                <img src="/img/editor_20261028_130905_6ae18371f373f.jpg" alt="Winsoft Solution Branch" class="store-image" onerror="this.src='https://placehold.co/600x400/f0f0f0/333?text=Winsoft+Branch'">
-                <div class="store-info">
-                    <h2 class="store-name">Winsoft Solution (BP)</h2>
-                    <div class="store-address">
-                        <i class="fas fa-map-marker-alt"></i> 
-                        <label>
-                            15, Jalan Kuning, Taman Bukit Pasir,<br>
-                            83000 Batu Pahat, Johor
-                        </label>
-                    </div>
-                    <div class="store-phone">
-                        <i class="fas fa-phone"></i> <label>018-666 9795</label>
-                    </div>
-                    <div class="store-hours">
-                        <i class="fas fa-clock"></i> 
-                        <label>
-                            Monday - Saturday: 9:15 AM - 5:45 PM<br>
-                            Sunday: Closed
-                        </label>
-                    </div>
-                    <a href="https://maps.app.goo.gl/njEqwBP5PbfDy24p6" target="_blank" class="map-link"><i class="fas fa-directions"></i> Get Directions</a>
-                </div>
+        <div class="sl-section-header">
+            <div>
+                <span class="sl-eyebrow">Our Locations</span>
+                <h2>Visit Your Nearest Store</h2>
+                <p>Choose a convenient location and let our team assist you.</p>
             </div>
+            <span class="sl-location-count">{{ count($stores) }} Locations</span>
+        </div>
+
+        <div class="sl-stores-grid">
+            @forelse($stores as $store)
+                <article class="sl-store-card">
+                    <div class="sl-image-wrapper">
+                        @if($store->image_url)
+                            <img src="{{ $store->image_url }}" alt="{{ $store->store_name }}" class="sl-store-image">
+                        @endif
+
+                        <div class="sl-image-fallback"><i class="fas fa-store"></i></div>
+                        <span class="sl-store-label">{{ $store->type_label }}</span>
+
+                        <span class="sl-store-status" data-opening="{{ $store->opening_time }}" data-closing="{{ $store->closing_time }}" data-days="{{ implode(',', $store->operating_days ?? []) }}">
+                            <span class="sl-status-dot"></span>
+                            <span class="sl-status-text">Checking hours...</span>
+                        </span>
+                    </div>
+
+                    <div class="sl-store-body">
+                        <div class="sl-store-heading">
+                            <h3>{{ $store->store_name }}</h3>
+                            <span><i class="fas fa-location-dot"></i> {{ $store->city }}, {{ $store->state }}</span>
+                        </div>
+
+                        <div class="sl-store-details">
+                            <div class="sl-detail-item">
+                                <div class="sl-detail-icon"><i class="fas fa-map-marker-alt"></i></div>
+                                <div class="sl-detail-content">
+                                    <span>Store Address</span>
+                                    <p>{{ $store->address }}</p>
+                                </div>
+                            </div>
+
+                            @if($store->phone_number)
+                                <div class="sl-detail-item">
+                                    <div class="sl-detail-icon"><i class="fas fa-phone"></i></div>
+                                    <div class="sl-detail-content">
+                                        <span>Contact Number</span>
+                                        <a href="{{ $store->phone_link }}">{{ $store->phone_number }}</a>
+                                    </div>
+                                </div>
+                            @endif
+
+                            @if($store->email)
+                                <div class="sl-detail-item">
+                                    <div class="sl-detail-icon"><i class="fas fa-envelope"></i></div>
+                                    <div class="sl-detail-content">
+                                        <span>Email Address</span>
+                                        <a href="mailto:{{ $store->email }}">{{ $store->email }}</a>
+                                    </div>
+                                </div>
+                            @endif
+
+                            <div class="sl-detail-item">
+                                <div class="sl-detail-icon"><i class="fas fa-clock"></i></div>
+                                <div class="sl-detail-content">
+                                    <span>Business Hours</span>
+                                    <div class="sl-business-hours">
+                                        <div class="sl-hours-row">
+                                            <span>{{ $store->operating_days_label }}</span>
+                                            <strong>{{ $store->business_hours }}</strong>
+                                        </div>
+                                        <div class="sl-hours-row">
+                                            <span>Other Days</span>
+                                            <strong class="sl-closed-text">{{ count($store->operating_days ?? []) === 7 ? 'Open Daily' : 'Closed' }}</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if($store->accept_service_booking)
+                                <div class="sl-service-available">
+                                    <i class="fas fa-circle-check"></i> Repair Service Available
+                                </div>
+                            @endif
+                        </div>
+
+                        <div class="sl-store-actions">
+                            <a href="{{ $store->directions_url }}" target="_blank" rel="noopener noreferrer" class="sl-direction-btn"><i class="fas fa-location-arrow"></i> Get Directions</a>
+
+                            @if($store->phone_number)
+                                <a href="{{ $store->phone_link }}" class="sl-call-btn"><i class="fas fa-phone"></i> Call Store</a>
+                            @endif
+                        </div>
+                    </div>
+                </article>
+            @empty
+                <div class="sl-empty-state">
+                    <i class="fas fa-store"></i>
+                    <h3>No store locations available</h3>
+                    <p>Please check back later or contact our customer support team.</p>
+                    <a href="{{ url('/contactUs') }}" class="sl-book-btn">Contact Us</a>
+                </div>
+            @endforelse
+        </div>
+
+        <section class="sl-support-banner">
+            <div class="sl-support-icon"><i class="fas fa-screwdriver-wrench"></i></div>
+            <div class="sl-support-content">
+                <span class="sl-eyebrow">Repair & Technical Support</span>
+                <h3>Need Professional Repair Services?</h3>
+                <p>Book a repair appointment online and choose your preferred service location before visiting our store.</p>
+            </div>
+            <a href="{{ url('/login') }}" class="sl-book-btn">Book a Service <i class="fas fa-arrow-right"></i></a>
+        </section>
+
+        <div class="sl-bottom-note">
+            <i class="fas fa-circle-info"></i>
+            <p>Store operating hours may vary during public holidays. We recommend contacting the store before your visit.</p>
         </div>
     </div>
+</div>
+
+<script>
+    function updateStoreStatus() {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Kuala_Lumpur',
+            weekday: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23'
+        }).formatToParts(new Date());
+
+        const current = {};
+        parts.forEach(part => current[part.type] = part.value);
+
+        const weekdays = {
+            Mon: 1,
+            Tue: 2,
+            Wed: 3,
+            Thu: 4,
+            Fri: 5,
+            Sat: 6,
+            Sun: 7
+        };
+
+        const currentDay = weekdays[current.weekday];
+        const currentMinutes = Number(current.hour) * 60 + Number(current.minute);
+
+        function toMinutes(time) {
+            const [hours, minutes] = time.split(':').map(Number);
+            return hours * 60 + minutes;
+        }
+
+        document.querySelectorAll('.sl-store-status').forEach(store => {
+            const operatingDays = store.dataset.days.split(',').map(Number);
+            const opening = toMinutes(store.dataset.opening);
+            const closing = toMinutes(store.dataset.closing);
+
+            const isOpen = operatingDays.includes(currentDay) && currentMinutes >= opening && currentMinutes < closing;
+
+            store.classList.toggle('sl-status-open', isOpen);
+            store.classList.toggle('sl-status-closed', !isOpen);
+            store.querySelector('.sl-status-text').textContent = isOpen ? 'Open Now' : 'Closed';
+        });
+    }
+
+    document.querySelectorAll('.sl-store-image').forEach(image => {
+        function showFallback() {
+            image.style.display = 'none';
+        }
+
+        image.addEventListener('error', showFallback);
+        if(image.complete && image.naturalWidth === 0) showFallback();
+    });
+
+    updateStoreStatus();
+    setInterval(updateStoreStatus, 60000);
+</script>

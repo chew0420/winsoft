@@ -27,6 +27,7 @@ Route::get('/staffHomePage',[HomePageController::class,'index']);
 Route::get('/technicianHomePage',[HomePageController::class,'index']);
 Route::get('/shop',[VisitorController::class, 'shop']); 
 Route::get('/contactUs', [VisitorController::class, 'contactUs']);
+Route::post('/contactUs', [VisitorController::class, 'storeContactMessage'])->middleware('throttle:5,1')->name('visitor.contact.store');
 Route::get('/storeLocation',[VisitorController::class, 'storeLocation']); 
 Route::get('/product/{id}', [VisitorController::class, 'productDetail'])->name('visitor.product.detail');
 Route::get('/customer/shop',[CustomerController::class,'shop']);
