@@ -1225,26 +1225,6 @@ class SuperAdminController extends Controller
         return response()->json(['error' => 'Section not found'], 404);
     }
 
-    // Update visitor home page method
-    public function visitorHome(){
-        $page = tbl_website_page::where('page_name', 'Visitor Home Page')->first();
-        
-        if($page) {
-            $sections = tbl_page_section::where('page_id', $page->page_id)->where('is_active', true)->orderBy('order')->get();
-            
-            return view('visitor.homePage.homePage', ['sections' => $sections]);
-        }
-        
-        // Fallback
-        $products = tbl_product::where('status', 'active')->limit(8)->get();
-        $categories = tbl_category::where('status', 'active')->get();
-        
-        return view('visitor.homePage.homePage', [
-            'products' => $products,
-            'categories' => $categories
-        ]);
-    }
-
     public function generateEditableHTML($content){
         // Match all HTML opening tags
         $pattern = '/<(h[1-5]|p|label|a|span|td|[a-zA-Z]+[^>]*\bword\b[^>]*)([^>]*)>/';

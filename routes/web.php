@@ -14,8 +14,8 @@ use App\Http\Controllers\TechnicianController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\ContactMessageController;
 
-Route::get('/', [PageController::class, 'index']);
-Route::get('/mainPage',[PageController::class,'index']);
+Route::get('/', [PageController::class, 'index'])->name('home');
+Route::get('/mainPage', [PageController::class, 'index']);
 Route::get('/login', [LoginController::class, 'index']);
 Route::post('/login',[LoginController::class,'check']);
 Route::get('/register', [RegisterController::class, 'index']);
@@ -94,7 +94,6 @@ Route::post('/superadmin/storeList/add', [SuperAdminController::class, 'saveStor
 Route::get('/superadmin/storeList/edit/{id}', [SuperAdminController::class, 'editStore'])->name('superadmin.editStore');
 Route::post('/superadmin/storeList/edit/{id}', [SuperAdminController::class, 'updateStore']);
 Route::post('/superadmin/storeList/status/{id}', [SuperAdminController::class, 'updateStoreStatus']);
-Route::get('/', [SuperAdminController::class, 'visitorHome'])->name('home');
 Route::post('/technician/updateStatus/{id}', [TechnicianController::class, 'updateStatus']);
 Route::get('/technician/jobHistory', [TechnicianController::class, 'jobHistory']);
 Route::post('/staff/updateOrderStatus/{id}', [StaffController::class, 'updateOrderStatus']);

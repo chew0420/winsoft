@@ -49,12 +49,16 @@ class tbl_page_section extends Model
 
     private function renderProductsSection($userType = 'visitor'){
         $content = $this->content ?? [];
-        $limit = $content['limit'] ?? 8;
-        $products = \App\Models\tbl_product::where('status', 'active')->limit($limit)->get();
+        $limit = max(1, min((int)($content['limit'] ?? 8), 40));
+
+        $products = tbl_product::where('status', 'active')
+            ->orderByDesc('created_at')
+            ->limit($limit)
+            ->get();
 
         $html = '<div class="section-wrapper section-products" data-section-id="'.$this->section_id.'">';
         $html .= '<div class="container">';
-        $html .= '<h2 class="mb-4">'.($this->title ?? 'Top Products').'</h2>';
+        $html .= '<h2 class="mb-4">'.e($this->title ?? 'Top Products').'</h2>';
         $html .= '<div class="row">';
         
         foreach($products as $product) {
@@ -72,9 +76,9 @@ class tbl_page_section extends Model
                 $html .= '<div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height:200px;">No Image</div>';
             }
             $html .= '<div class="card-body text-center">';
-            $html .= '<h5 class="card-title">'.$product->name.'</h5>';
+            $html .= '<h5 class="card-title">'.e($product->name).'</h5>';
             $html .= '<p class="card-text text-danger fw-bold">RM '.number_format($product->price, 2).'</p>';
-            $html .= '<p class="card-text small">'.substr($product->description ?? '', 0, 60).'...</p>';
+            $html .= '<p class="card-text small">'.e(\Illuminate\Support\Str::limit(strip_tags($product->description ?? ''), 75)).'</p>';
             $html .= '</div>';
             $html .= '</div>';
             $html .= '</a>';
@@ -90,14 +94,10 @@ class tbl_page_section extends Model
 
     private function renderCategoriesSection($userType = 'visitor'){
         $content = $this->content ?? [];
+        $limit = max(1, min((int)($content['limit'] ?? 6), 20));
 
-        // Get category limit from section settings
-        $limit = (int) ($content['limit'] ?? 6);
-
-        // Keep limit between 1 and 20
-        $limit = max(1, min($limit, 20));
-
-        $categories = \App\Models\tbl_category::where('status', 'active')
+        $categories = tbl_category::where('status', 'active')
+            ->orderBy('name')
             ->limit($limit)
             ->get();
 
@@ -128,9 +128,7 @@ class tbl_page_section extends Model
 
             $html .= '<a href="'.$categoryUrl.'" class="text-decoration-none">';
 
-            $html .= '<h5 class="card-title mt-2">'
-                .$category->name.
-                '</h5>';
+            $html .= '<h5 class="card-title mt-2">'.e($category->name).'</h5>';
 
             $html .= '</a>';
 
@@ -207,9 +205,9 @@ class tbl_page_section extends Model
     private function renderFeaturedSection($userType = 'visitor'){
         $content = $this->content ?? [];
         $product_ids = $content['product_ids'] ?? [];
-        $products = \App\Models\tbl_product::whereIn('product_id', $product_ids)
-                    ->where('status', 'active')
-                    ->get();
+        $products = tbl_product::whereIn('product_id', $product_ids)
+            ->where('status', 'active')
+            ->get();
 
         $html = '<div class="section-wrapper section-featured" data-section-id="'.$this->section_id.'">';
         $html .= '<div class="container">';
