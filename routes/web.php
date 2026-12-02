@@ -28,8 +28,7 @@ Route::get('/technicianHomePage',[HomePageController::class,'index']);
 Route::get('/shop',[VisitorController::class, 'shop']); 
 Route::get('/contactUs', [VisitorController::class, 'contactUs']);
 Route::get('/storeLocation',[VisitorController::class, 'storeLocation']); 
-Route::get('/product/{id}', [VisitorController::class, 'productDetail'])->name('product.detail');
-Route::post('/visitorAddCart', [VisitorController::class, 'redirectlogin'])->name('visitor.add.to.cart');
+Route::get('/product/{id}', [VisitorController::class, 'productDetail'])->name('visitor.product.detail');
 Route::get('/customer/shop',[CustomerController::class,'shop']);
 Route::get('/customer/service',[CustomerController::class,'bookService'])->name('customer.book.service');
 Route::post('/customer/service',[CustomerController::class, 'storeService']); 
@@ -38,7 +37,7 @@ Route::post('/customer/serviceRequests/cancel/{id}', [CustomerController::class,
 Route::get('/customer/contactUs', [CustomerController::class, 'contactUs']);
 Route::post('/customer/contactUs', [CustomerController::class, 'storeContactMessage'])->middleware('throttle:5,1');
 Route::get('/customer/storeLocation', [CustomerController::class, 'storeLocation']);
-Route::get('/customer/product/{id}', [CustomerController::class, 'productDetail'])->name('product.detail');
+Route::get('/customer/product/{id}', [CustomerController::class, 'productDetail'])->name('customer.product.detail');
 Route::post('/customer/cart/add', [CustomerController::class, 'addToCart']);
 Route::get('/customer/cart', [CustomerController::class, 'viewCart']);
 Route::post('/customer/cart/update', [CustomerController::class, 'updateCart']);

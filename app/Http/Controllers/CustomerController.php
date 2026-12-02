@@ -32,7 +32,7 @@ class CustomerController extends Controller
         if(session()->has('LoggedCustomer')) {
             return view('customer.shopPage.shopPage', ['products'=> $products , 'categories'=> $categories, 'selected_category' => $selected_category]);
         } else {
-            return view('visitor.shopPage.shopPage', ['products'=> $products , 'categories'=> $categories, 'selected_category' => $selected_category]);
+            return redirect('/shop');
         }
     }
 
@@ -290,13 +290,19 @@ class CustomerController extends Controller
             return redirect('/login');
         }
         
-        $product = tbl_product::find($id);
+        $product = tbl_product::where('product_id', $id)
+            ->where('status', 'active')
+            ->first();
 
         if(!$product){
             return redirect('/customer/shop')->with('error', 'Product not found');
         }
 
-        $relatedProducts = tbl_product::where('category_id', $product->category_id)->where('product_id', '!=', $id)->take(4)->get();
+        $relatedProducts = tbl_product::where('category_id', $product->category_id)
+            ->where('product_id', '!=', $id)
+            ->where('status', 'active')
+            ->take(4)
+            ->get();
         
         return view('customer.productDetailPage.productDetailPage', [
             'product' => $product,

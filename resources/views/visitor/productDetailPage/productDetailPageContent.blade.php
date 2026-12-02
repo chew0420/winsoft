@@ -1,429 +1,255 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Winsoft Solution</title>
-    <style>
-        /* product detail unique styles - no navbar styles here */
-        .pd-wrapper {
-            max-width: 1200px;
-            margin: 40px auto;
-            padding: 0 20px;
-        }
+@php
+    $hasImage = $product->image && is_file(public_path($product->image));
+    $hasStock = $product->stock_quantity > 0;
+    $activeCategory = $product->category && $product->category->status === 'active';
+@endphp
 
-        /* breadcrumb */
-        .pd-breadcrumb {
-            margin-bottom: 20px;
-            font-size: 14px;
-        }
-        .pd-breadcrumb a {
-            color: #666;
-            text-decoration: none;
-        }
-        .pd-breadcrumb a:hover {
-            color: #e42b2b;
-        }
-        .pd-breadcrumb span {
-            color: #999;
-        }
+<main class="vpd-page">
+    <div class="vs-container">
+        {{-- Breadcrumb --}}
+        <div class="vs-breadcrumb">
+            <a href="{{ url('/') }}">Home</a>
+            <i class="fas fa-chevron-right"></i>
+            <a href="{{ url('/shop') }}">Shopping</a>
 
-        /* product main section */
-        .pd-main-section {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 40px;
-            background: white;
-            border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-            margin-bottom: 40px;
-        }
+            @if($activeCategory)
+                <i class="fas fa-chevron-right"></i>
+                <a href="{{ url('/shop').'?'.http_build_query(['category' => $product->category->name]) }}">{{ $product->category->name }}</a>
+            @endif
 
-        /* product images */
-        .pd-image-gallery {
-            display: flex;
-            flex-direction: column;
-        }
-        .pd-main-image {
-            width: 100%;
-            height: 400px;
-            object-fit: contain;
-            border: 1px solid #eee;
-            border-radius: 10px;
-            margin-bottom: 15px;
-        }
-
-        /* product info */
-        .pd-info-section h1 {
-            font-size: 28px;
-            color: #333;
-            margin-bottom: 15px;
-        }
-
-        .pd-price-box {
-            margin-bottom: 20px;
-        }
-        .pd-current-price {
-            font-size: 32px;
-            color: #e42b2b;
-            font-weight: bold;
-        }
-
-        .pd-description {
-            margin-bottom: 20px;
-            color: #555;
-            line-height: 1.6;
-        }
-
-        .pd-meta-box {
-            border-top: 1px solid #eee;
-            border-bottom: 1px solid #eee;
-            padding: 15px 0;
-            margin-bottom: 20px;
-        }
-        .pd-meta-item {
-            display: flex;
-            margin-bottom: 10px;
-        }
-        .pd-meta-label {
-            width: 100px;
-            color: #666;
-        }
-        .pd-meta-value {
-            color: #333;
-            font-weight: 500;
-        }
-        .pd-stock-in {
-            color: #28a745;
-            font-weight: bold;
-        }
-        .pd-stock-out {
-            color: #dc3545;
-            font-weight: bold;
-        }
-
-        /* quantity selector */
-        .pd-quantity-section {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            margin-bottom: 25px;
-        }
-        .pd-quantity-label {
-            font-weight: bold;
-            color: #333;
-        }
-        .pd-quantity-selector {
-            display: flex;
-            align-items: center;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            overflow: hidden;
-        }
-        .pd-qty-btn {
-            width: 35px;
-            height: 35px;
-            background: #888787;
-            border: none;
-            cursor: pointer;
-            font-size: 18px;
-        }
-        .pd-qty-btn:hover {
-            background: #686868;
-        }
-        .pd-qty-input {
-            width: 50px;
-            height: 35px;
-            text-align: center;
-            border: none;
-            border-left: 1px solid #ddd;
-            border-right: 1px solid #ddd;
-        }
-        .pd-qty-input:focus {
-            outline: none;
-        }
-
-        /* action buttons */
-        .pd-action-buttons {
-            display: flex;
-            gap: 15px;
-        }
-        .pd-add-to-cart-btn {
-            flex: 1;
-            background: #e42b2b;
-            color: white;
-            border: none;
-            padding: 15px;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: background 0.3s;
-        }
-        .pd-add-to-cart-btn:hover {
-            background: #c41e1e;
-        }
-        .pd-buy-now-btn {
-            flex: 1;
-            background: #28a745;
-            color: white;
-            border: none;
-            padding: 15px;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: background 0.3s;
-        }
-        .pd-buy-now-btn:hover {
-            background: #218838;
-        }
-
-        /* related products */
-        .pd-related-section {
-            margin-top: 40px;
-        }
-        .pd-related-title {
-            font-size: 24px;
-            color: #333;
-            margin-bottom: 20px;
-        }
-        .pd-related-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 20px;
-        }
-        .pd-related-card {
-            background: white;
-            border-radius: 10px;
-            padding: 15px;
-            text-align: center;
-            text-decoration: none;
-            color: inherit;
-            transition: transform 0.3s;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-        .pd-related-card:hover {
-            transform: translateY(-5px);
-        }
-        .pd-related-card img {
-            width: 100%;
-            height: 150px;
-            object-fit: cover;
-            border-radius: 5px;
-            margin-bottom: 10px;
-        }
-        .pd-related-card h4 {
-            font-size: 14px;
-            margin-bottom: 8px;
-        }
-        .pd-related-price {
-            color: #e42b2b;
-            font-weight: bold;
-        }
-
-        /* flash message */
-        .pd-flash-message {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            padding: 15px 20px;
-            border-radius: 8px;
-            z-index: 1000;
-            animation: pdSlideIn 0.3s ease;
-        }
-        .pd-flash-success {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-        }
-        .pd-flash-error {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
-        }
-        @keyframes pdSlideIn {
-            from {
-                transform: translateX(100%);
-                opacity: 0;
-            }
-            to {
-                transform: translateX(0);
-                opacity: 1;
-            }
-        }
-
-        /* disabled button */
-        .pd-add-to-cart-btn.pd-disabled {
-            background: #ccc;
-            cursor: not-allowed;
-        }
-
-        /* responsive */
-        @media (max-width: 768px) {
-            .pd-main-section {
-                grid-template-columns: 1fr;
-            }
-            .pd-related-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-        @media (max-width: 480px) {
-            .pd-related-grid {
-                grid-template-columns: 1fr;
-            }
-            .pd-action-buttons {
-                flex-direction: column;
-            }
-        }
-    </style>
-</head>
-<body>
-    <!-- flash messages -->
-     @if(session()->has('success'))
-        <div class="pd-flash-message pd-flash-success">
-            <i class="fas fa-check-circle"></i> {{ session()->get('success') }}
-        </div>
-        <script>
-            setTimeout(function() {
-                let msg = document.querySelector('.pd-flash-message');
-                if(msg) msg.style.display = 'none';
-            }, 3000);
-        </script>
-    @elseif(session()->has('error'))
-        <div class="pd-flash-message pd-flash-error">
-            <i class="fas fa-exclamation-circle"></i> {{ session()->get('error') }}
-        </div>
-        <script>
-            setTimeout(function() {
-                let msg = document.querySelector('.pd-flash-message');
-                if(msg) msg.style.display = 'none';
-            }, 3000);
-        </script>
-    @endif
-
-    <div class="pd-wrapper">
-        <!-- breadcrumb -->
-        <div class="pd-breadcrumb">
-            <a href="{{ url('/') }}">Home</a> / 
-            <a href="{{ url('/shop') }}">Shop</a> / 
-            <span>{{ $product->name }}</span>
+            <i class="fas fa-chevron-right"></i>
+            <span>Product Details</span>
         </div>
 
-        <!-- product main section -->
-        <div class="pd-main-section">
-            <!-- product images -->
-            <div class="pd-image-gallery">
-                @if($product->image)
-                    <img src="{{ asset($product->image) }}" alt="{{ $product->name }}" class="pd-main-image" id="pdMainImage">
-                @else
-                    <div class="pd-main-image" style="background: #f0f0f0; display: flex; align-items: center; justify-content: center;">
-                        <i class="fas fa-image" style="font-size: 80px; color: #ccc;"></i>
-                    </div>
+        <div class="vpd-product-layout">
+            {{-- Product Image --}}
+            <section class="vpd-gallery">
+                <div class="vpd-main-image">
+                    @if($hasImage)
+                        <button type="button" class="vpd-image-trigger" id="vpdImageTrigger" aria-label="Enlarge product image">
+                            <img src="{{ asset($product->image) }}" alt="{{ $product->name }}">
+                            <span class="vpd-zoom-btn"><i class="fas fa-expand"></i></span>
+                        </button>
+                    @else
+                        <div class="vpd-no-image">
+                            <i class="fas fa-image"></i>
+                            <span>No Image Available</span>
+                        </div>
+                    @endif
+                </div>
+
+                @if($hasImage)
+                    <div class="vpd-gallery-caption"><i class="fas fa-magnifying-glass-plus"></i> Click image to enlarge</div>
                 @endif
-            </div>
+            </section>
 
-            <!-- product info -->
-            <div class="pd-info-section">
+            {{-- Product Information --}}
+            <section class="vpd-information">
+                <span class="vpd-category">{{ $activeCategory ? $product->category->name : 'General Products' }}</span>
+
                 <h1>{{ $product->name }}</h1>
 
-                <div class="pd-price-box">
-                    <span class="pd-current-price">RM {{ number_format($product->price, 2) }}</span>
+                <div class="vpd-product-meta">
+                    <span class="vpd-stock-status {{ $hasStock ? 'vpd-available' : 'vpd-unavailable' }}">
+                        <i class="fas {{ $hasStock ? 'fa-circle-check' : 'fa-circle-xmark' }}"></i>
+                        {{ $hasStock ? 'In Stock' : 'Out of Stock' }}
+                    </span>
+
+                    <span class="vpd-product-id">Product #{{ $product->product_id }}</span>
                 </div>
 
-                <div class="pd-description">
-                    <p>{!! nl2br(e($product->description)) !!}</p>
+                <div class="vpd-price-section">
+                    <span>Selling Price</span>
+                    <div class="vpd-price">RM {{ number_format($product->price, 2) }}</div>
                 </div>
 
-                <div class="pd-meta-box">
-                    <div class="pd-meta-item">
-                        <div class="pd-meta-label">Availability:</div>
-                        <div class="pd-meta-value">
-                            @if($product->stock_quantity > 0)
-                                <span class="pd-stock-in">
-                                    <i class="fas fa-check-circle"></i> In Stock ({{ $product->stock_quantity }} units)
-                                </span>
-                            @else
-                                <span class="pd-stock-out">
-                                    <i class="fas fa-times-circle"></i> Out of Stock
-                                </span>
-                            @endif
-                        </div>
-                    </div>
-                </div>
+                <!-- <div class="vpd-short-description">
+                    {{ \Illuminate\Support\Str::limit(strip_tags($product->description ?? ''), 180) }}
+                </div> -->
 
-                @if($product->stock_quantity > 0)
-                <form method="post" action="{{ url('/visitorAddCart') }}" id="pdAddToCartForm">
-                    @csrf
-                    <input type="hidden" name="product_id" value="{{ $product->product_id }}">
+                @if($hasStock)
+                    <div class="vpd-quantity-section">
+                        <label for="vpdQuantity">Quantity</label>
 
-                    <div class="pd-quantity-section">
-                        <span class="pd-quantity-label">Quantity:</span>
-                        <div class="pd-quantity-selector">
-                            <button type="button" class="pd-qty-btn" onclick="pdDecrementQuantity()">-</button>
-                            <input type="text" name="quantity" id="pdQuantity" class="pd-qty-input" value="1" readonly>
-                            <button type="button" class="pd-qty-btn" onclick="pdIncrementQuantity()">+</button>
-                        </div>
-                        <span class="pd-stock-text">(Max {{ $product->stock_quantity }} available)</span>
-                    </div>
-
-                    <div class="pd-action-buttons">
-                        <button type="submit" name="action" value="cart" class="pd-add-to-cart-btn"><i class="fas fa-shopping-cart"></i> Add to Cart</button>
-                        <button type="submit" name="action" value="buy" class="pd-buy-now-btn"><i class="fas fa-bolt"></i> Buy Now</button>
-                    </div>
-                </form>
-                @else
-                <div class="pd-action-buttons">
-                    <button class="pd-add-to-cart-btn pd-disabled" disabled><i class="fas fa-shopping-cart"></i> Out of Stock</button>
-                </div>
-                @endif
-            </div>
-        </div>
-
-        <!-- related products -->
-        @if(count($relatedProducts) > 0)
-        <div class="pd-related-section">
-            <h3 class="pd-related-title">You May Also Like</h3>
-            <div class="pd-related-grid">
-                @foreach($relatedProducts as $related)
-                    <a href="{{ url('/product/'.$related->product_id) }}" class="pd-related-card">
-                        @if($related->image)
-                            <img src="{{ asset($related->image) }}" alt="{{ $related->name }}">
-                        @else
-                            <div style="width:100%; height:150px; background:#f0f0f0; display:flex; align-items:center; justify-content:center;">
-                                <i class="fas fa-image" style="font-size: 40px; color:#ccc;"></i>
+                        <div class="vpd-quantity-row">
+                            <div class="vpd-quantity-selector">
+                                <button type="button" id="vpdMinus" aria-label="Decrease quantity"><i class="fas fa-minus"></i></button>
+                                <input type="number" id="vpdQuantity" value="1" min="1" max="{{ $product->stock_quantity }}" step="1" aria-label="Quantity" readonly>
+                                <button type="button" id="vpdPlus" aria-label="Increase quantity"><i class="fas fa-plus"></i></button>
                             </div>
-                        @endif
-                        <h4>{{ Str::limit($related->name, 40) }}</h4>
-                        <div class="pd-related-price">RM {{ number_format($related->price, 2) }}</div>
-                    </a>
-                @endforeach
-            </div>
+
+                            <span class="vpd-stock-text">{{ $product->stock_quantity }} units available</span>
+                        </div>
+                    </div>
+
+                    <div class="vpd-subtotal">
+                        <div>
+                            <span>Estimated Subtotal</span>
+                            <small>Excluding delivery charges</small>
+                        </div>
+                        <strong id="vpdSubtotal">RM {{ number_format($product->price, 2) }}</strong>
+                    </div>
+
+                    <div class="vpd-purchase-actions">
+                        <a href="{{ url('/login') }}" class="vpd-cart-btn"><i class="fas fa-cart-shopping"></i> Login to Add to Cart</a>
+                        <a href="{{ url('/login') }}" class="vpd-buy-btn"><i class="fas fa-bolt"></i> Login to Purchase</a>
+                    </div>
+
+                    <div class="vpd-login-notice">
+                        <i class="fas fa-circle-info"></i>
+                        <p>Please log in to your account to purchase this product. Don't have an account? <a href="{{ url('/register') }}">Register here.</a></p>
+                    </div>
+                @else
+                    <div class="vpd-out-of-stock">
+                        <i class="fas fa-box-open"></i>
+                        <div>
+                            <strong>Currently Out of Stock</strong>
+                            <p>This product is currently unavailable for purchase.</p>
+                        </div>
+                    </div>
+
+                    <button type="button" class="vpd-buy-btn vpd-disabled" disabled><i class="fas fa-cart-shopping"></i> Out of Stock</button>
+                @endif
+
+                <div class="vpd-help">
+                    <i class="fas fa-headset"></i>
+                    <div>
+                        <strong>Need help with this product?</strong>
+                        <p>Contact our team for more product information.</p>
+                    </div>
+                    <a href="{{ url('/contactUs') }}">Contact Us <i class="fas fa-arrow-right"></i></a>
+                </div>
+            </section>
         </div>
+
+        {{-- Product Description --}}
+        <section class="vpd-description-card">
+            <div class="vpd-section-header">
+                <h2><i class="fas fa-align-left"></i> Product Description</h2>
+            </div>
+
+            <div class="vpd-description-content">
+                {{ $product->description ?: 'No product description available.' }}
+            </div>
+        </section>
+
+        {{-- Related Products --}}
+        @if($relatedProducts->isNotEmpty())
+            <section class="vpd-related-section">
+                <div class="vpd-related-header">
+                    <div>
+                        <span>EXPLORE MORE</span>
+                        <h2>You May Also Like</h2>
+                        <p>Discover more products from our catalogue.</p>
+                    </div>
+
+                    <a href="{{ url('/shop') }}" class="vs-outline-btn">View All Products <i class="fas fa-arrow-right"></i></a>
+                </div>
+
+                <div class="vpd-related-grid">
+                    @foreach($relatedProducts as $related)
+                        <article class="vs-product-card">
+                            <a href="{{ url('/product/'.$related->product_id) }}" class="vs-product-image">
+                                @if($related->image && is_file(public_path($related->image)))
+                                    <img src="{{ asset($related->image) }}" alt="{{ $related->name }}" loading="lazy">
+                                @else
+                                    <div class="vs-no-image">
+                                        <i class="fas fa-image"></i>
+                                        <span>No Image Available</span>
+                                    </div>
+                                @endif
+
+                                <span class="vs-stock-badge {{ $related->stock_quantity > 0 ? 'vs-stock-available' : 'vs-stock-unavailable' }}">
+                                    {{ $related->stock_quantity > 0 ? 'In Stock' : 'Out of Stock' }}
+                                </span>
+                            </a>
+
+                            <div class="vs-product-body">
+                                <span class="vs-product-category">{{ $related->category && $related->category->status === 'active' ? $related->category->name : 'General Products' }}</span>
+
+                                <a href="{{ url('/product/'.$related->product_id) }}" class="vs-product-name">{{ $related->name }}</a>
+
+                                <div class="vs-product-price">RM {{ number_format($related->price, 2) }}</div>
+
+                                <div class="vs-product-actions">
+                                    <a href="{{ url('/product/'.$related->product_id) }}" class="vs-detail-btn">View Details <i class="fas fa-arrow-right"></i></a>
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
         @endif
     </div>
-    <script>
-        const pdMaxStock = {{ $product->stock_quantity }};
+</main>
 
-        function pdIncrementQuantity(){
-            let quantityInput = document.getElementById('pdQuantity');
-            let currentValue = parseInt(quantityInput.value);
-            if(currentValue < pdMaxStock) {
-                quantityInput.value = currentValue + 1;
-            } else {
-                alert('Maximum quantity available is ' + pdMaxStock);
+{{-- Image Preview Modal --}}
+@if($hasImage)
+    <dialog class="vpd-image-modal" id="vpdImageModal" aria-labelledby="vpdModalTitle">
+        <div class="vpd-modal-header">
+            <strong id="vpdModalTitle">{{ $product->name }}</strong>
+            <button type="button" id="vpdCloseModal" aria-label="Close image preview"><i class="fas fa-xmark"></i></button>
+        </div>
+
+        <div class="vpd-modal-image">
+            <img src="{{ asset($product->image) }}" alt="{{ $product->name }}">
+        </div>
+    </dialog>
+@endif
+
+<script>
+    (function() {
+        const quantity = document.getElementById('vpdQuantity');
+        const minus = document.getElementById('vpdMinus');
+        const plus = document.getElementById('vpdPlus');
+        const subtotal = document.getElementById('vpdSubtotal');
+
+        const maxStock = @json((int)$product->stock_quantity);
+        const unitPrice = @json((float)$product->price);
+
+        if(quantity && minus && plus && subtotal) {
+            function updateQuantity(value) {
+                const newQuantity = Math.max(1, Math.min(maxStock, Math.floor(Number(value) || 1)));
+
+                quantity.value = newQuantity;
+                minus.disabled = newQuantity <= 1;
+                plus.disabled = newQuantity >= maxStock;
+
+                subtotal.textContent = 'RM ' + (unitPrice * newQuantity).toLocaleString('en-MY', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
             }
+
+            minus.addEventListener('click', function() {
+                updateQuantity(Number(quantity.value) - 1);
+            });
+
+            plus.addEventListener('click', function() {
+                updateQuantity(Number(quantity.value) + 1);
+            });
+
+            updateQuantity(1);
         }
 
-        function pdDecrementQuantity() {
-            let quantityInput = document.getElementById('pdQuantity');
-            let currentValue = parseInt(quantityInput.value);
-            if(currentValue > 1) {
-                quantityInput.value = currentValue - 1;
-            }
-        }
+        const modal = document.getElementById('vpdImageModal');
+        const imageTrigger = document.getElementById('vpdImageTrigger');
+        const closeModal = document.getElementById('vpdCloseModal');
 
-    </script>
-</body>
-</html>
+        if(modal && imageTrigger && closeModal) {
+            imageTrigger.addEventListener('click', function() {
+                modal.showModal();
+            });
+
+            closeModal.addEventListener('click', function() {
+                modal.close();
+            });
+
+            modal.addEventListener('click', function(event) {
+                if(event.target === modal) {
+                    modal.close();
+                }
+            });
+        }
+    })();
+</script>
