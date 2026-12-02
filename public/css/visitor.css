@@ -5,7 +5,7 @@
 }
 
 body {
-    font-family: Arial, sans-serif;
+    font-family: inherit;
     margin: 0;
     background: #f8f9fa;
 }
@@ -1002,4 +1002,414 @@ body {
     .site-footer .footer-container > .footer-section {
         flex-basis: 100%;
     }
+}
+
+/* =========================================================
+   VISITOR NAVIGATION
+========================================================= */
+
+.vn-header {
+    position: relative;
+    z-index: 1000;
+    width: 100%;
+    background: #ffffff;
+    font-family: inherit;
+    box-shadow: 0 3px 12px rgba(15,23,42,0.06);
+}
+
+.vn-header * {
+    box-sizing: border-box;
+}
+
+.vn-container {
+    width: 100%;
+    max-width: 1440px;
+    padding: 0 40px;
+    margin: 0 auto;
+}
+
+/* Top Navigation */
+
+.vn-topbar {
+    background: #ffffff;
+    border-bottom: 1px solid #eef0f2;
+}
+
+.vn-topbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+    min-height: 92px;
+}
+
+/* Website Branding */
+
+.vn-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+    color: #1f2937;
+    text-decoration: none;
+}
+
+.vn-brand:hover {
+    color: #1f2937;
+    text-decoration: none;
+}
+
+.vn-brand-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 65px;
+    height: 60px;
+}
+
+.vn-brand-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.vn-brand-text {
+    min-width: 0;
+}
+
+.vn-brand-text strong {
+    display: block;
+    margin-bottom: 5px;
+    color: #1f2937;
+    font-size: 23px;
+    font-weight: 750;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.vn-brand-text span {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+    letter-spacing: 0.3px;
+}
+
+/* Account Actions */
+
+.vn-account-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 12px;
+}
+
+.vn-login-btn,
+.vn-register-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 43px;
+    padding: 11px 19px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.vn-login-btn {
+    border-color: #e2e8f0;
+    background: #ffffff;
+    color: #334155;
+}
+
+.vn-login-btn:hover {
+    border-color: #e42b2b;
+    background: #fff5f5;
+    color: #e42b2b;
+}
+
+.vn-register-btn {
+    background: #e42b2b;
+    color: #ffffff;
+    box-shadow: 0 3px 8px rgba(228,43,43,0.15);
+}
+
+.vn-register-btn:hover {
+    background: #c91f1f;
+    color: #ffffff;
+}
+
+.vn-account-actions i {
+    font-size: 14px;
+}
+
+/* Main Navigation */
+
+.vn-navigation {
+    width: 100%;
+    background: #1f2937;
+}
+
+.vn-nav-inner {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 5px;
+}
+
+.vn-nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 15px 26px;
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.vn-nav-link i {
+    font-size: 14px;
+}
+
+.vn-nav-link:hover {
+    background: rgba(255,255,255,0.08);
+    color: #ffffff;
+}
+
+.vn-nav-link.active {
+    background: #e42b2b;
+    color: #ffffff;
+    font-weight: 650;
+}
+
+.vn-nav-link.active::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: #b91c1c;
+    content: '';
+}
+
+.vn-header a:focus-visible,
+.vn-header button:focus-visible {
+    outline: 2px solid #e42b2b;
+    outline-offset: 3px;
+}
+
+.vn-nav-link:focus-visible {
+    outline-color: #ffffff !important;
+    outline-offset: -4px !important;
+}
+
+/* Mobile Menu Button */
+
+.vn-menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+}
+
+.vn-menu-toggle i {
+    font-size: 19px;
+}
+
+.vn-menu-toggle:hover {
+    border-color: #e42b2b;
+    color: #e42b2b;
+}
+
+/* Tablet */
+
+@media (max-width: 1024px) {
+    .vn-container {
+        padding-right: 25px;
+        padding-left: 25px;
+    }
+
+    .vn-nav-link {
+        padding-right: 19px;
+        padding-left: 19px;
+    }
+
+    .vn-brand-text strong {
+        font-size: 20px;
+    }
+}
+
+/* Mobile Navigation */
+
+@media (max-width: 768px) {
+    .vn-container {
+        padding-right: 18px;
+        padding-left: 18px;
+    }
+
+    .vn-topbar-inner {
+        gap: 12px;
+        min-height: 76px;
+    }
+
+    .vn-brand {
+        gap: 10px;
+    }
+
+    .vn-brand-logo {
+        width: 48px;
+        height: 48px;
+    }
+
+    .vn-brand-text strong {
+        font-size: 17px;
+    }
+
+    .vn-brand-text span {
+        font-size: 10px;
+    }
+
+    .vn-account-actions {
+        gap: 8px;
+    }
+
+    .vn-login-btn,
+    .vn-register-btn {
+        min-height: 38px;
+        padding: 9px 12px;
+        font-size: 12px;
+    }
+
+    .vn-menu-toggle {
+        display: inline-flex;
+        width: 38px;
+        height: 38px;
+    }
+
+    .vn-navigation {
+        display: none;
+    }
+
+    .vn-navigation.vn-open {
+        display: block;
+    }
+
+    .vn-nav-inner {
+        flex-direction: column;
+        gap: 4px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+
+    .vn-nav-link {
+        justify-content: flex-start;
+        min-height: 45px;
+        padding: 13px 16px;
+        border-radius: 6px;
+    }
+
+    .vn-nav-link i {
+        width: 19px;
+        text-align: center;
+    }
+
+    .vn-nav-link.active::after {
+        display: none;
+    }
+}
+
+/* Small Mobile Devices */
+
+@media (max-width: 480px) {
+    .vn-container {
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+
+    .vn-topbar-inner {
+        gap: 8px;
+        min-height: 68px;
+    }
+
+    .vn-brand {
+        gap: 8px;
+    }
+
+    .vn-brand-logo {
+        width: 38px;
+        height: 38px;
+    }
+
+    .vn-brand-text strong {
+        margin-bottom: 0;
+        font-size: 13px;
+    }
+
+    .vn-brand-text span {
+        display: none;
+    }
+
+    .vn-account-actions {
+        gap: 6px;
+    }
+
+    .vn-login-btn,
+    .vn-register-btn,
+    .vn-menu-toggle {
+        width: 34px;
+        min-height: 34px;
+        height: 34px;
+        padding: 8px;
+    }
+
+    .vn-login-btn span,
+    .vn-register-btn span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .vn-account-actions i {
+        font-size: 14px;
+    }
+}
+
+/* Global Website Typography */
+
+body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+.vn-header {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }

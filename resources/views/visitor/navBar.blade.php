@@ -1,78 +1,107 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Winsoft Solutions</title>
-    <link href="/css/visitor.css" rel="stylesheet"/>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-</head>
-<body>
+@php
+    $navigationItems = [
+        ['label' => 'Home', 'icon' => 'fa-house', 'url' => '/', 'patterns' => ['/', 'mainPage']],
+        ['label' => 'Shopping', 'icon' => 'fa-shopping-bag', 'url' => '/shop', 'patterns' => ['shop*', 'product/*']],
+        ['label' => 'Service', 'icon' => 'fa-screwdriver-wrench', 'url' => '/login', 'patterns' => []],
+        ['label' => 'Contact Us', 'icon' => 'fa-envelope', 'url' => '/contactUs', 'patterns' => ['contactUs*']],
+        ['label' => 'Store Location', 'icon' => 'fa-location-dot', 'url' => '/storeLocation', 'patterns' => ['storeLocation*']]
+    ];
+@endphp
 
-    <!-- Top Navbar -->
-    <header class="visitor-header">
-        <div class="visitor-navbar">
+<header class="vn-header">
+    <div class="vn-topbar">
+        <div class="vn-container vn-topbar-inner">
 
-            <!-- Logo -->
-            <a href="/" class="visitor-brand">
-                <img src="{{ $websiteSettings->logo_url }}" alt="{{ $websiteSettings->website_name }}">
-                <div class="visitor-brand-text">
-                    <span class="brand-name">{{ $websiteSettings->website_name }}</span>
-                    <span class="brand-tagline">Your Trusted IT Partner</span>
+            {{-- Website Branding --}}
+            <a href="{{ url('/') }}" class="vn-brand">
+                <div class="vn-brand-logo">
+                    <img src="{{ $websiteSettings->logo_url }}" alt="{{ $websiteSettings->website_name }}">
+                </div>
+                <div class="vn-brand-text">
+                    <strong>{{ $websiteSettings->website_name }}</strong>
+                    <span>Your Trusted IT Partner</span>
                 </div>
             </a>
 
-            <!-- Account Actions -->
-            <div class="visitor-account-nav">
-                <a href="/" class="account-link">
-                    <i class="fas fa-home"></i>
-                    <span>Home</span>
-                </a>
-
-                <a href="/login" class="account-link">
-                    <i class="fas fa-sign-in-alt"></i>
+            {{-- Account Actions --}}
+            <div class="vn-account-actions">
+                <a href="{{ url('/login') }}" class="vn-login-btn">
+                    <i class="fas fa-user"></i>
                     <span>Login</span>
                 </a>
 
-                <a href="/register" class="register-btn">
+                <a href="{{ url('/register') }}" class="vn-register-btn">
                     <i class="fas fa-user-plus"></i>
                     <span>Register</span>
                 </a>
-            </div>
 
+                <button type="button" class="vn-menu-toggle" id="visitorMenuToggle" aria-label="Open navigation" aria-controls="visitorNavigation" aria-expanded="false">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
         </div>
+    </div>
 
-        <!-- Main Navigation -->
-        <nav class="visitor-second-nav">
-            <div class="visitor-nav-container">
+    {{-- Main Navigation --}}
+    <nav class="vn-navigation" id="visitorNavigation" aria-label="Main navigation">
+        <div class="vn-container vn-nav-inner">
+            @foreach($navigationItems as $item)
+                @php
+                    $isActive = !empty($item['patterns']) && request()->is(...$item['patterns']);
+                @endphp
 
-                <a href="/" class="{{ request()->is('/') ? 'active' : '' }}">
-                    <i class="fas fa-house"></i>
-                    Home
+                <a href="{{ url($item['url']) }}" class="vn-nav-link {{ $isActive ? 'active' : '' }}" @if($isActive) aria-current="page" @endif>
+                    <i class="fas {{ $item['icon'] }}"></i>
+                    <span>{{ $item['label'] }}</span>
                 </a>
+            @endforeach
+        </div>
+    </nav>
+</header>
 
-                <a href="/shop" class="{{ request()->is('shop*') ? 'active' : '' }}">
-                    <i class="fas fa-shopping-bag"></i>
-                    Shopping
-                </a>
+<script>
+    (function() {
+        const menuToggle = document.getElementById('visitorMenuToggle');
+        const navigation = document.getElementById('visitorNavigation');
+        const menuIcon = menuToggle.querySelector('i');
 
-                <a href="/login">
-                    <i class="fas fa-screwdriver-wrench"></i>
-                    Service
-                </a>
+        function setMenuState(isOpen, restoreFocus = false) {
+            navigation.classList.toggle('vn-open', isOpen);
+            menuToggle.setAttribute('aria-expanded', String(isOpen));
+            menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+            menuIcon.className = isOpen ? 'fas fa-xmark' : 'fas fa-bars';
 
-                <a href="/contactUs" class="{{ request()->is('contactUs*') ? 'active' : '' }}">
-                    <i class="fas fa-envelope"></i>
-                    Contact Us
-                </a>
+            if(restoreFocus) {
+                menuToggle.focus();
+            }
+        }
 
-                <a href="/storeLocation" class="{{ request()->is('storeLocation*') ? 'active' : '' }}">
-                    <i class="fas fa-location-dot"></i>
-                    Store Location
-                </a>
+        menuToggle.addEventListener('click', function() {
+            setMenuState(!navigation.classList.contains('vn-open'));
+        });
 
-            </div>
-        </nav>
-    </header>
+        navigation.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', function() {
+                setMenuState(false);
+            });
+        });
 
-</body>
-</html>
-```
+        document.addEventListener('click', function(event) {
+            if(!event.target.closest('.vn-header')) {
+                setMenuState(false);
+            }
+        });
+
+        document.addEventListener('keydown', function(event) {
+            if(event.key === 'Escape' && navigation.classList.contains('vn-open')) {
+                setMenuState(false, true);
+            }
+        });
+
+        window.addEventListener('resize', function() {
+            if(window.innerWidth > 768) {
+                setMenuState(false);
+            }
+        });
+    })();
+</script>
