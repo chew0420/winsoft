@@ -1,3 +1,7 @@
+@if($activeTheme === 'corporate')
+    @include('themes.corporate.productDetailPageContent', ['userType' => 'visitor'])
+@else
+
 @php
     $hasImage = $product->image && is_file(public_path($product->image));
     $hasStock = $product->stock_quantity > 0;
@@ -253,3 +257,4 @@
         }
     })();
 </script>
+@endif
