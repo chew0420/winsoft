@@ -369,28 +369,41 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function productDetail ($id){
+    public function productDetail($id){
         if(!session()->has('LoggedCustomer')) {
+            return redirect('/product/'.$id);
+        }
+
+        $customer = tbl_user::where('email', session()->get('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->first();
+
+        if(!$customer) {
             return redirect('/login');
         }
-        
-        $product = tbl_product::where('product_id', $id)
+
+        $product = tbl_product::with('category')
+            ->where('product_id', $id)
             ->where('status', 'active')
             ->first();
 
-        if(!$product){
-            return redirect('/customer/shop')->with('error', 'Product not found');
+        if(!$product) {
+            return redirect('/customer/shop')->with('error', 'This product is no longer available.');
         }
 
-        $relatedProducts = tbl_product::where('category_id', $product->category_id)
-            ->where('product_id', '!=', $id)
+        $relatedProducts = tbl_product::with('category')
             ->where('status', 'active')
-            ->take(4)
+            ->where('category_id', $product->category_id)
+            ->where('product_id', '!=', $product->product_id)
+            ->orderByRaw('CASE WHEN stock_quantity > 0 THEN 0 ELSE 1 END')
+            ->orderByDesc('created_at')
+            ->limit(4)
             ->get();
-        
+
         return view('customer.productDetailPage.productDetailPage', [
+            'customer' => $customer,
             'product' => $product,
-            'relatedProducts' => $relatedProducts,
+            'relatedProducts' => $relatedProducts
         ]);
     }
 
