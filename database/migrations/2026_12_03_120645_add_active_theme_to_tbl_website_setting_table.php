@@ -6,23 +6,17 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::table('tbl_website_setting', function (Blueprint $table) {
-            //
+            $table->string('active_theme', 50)->default('classic_tech')->after('favicon');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::table('tbl_website_setting', function (Blueprint $table) {
-            //
+            $table->dropColumn('active_theme');
         });
     }
 };

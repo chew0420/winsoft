@@ -88,6 +88,8 @@ Route::post('/superadmin/websiteSettings/update', [SuperAdminController::class, 
 Route::post('/superadmin/websiteSettings/reset/{type}', [SuperAdminController::class, 'resetWebsiteSettings']);
 Route::post('/superadmin/websiteSettings/footer', [SuperAdminController::class, 'updateFooterSettings'])->name('superadmin.websiteSettings.footer');
 Route::post('/superadmin/websiteSettings/contact', [SuperAdminController::class, 'updateContactSettings'])->name('superadmin.websiteSettings.contact');
+Route::get('/superadmin/themeManagement', [SuperAdminController::class, 'themeManagement'])->name('superadmin.themeManagement');
+Route::post('/superadmin/themeManagement/update', [SuperAdminController::class, 'updateTheme'])->name('superadmin.updateTheme');
 Route::get('/superadmin/storeList', [SuperAdminController::class, 'storeList'])->name('superadmin.storeList');
 Route::get('/superadmin/storeList/add', [SuperAdminController::class, 'addStore'])->name('superadmin.addStore');
 Route::post('/superadmin/storeList/add', [SuperAdminController::class, 'saveStore']);

@@ -11,11 +11,13 @@ class tbl_website_setting extends Model
 
     public const DEFAULT_NAME = 'Winsoft Solutions';
     public const DEFAULT_LOGO = 'img/winsoftlogo.png';
+    public const DEFAULT_THEME = 'classic_tech';
 
     protected $fillable = [
         'website_name',
         'website_logo',
         'favicon',
+        'active_theme',
         'footer_description',
         'copyright_text',
         'contact_address',
@@ -77,5 +79,20 @@ class tbl_website_setting extends Model
         }
 
         return 'https://www.google.com/maps/search/?api=1&query='.urlencode($this->contact_address);
+    }
+
+    public function getThemeKeyAttribute(){
+        $themes = config('themes.templates', []);
+        $theme = $this->active_theme ?: self::DEFAULT_THEME;
+
+        if(!isset($themes[$theme]) || empty($themes[$theme]['ready'])) {
+            return self::DEFAULT_THEME;
+        }
+
+        return $theme;
+    }
+
+    public function getThemeNameAttribute(){
+        return config('themes.templates.'.$this->theme_key.'.name', 'Classic Tech');
     }
 }

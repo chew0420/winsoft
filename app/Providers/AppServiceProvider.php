@@ -15,7 +15,8 @@ class AppServiceProvider extends ServiceProvider
             return tbl_website_setting::find(1) ?? new tbl_website_setting([
                 'website_name' => tbl_website_setting::DEFAULT_NAME,
                 'website_logo' => tbl_website_setting::DEFAULT_LOGO,
-                'favicon' => null
+                'favicon' => null,
+                'active_theme' => tbl_website_setting::DEFAULT_THEME
             ]);
         });
     }
@@ -23,8 +24,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         View::composer('*', function($view) {
-            $view->with('websiteSettings', app('website.settings'));
+            $settings = app('website.settings');
+
+            $view->with('websiteSettings', $settings);
+            $view->with('activeTheme', $settings->theme_key);
         });
+
         $this->app['router']->pushMiddlewareToGroup('web', CheckEmployeeAccount::class);
     }
 }

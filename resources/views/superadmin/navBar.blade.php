@@ -62,6 +62,12 @@
                 'patterns' => ['superadmin/websiteSettings*']
             ],
             [
+                'label' => 'Theme Management',
+                'icon' => 'bi-palette',
+                'url' => '/superadmin/themeManagement',
+                'patterns' => ['superadmin/themeManagement*']
+            ],
+            [
                 'label' => 'Store Management',
                 'icon' => 'bi-shop',
                 'url' => '/superadmin/storeList',

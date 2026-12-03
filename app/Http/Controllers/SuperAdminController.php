@@ -2004,4 +2004,48 @@ class SuperAdminController extends Controller
             ->where('status', 'active')
             ->exists();
     }
+
+    public function themeManagement(){
+        if(!$this->canManageStaff()) {
+            return redirect('/login');
+        }
+
+        $settings = tbl_website_setting::findOrFail(1);
+        $themes = config('themes.templates', []);
+
+        return view('superadmin.themePage.themePage', [
+            'themes' => $themes,
+            'currentTheme' => $settings->theme_key
+        ]);
+    }
+
+    public function updateTheme(Request $request){
+        if(!$this->canManageStaff()) {
+            return redirect('/login');
+        }
+
+        $themes = config('themes.templates', []);
+
+        $validated = $request->validate([
+            'theme' => [
+                'required',
+                'string',
+                \Illuminate\Validation\Rule::in(array_keys($themes))
+            ]
+        ]);
+
+        $theme = $validated['theme'];
+
+        if(empty($themes[$theme]['ready'])) {
+            return redirect('/superadmin/themeManagement')
+                ->with('error', 'This template is not ready to be published.');
+        }
+
+        $settings = tbl_website_setting::findOrFail(1);
+        $settings->active_theme = $theme;
+        $settings->save();
+
+        return redirect('/superadmin/themeManagement')
+            ->with('success', $themes[$theme]['name'].' has been applied successfully.');
+    }
 }
