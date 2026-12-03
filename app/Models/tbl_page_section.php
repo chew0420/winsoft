@@ -19,31 +19,26 @@ class tbl_page_section extends Model
         return $this->belongsTo(tbl_website_page::class, 'page_id', 'page_id');
     }
 
-    public function render($userType = 'visitor'){
-        switch($this->section_type) {
+    public function render($userType = 'visitor', $theme = 'classic_tech'){
+        if($theme === 'corporate') {
+            return $this->renderCorporateSection($userType);
+        }
 
+        switch($this->section_type) {
             case 'products':
                 return $this->renderProductsSection($userType);
-
             case 'categories':
                 return $this->renderCategoriesSection($userType);
-
             case 'hero':
                 return $this->renderHeroSection($userType);
-
             case 'banner':
                 return $this->renderBannerSection($userType);
-
             case 'featured':
                 return $this->renderFeaturedSection($userType);
-
             case 'custom_html':
                 return $this->renderCustomHtmlSection();
-
             default:
-                return '<div class="alert alert-warning">Unknown section type: '
-                    . $this->section_type .
-                    '</div>';
+                return '';
         }
     }
 
@@ -68,7 +63,7 @@ class tbl_page_section extends Model
                 $productUrl = '/product/' . $product->product_id;
             }
             $html .= '<div class="col-md-3 col-sm-6 mb-4">';
-            $html .= '<a href="'.e(url($productUrl.$product->product_id)).'" style="text-decoration: none; color: inherit;">';
+            $html .= '<a href="'.e(url($productUrl)).'" style="text-decoration: none; color: inherit;">';
             $html .= '<div class="card h-100 product-card">';
             if($product->image) {
                 $html .= '<img src="'.asset($product->image).'" class="card-img-top" alt="'.$product->name.'" style="height:200px; object-fit:cover;">';
@@ -204,42 +199,44 @@ class tbl_page_section extends Model
 
     private function renderFeaturedSection($userType = 'visitor'){
         $content = $this->content ?? [];
-        $product_ids = $content['product_ids'] ?? [];
-        $products = tbl_product::whereIn('product_id', $product_ids)
+        $productIds = $content['product_ids'] ?? [];
+
+        $products = tbl_product::whereIn('product_id', $productIds)
             ->where('status', 'active')
             ->get();
 
         $html = '<div class="section-wrapper section-featured" data-section-id="'.$this->section_id.'">';
         $html .= '<div class="container">';
-        $html .= '<h2 class="mb-4">'.($this->title ?? 'Featured Products').'</h2>';
+        $html .= '<h2 class="mb-4">'.e($this->title ?? 'Featured Products').'</h2>';
         $html .= '<div class="row">';
-        
+
         foreach($products as $product) {
-            if($userType === 'customer') {
-                $productUrl = '/customer/product/' . $product->product_id;
-            } else {
-                $productUrl = '/product/' . $product->product_id;
-            }
+            $productUrl = ($userType === 'customer' ? '/customer/product/' : '/product/').$product->product_id;
+
             $html .= '<div class="col-md-3 col-sm-6 mb-4">';
-            $html .= '<a href="'.$productUrl.'" style="text-decoration:none; color:inherit;">';
+            $html .= '<a href="'.e(url($productUrl)).'" style="text-decoration:none; color:inherit;">';
             $html .= '<div class="card h-100 product-card">';
-            if($product->image) {
-                $html .= '<img src="'.asset($product->image).'" class="card-img-top" alt="'.$product->name.'" style="height:200px; object-fit:cover;">';
+
+            if($product->image && is_file(public_path($product->image))) {
+                $html .= '<img src="'.e(asset($product->image)).'" class="card-img-top" alt="'.e($product->name).'" style="height:200px; object-fit:contain;">';
+            } else {
+                $html .= '<div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height:200px;">No Image</div>';
             }
+
             $html .= '<div class="card-body text-center">';
-            $html .= '<h5 class="card-title">'.$product->name.'</h5>';
+            $html .= '<h5 class="card-title">'.e($product->name).'</h5>';
             $html .= '<p class="card-text text-danger fw-bold">RM '.number_format($product->price, 2).'</p>';
-            $html .= '<span class="badge bg-warning text-dark">⭐ Featured</span>';
+            $html .= '<span class="badge bg-warning text-dark">Featured</span>';
             $html .= '</div>';
             $html .= '</div>';
+            $html .= '</a>';
             $html .= '</div>';
         }
-        
+
         $html .= '</div>';
         $html .= '</div>';
-        $html .= '</a>';
         $html .= '</div>';
-        
+
         return $html;
     }
 
@@ -254,5 +251,124 @@ class tbl_page_section extends Model
         $html .= '</div>';
         
         return $html;
+    }
+
+    private function renderCorporateSection($userType){
+        $content = $this->content ?? [];
+
+        $data = [
+            'userType' => $userType,
+            'sectionId' => $this->section_id
+        ];
+
+        switch($this->section_type) {
+            case 'hero':
+                return view('themes.corporate.sections.hero', array_merge($data, [
+                    'heroTitle' => $content['title'] ?? 'Technology that moves your business forward.',
+                    'heroSubtitle' => $content['subtitle'] ?? 'Reliable products and professional IT solutions.',
+                    'heroImage' => $content['image'] ?? 'img/banner.jpg',
+                    'buttonText' => $content['button_text'] ?? 'Explore Our Solutions',
+                    'buttonUrl' => $this->resolveThemeUrl($content['button_url'] ?? '/shop', $userType)
+                ]))->render();
+
+            case 'products':
+                $limit = max(1, min((int)($content['limit'] ?? 8), 40));
+
+                $products = tbl_product::where('status', 'active')
+                    ->orderByDesc('created_at')
+                    ->limit($limit)
+                    ->get();
+
+                return view('themes.corporate.sections.products', array_merge($data, [
+                    'sectionTitle' => $this->title ?? 'Solutions for your business',
+                    'sectionProducts' => $products,
+                    'isFeatured' => false
+                ]))->render();
+
+            case 'featured':
+                $productIds = $content['product_ids'] ?? [];
+
+                $products = tbl_product::whereIn('product_id', $productIds)
+                    ->where('status', 'active')
+                    ->get();
+
+                return view('themes.corporate.sections.products', array_merge($data, [
+                    'sectionTitle' => $this->title ?? 'Featured Products',
+                    'sectionProducts' => $products,
+                    'isFeatured' => true
+                ]))->render();
+
+            case 'categories':
+                $limit = max(1, min((int)($content['limit'] ?? 6), 20));
+
+                $categories = tbl_category::where('status', 'active')
+                    ->orderBy('name')
+                    ->limit($limit)
+                    ->get();
+
+                return view('themes.corporate.sections.categories', array_merge($data, [
+                    'sectionTitle' => $this->title ?? 'Explore Our Solutions',
+                    'sectionCategories' => $categories
+                ]))->render();
+
+            case 'banner':
+                return view('themes.corporate.sections.banner', array_merge($data, [
+                    'bannerImage' => $content['image'] ?? 'img/banner.jpg',
+                    'bannerUrl' => $this->resolveThemeUrl($content['link'] ?? '#', $userType),
+                    'bannerAlt' => $content['alt'] ?? 'Banner'
+                ]))->render();
+
+            case 'custom_html':
+                return '<div class="cp-custom-section">'.$this->renderCustomHtmlSection().'</div>';
+
+            default:
+                return '';
+        }
+    }
+
+    private function resolveThemeUrl($path, $userType){
+        if(!is_string($path)) {
+            return '#';
+        }
+
+        $path = trim($path);
+
+        if($path === '' || $path === '#') {
+            return '#';
+        }
+
+        if(str_starts_with($path, '/') && !str_starts_with($path, '//') && !str_contains($path, '\\')) {
+            $routes = [
+                '/' => '/customerHomePage',
+                '/shop' => '/customer/shop',
+                '/contactUs' => '/customer/contactUs',
+                '/storeLocation' => '/customer/storeLocation',
+                '/service' => '/customer/service'
+            ];
+
+            if($userType === 'customer') {
+                $parts = explode('?', $path, 2);
+
+                if(isset($routes[$parts[0]])) {
+                    return $routes[$parts[0]].(isset($parts[1]) ? '?'.$parts[1] : '');
+                }
+
+                if(preg_match('/^\/product\/[0-9]+$/', $parts[0])) {
+                    return '/customer'.$path;
+                }
+            }
+
+            if($userType === 'visitor' && $path === '/service') {
+                return '/login';
+            }
+
+            return $path;
+        }
+
+        if(filter_var($path, FILTER_VALIDATE_URL) && in_array(strtolower(parse_url($path, PHP_URL_SCHEME) ?? ''), ['http', 'https'], true)) {
+            return $path;
+        }
+
+        return '#';
     }
 }

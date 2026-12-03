@@ -1,3 +1,7 @@
+@if($activeTheme === 'corporate')
+    @include('themes.corporate.navBar', ['isCustomer' => true])
+@else
+
 @php
     $navigationItems = [
         ['label' => 'Home', 'icon' => 'fa-house', 'url' => '/customerHomePage', 'patterns' => ['customerHomePage']],
@@ -113,3 +117,4 @@
         });
     })();
 </script>
+@endif

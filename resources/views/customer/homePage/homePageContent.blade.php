@@ -1,3 +1,7 @@
+@if($activeTheme === 'corporate')
+    @include('themes.corporate.homePageContent', ['userType' => 'customer'])
+@else
+
 <main class="vh-page">
     @if($page)
         @forelse($sections as $section)
@@ -104,3 +108,4 @@
         </section>
     @endif
 </main>
+@endif

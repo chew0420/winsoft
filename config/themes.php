@@ -31,7 +31,7 @@ return [
                 'Horizontal product layouts',
                 'Top filter toolbar'
             ],
-            'ready' => false
+            'ready' => true
         ],
 
         'minimalist' => [
@@ -46,7 +46,7 @@ return [
                 'Large borderless product cards',
                 'Minimal typography and spacing'
             ],
-            'ready' => false
+            'ready' => true
         ]
     ]
 ];
