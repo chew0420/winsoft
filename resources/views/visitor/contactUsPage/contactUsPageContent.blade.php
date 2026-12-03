@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
-<div class="cu-page">
+<div class="cu-page {{ $activeTheme === 'corporate' ? 'cp-contact-page' : '' }}">
     <div class="cu-container">
         <div class="cu-breadcrumb">
             <a href="{{ url('/') }}">Home</a>

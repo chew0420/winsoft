@@ -42,7 +42,7 @@
 @endif
 
 
-<div class="cart-page">
+<div class="cart-page {{ $activeTheme === 'corporate' ? 'cp-cart-page' : '' }}">
 
     <div class="cart-main-container">
 
@@ -78,8 +78,9 @@
             </a>
 
         </div>
-
-
+        @if($activeTheme === 'corporate')
+            @include('themes.corporate.sections.purchaseProgress', ['purchaseStep' => 1])
+        @endif
 
         @if(count($cartItems) > 0)
 
@@ -296,7 +297,24 @@
 
                 </section>
 
+                @if($activeTheme === 'corporate')
+                    <section class="cp-cart-review">
+                        <div class="cp-cart-review-icon"><i class="fas fa-clipboard-list"></i></div>
+                        <div>
+                            <span class="cp-eyebrow">PURCHASE REVIEW</span>
+                            <h2>Review your purchase</h2>
+                            <p>Select the products you wish to purchase and confirm their quantities before proceeding to checkout.</p>
 
+                            <div class="cp-cart-review-points">
+                                <span><i class="fas fa-check"></i> Review selected products</span>
+                                <span><i class="fas fa-check"></i> Confirm order quantities</span>
+                                <span><i class="fas fa-check"></i> Review your order total</span>
+                            </div>
+
+                            <a href="{{ url('/customer/shop') }}" class="cp-text-link">Continue browsing our catalogue <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </section>
+                @endif
 
                 {{-- =====================================================
                      RIGHT - SUMMARY

@@ -4,7 +4,7 @@
     <link href="{{ asset('css/visitor.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
-<div class="sl-page">
+<div class="sl-page {{ $activeTheme === 'corporate' ? 'cp-store-page' : '' }}">
     <div class="sl-container">
         <div class="sl-breadcrumb">
             <a href="{{ url('/') }}">Home</a>
