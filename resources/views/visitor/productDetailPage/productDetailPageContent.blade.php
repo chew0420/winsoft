@@ -1,5 +1,7 @@
 @if($activeTheme === 'corporate')
     @include('themes.corporate.productDetailPageContent', ['userType' => 'visitor'])
+@elseif($activeTheme === 'minimalist')
+    @include('themes.minimalist.productDetailPageContent', ['userType' => 'visitor'])
 @else
 
 @php

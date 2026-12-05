@@ -1,6 +1,9 @@
 @if($activeTheme === 'corporate')
     @include('themes.corporate.shopPageContent', ['userType' => 'customer'])
+@elseif($activeTheme === 'minimalist')
+    @include('themes.minimalist.shopPageContent', ['userType' => 'customer'])
 @else
+
 <main class="vs-page">
     <div class="vs-container">
         <div class="vs-breadcrumb">
