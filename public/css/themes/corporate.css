@@ -6405,3 +6405,1177 @@ html[data-theme="corporate"] .cu-home-btn {
         width: 100%;
     }
 }
+
+/* =========================================================
+   CORPORATE TECHNICAL SERVICE BOOKING
+========================================================= */
+
+.cp-service-page.service-page {
+    min-height: 65vh;
+    padding: 0 0 70px;
+    background: #f4f7fb;
+    color: var(--cp-text);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.cp-service-page .service-main-container {
+    width: 100%;
+    max-width: 1380px;
+    padding: 0 40px;
+    margin: 0 auto;
+}
+
+/* Page Header */
+
+.cp-service-page .service-page-header {
+    padding: 35px 40px 55px;
+    margin: 0 -40px 30px;
+    background: var(--cp-navy);
+}
+
+.cp-service-page .service-eyebrow {
+    margin-bottom: 15px;
+    color: #93c5fd;
+    letter-spacing: 2px;
+}
+
+.cp-service-page .service-page-header h1 {
+    color: #ffffff;
+    font-size: clamp(30px, 4vw, 46px);
+    font-weight: 750;
+}
+
+.cp-service-page .service-page-header p {
+    max-width: 750px;
+    margin-top: 18px;
+    color: #cbd5e1;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+/* =========================================================
+   SERVICE APPLICATION LAYOUT
+========================================================= */
+
+.cp-service-page .service-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+}
+
+.cp-service-page .service-form-card {
+    order: 2;
+    min-width: 0;
+    padding: 35px;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+    background: #ffffff;
+    box-shadow: none;
+}
+
+.cp-service-page .service-info-card {
+    order: 1;
+    position: static;
+    top: auto;
+    min-width: 0;
+    padding: 30px;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+    background: #ffffff;
+    color: var(--cp-text);
+    box-shadow: none;
+}
+
+/* =========================================================
+   HORIZONTAL SERVICE PROCESS
+========================================================= */
+
+.cp-service-page .service-info-label {
+    margin-bottom: 12px;
+    color: var(--cp-primary);
+    font-size: 11px;
+    letter-spacing: 1.5px;
+}
+
+.cp-service-page .service-info-card h2 {
+    margin-bottom: 25px;
+    color: var(--cp-navy);
+    font-size: 26px;
+    font-weight: 750;
+}
+
+.cp-service-page .service-process-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.cp-service-page .service-process-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+    background: #edf4fc;
+}
+
+.cp-service-page .service-process-item > span {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    border-radius: 4px;
+    background: var(--cp-primary);
+    color: #ffffff;
+    font-size: 12px;
+}
+
+.cp-service-page .service-process-item strong {
+    margin-bottom: 10px;
+    color: var(--cp-navy);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.cp-service-page .service-process-item p {
+    color: #58708c;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.cp-service-page .service-info-notice {
+    padding: 18px 20px;
+    margin-top: 22px;
+    border-left: 3px solid var(--cp-primary);
+    border-radius: 0;
+    background: #edf4fc;
+}
+
+.cp-service-page .service-info-notice strong {
+    margin-bottom: 8px;
+    color: var(--cp-navy);
+    font-size: 13px;
+}
+
+.cp-service-page .service-info-notice p {
+    color: #58708c;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* =========================================================
+   SERVICE FORM HEADER
+========================================================= */
+
+.cp-service-page .service-card-header {
+    gap: 18px;
+    padding-bottom: 25px;
+    margin-bottom: 30px;
+    border-bottom: 1px solid var(--cp-border);
+}
+
+.cp-service-page .service-step-number {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    border-radius: 4px;
+    background: var(--cp-navy);
+    color: #ffffff;
+    font-size: 15px;
+}
+
+.cp-service-page .service-card-header span {
+    margin-bottom: 7px;
+    color: var(--cp-primary);
+    font-size: 10px;
+    letter-spacing: 1.4px;
+}
+
+.cp-service-page .service-card-header h2 {
+    color: var(--cp-navy);
+    font-size: 27px;
+    font-weight: 750;
+}
+
+/* Form Reset */
+
+.cp-service-page .service-form-card form {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* =========================================================
+   FORM SECTION DESIGN
+========================================================= */
+
+.cp-service-page .service-section-title {
+    padding: 15px 20px;
+    margin-bottom: 25px;
+    border-left: 3px solid var(--cp-primary);
+    background: #edf4fc;
+}
+
+.cp-service-page .service-section-title h3 {
+    margin-bottom: 8px;
+    color: var(--cp-navy);
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.cp-service-page .service-section-title p {
+    color: #58708c;
+    font-size: 12px;
+}
+
+.cp-service-page .service-divider {
+    height: 1px;
+    margin: 35px 0;
+    background: var(--cp-border);
+}
+
+.cp-service-page .service-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.cp-service-page .service-form-group {
+    min-width: 0;
+    gap: 10px;
+}
+
+.cp-service-page .service-form-group label {
+    color: var(--cp-navy);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.cp-service-page .service-form-group label span {
+    color: #b91c1c;
+}
+
+.cp-service-page .service-form-group input,
+.cp-service-page .service-form-group select,
+.cp-service-page .service-form-group textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 13px 15px;
+    margin: 0;
+    border: 1px solid #cfdbea;
+    border-radius: 4px;
+    background: #ffffff;
+    color: var(--cp-text);
+    font-family: inherit;
+    font-size: 13px;
+    box-shadow: none;
+}
+
+.cp-service-page .service-form-group input,
+.cp-service-page .service-form-group select {
+    min-height: 46px;
+}
+
+.cp-service-page .service-form-group textarea {
+    min-height: 135px;
+    resize: vertical;
+}
+
+.cp-service-page .service-form-group input:focus,
+.cp-service-page .service-form-group select:focus,
+.cp-service-page .service-form-group textarea:focus {
+    border-color: var(--cp-primary);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.08);
+}
+
+.cp-service-page .service-form-group input[readonly],
+.cp-service-page .service-form-group input:disabled,
+.cp-service-page .service-form-group select:disabled {
+    background: #f1f5f9;
+    color: var(--cp-muted);
+}
+
+.cp-service-page .service-form-group small {
+    color: var(--cp-muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.cp-service-page .service-full-width {
+    grid-column: 1 / -1;
+}
+
+/* =========================================================
+   SERVICE OPTION & STORE SELECTION
+========================================================= */
+
+.cp-service-page .service-option-grid,
+.cp-service-page .service-location-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.cp-service-page .service-option-card,
+.cp-service-page .service-location-card {
+    align-items: center;
+    min-width: 0;
+    min-height: 105px;
+    gap: 18px;
+    padding: 22px;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+    background: #ffffff;
+    box-shadow: none;
+}
+
+.cp-service-page .service-option-card:hover,
+.cp-service-page .service-location-card:hover {
+    border-color: var(--cp-primary);
+}
+
+.cp-service-page .service-option-card:has(input:checked),
+.cp-service-page .service-location-card:has(input:checked) {
+    border-color: var(--cp-primary);
+    background: #edf4fc;
+    box-shadow: 0 0 0 1px var(--cp-primary);
+}
+
+.cp-service-page .service-option-card:focus-within,
+.cp-service-page .service-location-card:focus-within {
+    outline: 2px solid var(--cp-primary);
+    outline-offset: 3px;
+}
+
+.cp-service-page .service-option-icon,
+.cp-service-page .service-location-icon {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    border-radius: 4px;
+    background: #edf4fc;
+    color: var(--cp-primary);
+    font-size: 19px;
+}
+
+.cp-service-page .service-option-card:has(input:checked) .service-option-icon,
+.cp-service-page .service-location-card:has(input:checked) .service-location-icon {
+    background: var(--cp-primary);
+    color: #ffffff;
+}
+
+.cp-service-page .service-option-card strong,
+.cp-service-page .service-location-info strong {
+    color: var(--cp-navy);
+    font-size: 15px;
+}
+
+.cp-service-page .service-option-card span,
+.cp-service-page .service-location-info span {
+    color: var(--cp-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.cp-service-page .service-location-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.cp-service-page .service-location-info small {
+    color: #58708c;
+    font-size: 11px;
+}
+
+/* =========================================================
+   BOOKING NOTICE & SUBMISSION
+========================================================= */
+
+.cp-service-page .service-booking-note {
+    padding: 18px 20px;
+    margin-top: 25px;
+    border-left: 3px solid #d97706;
+    border-radius: 0;
+    background: #fff7ed;
+}
+
+.cp-service-page .service-booking-note p {
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.cp-service-page .service-submit-btn {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: min(100%, 320px);
+    min-height: 50px;
+    padding: 13px 23px;
+    margin: 30px 0 0 auto;
+    border: none;
+    border-radius: 4px;
+    background: var(--cp-primary);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.cp-service-page .service-submit-btn:hover:not(:disabled) {
+    background: var(--cp-primary-hover);
+    transform: none;
+}
+
+.cp-service-page .service-submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* =========================================================
+   SUCCESS MODAL
+========================================================= */
+
+html[data-theme="corporate"] .service-success-modal {
+    border-radius: 5px;
+}
+
+html[data-theme="corporate"] .service-success-modal > span {
+    color: var(--cp-primary);
+}
+
+html[data-theme="corporate"] .service-success-modal h2 {
+    color: var(--cp-navy);
+}
+
+html[data-theme="corporate"] .service-request-id {
+    border-radius: 4px;
+    background: #edf4fc;
+}
+
+html[data-theme="corporate"] .service-request-id strong {
+    color: var(--cp-navy);
+}
+
+html[data-theme="corporate"] .service-success-home-btn {
+    border-radius: 4px;
+    background: #ffffff;
+    color: var(--cp-navy);
+}
+
+html[data-theme="corporate"] .service-success-request-btn {
+    border-color: var(--cp-primary);
+    border-radius: 4px;
+    background: var(--cp-primary);
+}
+
+html[data-theme="corporate"] .service-success-request-btn:hover {
+    border-color: var(--cp-primary-hover);
+    background: var(--cp-primary-hover);
+}
+
+/* =========================================================
+   SERVICE BOOKING RESPONSIVE
+========================================================= */
+
+@media (max-width: 1000px) {
+    .cp-service-page .service-process-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .cp-service-page .service-main-container {
+        padding: 0 20px;
+    }
+
+    .cp-service-page .service-page-header {
+        padding: 30px 20px 40px;
+        margin: 0 -20px 25px;
+    }
+
+    .cp-service-page .service-page-header h1 {
+        font-size: 32px;
+    }
+
+    .cp-service-page .service-form-card,
+    .cp-service-page .service-info-card {
+        padding: 23px;
+    }
+
+    .cp-service-page .service-process-item {
+        padding: 18px;
+    }
+
+    .cp-service-page .service-card-header h2 {
+        font-size: 22px;
+    }
+}
+
+@media (max-width: 650px) {
+    .cp-service-page .service-form-grid,
+    .cp-service-page .service-option-grid,
+    .cp-service-page .service-location-options {
+        grid-template-columns: 1fr;
+    }
+
+    .cp-service-page .service-submit-btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .cp-service-page .service-main-container {
+        padding: 0 15px;
+    }
+
+    .cp-service-page .service-page-header {
+        padding: 30px 15px 40px;
+        margin-right: -15px;
+        margin-left: -15px;
+    }
+
+    .cp-service-page .service-form-card,
+    .cp-service-page .service-info-card {
+        padding: 18px;
+    }
+
+    .cp-service-page .service-process-list {
+        gap: 10px;
+    }
+
+    .cp-service-page .service-process-item {
+        padding: 15px;
+    }
+
+    .cp-service-page .service-process-item strong {
+        font-size: 12px;
+    }
+
+    .cp-service-page .service-process-item p {
+        font-size: 11px;
+    }
+}
+
+/* =========================================================
+   CORPORATE AUTHENTICATION
+   LOGIN & REGISTER
+========================================================= */
+
+.cp-auth-page {
+    min-height: 100vh;
+    background: #ffffff;
+    color: var(--cp-text);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.cp-auth-page *,
+.cp-auth-page *::before,
+.cp-auth-page *::after {
+    box-sizing: border-box;
+}
+
+/* =========================================================
+   AUTHENTICATION NAVBAR
+========================================================= */
+
+.cp-auth-page .login-navbar,
+.cp-auth-page .register-navbar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: auto;
+    min-height: 80px;
+    padding: 15px 45px;
+    border-bottom: 1px solid var(--cp-border);
+    background: #ffffff;
+}
+
+.cp-auth-page .login-navbar-brand,
+.cp-auth-page .register-navbar-brand {
+    gap: 15px;
+    min-width: 0;
+}
+
+.cp-auth-page .login-navbar-brand img,
+.cp-auth-page .register-navbar-brand img {
+    width: auto;
+    max-width: 90px;
+    height: 45px;
+    object-fit: contain;
+}
+
+.cp-auth-page .login-navbar-brand-text,
+.cp-auth-page .register-navbar-brand-text {
+    min-width: 0;
+}
+
+.cp-auth-page .login-navbar-brand-text strong,
+.cp-auth-page .register-navbar-brand-text strong {
+    color: var(--cp-navy);
+    font-size: 19px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.cp-auth-page .login-navbar-brand-text span,
+.cp-auth-page .register-navbar-brand-text span {
+    margin-top: 5px;
+    color: var(--cp-muted);
+    font-size: 11px;
+}
+
+.cp-auth-page .back-home,
+.cp-auth-page .back-login {
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 10px 18px;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+    color: var(--cp-navy);
+    font-size: 12px;
+}
+
+.cp-auth-page .back-home:hover,
+.cp-auth-page .back-login:hover {
+    border-color: var(--cp-primary);
+    background: #edf4fc;
+    color: var(--cp-primary);
+}
+
+/* =========================================================
+   FULL SCREEN AUTHENTICATION LAYOUT
+========================================================= */
+
+.cp-auth-page .login-page,
+.cp-auth-page .register-page {
+    display: block;
+    width: 100%;
+    min-height: calc(100vh - 80px);
+    padding: 0;
+    margin: 0;
+    background: #ffffff;
+}
+
+.cp-auth-page .login-container,
+.cp-auth-page .register-container {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: stretch;
+    width: 100%;
+    max-width: none;
+    min-height: calc(100vh - 80px);
+    margin: 0;
+    overflow: visible;
+    border: none;
+    border-radius: 0;
+    background: #ffffff;
+    box-shadow: none;
+}
+
+/* =========================================================
+   CORPORATE BRAND PANEL
+========================================================= */
+
+.cp-auth-page .login-brand-section,
+.cp-auth-page .register-brand-section {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 0;
+    padding: clamp(40px, 6vw, 100px);
+    overflow: hidden;
+    background:
+        linear-gradient(135deg, #0d2340, #123052 65%, #21598c);
+    color: #ffffff;
+}
+
+/* Architectural Background Pattern */
+
+.cp-auth-page .login-brand-section::before,
+.cp-auth-page .register-brand-section::before {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    background-image:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 65px 65px;
+    content: "";
+    pointer-events: none;
+    transform: none;
+}
+
+.cp-auth-page .login-brand-section::after,
+.cp-auth-page .register-brand-section::after {
+    position: absolute;
+    top: auto;
+    right: -150px;
+    bottom: -150px;
+    left: auto;
+    width: 450px;
+    height: 450px;
+    border: 1px solid rgba(147,197,253,0.15);
+    border-radius: 0;
+    background: rgba(147,197,253,0.035);
+    content: "";
+    transform: rotate(35deg);
+    pointer-events: none;
+}
+
+.cp-auth-page .login-brand-content,
+.cp-auth-page .register-brand-content {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 650px;
+    min-width: 0;
+}
+
+.cp-auth-page .login-logo-box,
+.cp-auth-page .register-logo-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    max-width: 100%;
+    padding: 14px 20px;
+    margin-bottom: 35px;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 4px;
+    background: #ffffff;
+}
+
+.cp-auth-page .login-logo-box img,
+.cp-auth-page .register-logo-box img {
+    width: auto;
+    max-width: 160px;
+    height: 55px;
+    object-fit: contain;
+}
+
+.cp-auth-eyebrow {
+    display: block;
+    margin-bottom: 20px;
+    color: #93c5fd;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    line-height: 1.7;
+}
+
+.cp-auth-page .login-brand-section h1,
+.cp-auth-page .register-brand-section h1 {
+    max-width: 650px;
+    margin-bottom: 25px;
+    color: #ffffff;
+    font-size: clamp(35px, 4.5vw, 60px);
+    font-weight: 750;
+    line-height: 1.15;
+    letter-spacing: -1.5px;
+    overflow-wrap: anywhere;
+}
+
+.cp-auth-page .login-brand-section h1 span,
+.cp-auth-page .register-brand-section h1 span {
+    color: #93c5fd;
+}
+
+.cp-auth-page .login-brand-description,
+.cp-auth-page .register-brand-description {
+    max-width: 500px;
+    margin-bottom: 35px;
+    color: #cbd5e1;
+    font-size: 15px;
+    line-height: 1.9;
+}
+
+/* Brand Features */
+
+.cp-auth-page .login-features,
+.cp-auth-page .register-features {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding-top: 15px;
+    border-top: 1px solid rgba(255,255,255,0.15);
+}
+
+.cp-auth-page .login-feature,
+.cp-auth-page .register-feature {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px 0;
+}
+
+.cp-auth-page .login-feature-icon,
+.cp-auth-page .register-feature-icon {
+    flex: 0 0 43px;
+    width: 43px;
+    height: 43px;
+    border: 1px solid rgba(147,197,253,0.15);
+    border-radius: 4px;
+    background: rgba(147,197,253,0.1);
+    color: #93c5fd;
+    font-size: 16px;
+}
+
+.cp-auth-page .login-feature span,
+.cp-auth-page .register-feature span {
+    color: #dbeafe;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* =========================================================
+   AUTHENTICATION FORM PANEL
+========================================================= */
+
+.cp-auth-page .login-form-section,
+.cp-auth-page .register-form-section {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    padding: 55px clamp(30px, 5vw, 90px);
+    background: #ffffff;
+}
+
+.cp-auth-page .login-form-section > *,
+.cp-auth-page .register-form-section > * {
+    width: 100%;
+    max-width: 460px;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.cp-auth-page .login-form-header,
+.cp-auth-page .register-form-header {
+    padding-bottom: 24px;
+    margin-bottom: 30px;
+    border-bottom: 1px solid var(--cp-border);
+}
+
+.cp-auth-page .login-form-header span,
+.cp-auth-page .register-form-header span {
+    color: var(--cp-primary);
+    font-size: 11px;
+    letter-spacing: 1.7px;
+}
+
+.cp-auth-page .login-form-header h2,
+.cp-auth-page .register-form-header h2 {
+    margin: 15px 0;
+    color: var(--cp-navy);
+    font-size: clamp(27px, 3vw, 38px);
+    font-weight: 750;
+    line-height: 1.2;
+}
+
+.cp-auth-page .login-form-header p,
+.cp-auth-page .register-form-header p {
+    color: var(--cp-muted);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+/* Form Reset */
+
+.cp-auth-page .login-form-section form,
+.cp-auth-page .register-form-section form {
+    width: 100%;
+    max-width: 460px;
+    padding: 0;
+    margin: 0 auto;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+}
+
+.cp-auth-page .form-group {
+    margin-bottom: 23px;
+}
+
+.cp-auth-page .form-group label {
+    margin-bottom: 10px;
+    color: var(--cp-navy);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+/* Input Fields */
+
+.cp-auth-page .input-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.cp-auth-page .input-wrapper > i {
+    position: absolute;
+    top: 50%;
+    left: 16px;
+    color: #94a3b8;
+    font-size: 14px;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.cp-auth-page .input-wrapper input {
+    width: 100%;
+    min-width: 0;
+    min-height: 49px;
+    padding: 13px 45px;
+    margin: 0;
+    border: 1px solid #cfdbea;
+    border-radius: 4px;
+    background: #ffffff;
+    color: var(--cp-text);
+    font-family: inherit;
+    font-size: 13px;
+    box-shadow: none;
+}
+
+.cp-auth-page .input-wrapper input:focus {
+    border-color: var(--cp-primary);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.08);
+}
+
+.cp-auth-page .input-wrapper input::placeholder {
+    color: #94a3b8;
+}
+
+/* Password Toggle */
+
+.cp-auth-page .password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: #94a3b8;
+    box-shadow: none;
+    transform: translateY(-50%);
+}
+
+.cp-auth-page .password-toggle:hover {
+    background: #edf4fc;
+    color: var(--cp-primary);
+}
+
+.cp-auth-page .password-toggle:focus-visible {
+    outline: 2px solid var(--cp-primary);
+}
+
+/* =========================================================
+   AUTHENTICATION BUTTONS
+========================================================= */
+
+.cp-auth-page .login-btn,
+.cp-auth-page .register-btn {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 50px;
+    padding: 14px 20px;
+    margin: 10px 0 0;
+    border: none;
+    border-radius: 4px;
+    background: var(--cp-primary);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    box-shadow: none;
+}
+
+.cp-auth-page .login-btn:hover:not(:disabled),
+.cp-auth-page .register-btn:hover:not(:disabled) {
+    background: var(--cp-primary-hover);
+    box-shadow: none;
+    transform: none;
+}
+
+.cp-auth-page .login-btn:disabled,
+.cp-auth-page .register-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.cp-auth-page .login-btn i,
+.cp-auth-page .register-btn i {
+    margin: 0;
+}
+
+/* Login / Register Links */
+
+.cp-auth-page .register-area,
+.cp-auth-page .login-area {
+    padding-top: 25px;
+    margin-top: 28px;
+    border-top: 1px solid var(--cp-border);
+    color: var(--cp-muted);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.cp-auth-page .register-area a,
+.cp-auth-page .login-area a {
+    color: var(--cp-primary);
+    font-weight: 650;
+}
+
+.cp-auth-page .register-area a:hover,
+.cp-auth-page .login-area a:hover {
+    color: var(--cp-primary-hover);
+}
+
+/* Notifications */
+
+.cp-auth-page .login-error,
+.cp-auth-page .form-message {
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   AUTHENTICATION RESPONSIVE
+========================================================= */
+
+@media (max-width: 1100px) {
+    .cp-auth-page .login-container,
+    .cp-auth-page .register-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cp-auth-page .login-brand-section,
+    .cp-auth-page .register-brand-section {
+        padding: 45px;
+    }
+
+    .cp-auth-page .login-form-section,
+    .cp-auth-page .register-form-section {
+        padding: 45px 35px;
+    }
+}
+
+@media (max-width: 850px) {
+    .cp-auth-page .login-container,
+    .cp-auth-page .register-container {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cp-auth-page .login-brand-section,
+    .cp-auth-page .register-brand-section {
+        padding: 45px 30px;
+    }
+
+    .cp-auth-page .login-brand-section h1,
+    .cp-auth-page .register-brand-section h1 {
+        font-size: 34px;
+    }
+
+    .cp-auth-page .login-brand-description,
+    .cp-auth-page .register-brand-description {
+        margin-bottom: 0;
+        font-size: 13px;
+    }
+
+    .cp-auth-page .login-logo-box,
+    .cp-auth-page .register-logo-box {
+        margin-bottom: 25px;
+    }
+
+    .cp-auth-page .login-features,
+    .cp-auth-page .register-features {
+        display: none;
+    }
+
+    .cp-auth-page .login-form-section,
+    .cp-auth-page .register-form-section {
+        padding: 40px 30px 55px;
+    }
+}
+
+@media (max-width: 550px) {
+    .cp-auth-page .login-navbar,
+    .cp-auth-page .register-navbar {
+        min-height: 65px;
+        padding: 12px 18px;
+    }
+
+    .cp-auth-page .login-navbar-brand img,
+    .cp-auth-page .register-navbar-brand img {
+        height: 36px;
+    }
+
+    .cp-auth-page .login-navbar-brand-text,
+    .cp-auth-page .register-navbar-brand-text {
+        display: flex;
+    }
+
+    .cp-auth-page .login-navbar-brand-text strong,
+    .cp-auth-page .register-navbar-brand-text strong {
+        font-size: 13px;
+    }
+
+    .cp-auth-page .login-navbar-brand-text span,
+    .cp-auth-page .register-navbar-brand-text span {
+        display: none;
+    }
+
+    .cp-auth-page .back-home,
+    .cp-auth-page .back-login {
+        min-height: 35px;
+        padding: 8px 12px;
+    }
+
+    .cp-auth-page .login-brand-section,
+    .cp-auth-page .register-brand-section {
+        padding: 35px 22px;
+    }
+
+    .cp-auth-page .login-brand-section h1,
+    .cp-auth-page .register-brand-section h1 {
+        font-size: 30px;
+    }
+
+    .cp-auth-page .login-form-section,
+    .cp-auth-page .register-form-section {
+        padding: 35px 22px 45px;
+    }
+
+    .cp-auth-page .login-form-header h2,
+    .cp-auth-page .register-form-header h2 {
+        font-size: 27px;
+    }
+
+    .cp-auth-eyebrow {
+        font-size: 9px;
+    }
+}

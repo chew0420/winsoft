@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="{{ $activeTheme }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Login | {{ $websiteSettings->website_name }}</title>
-
+    @include('shared.favicon')
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
     <style>
@@ -540,10 +539,32 @@
             }
         }
 
+        .auth-validation-errors {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 13px 15px;
+            margin-bottom: 20px;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            background: #fef2f2;
+            color: #b91c1c;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .auth-validation-errors > i {
+            margin-top: 4px;
+        }
+
+        .auth-validation-errors p {
+            margin: 0;
+        }
     </style>
+    @include('shared.themeStyles')
 </head>
 
-<body>
+<body class="{{ $activeTheme === 'corporate' ? 'cp-auth-page' : '' }}">
 
     <!-- Top Navbar -->
     <nav class="login-navbar">
@@ -570,12 +591,16 @@
 
             <!-- Left -->
             <section class="login-brand-section">
-
+                
                 <div class="login-brand-content">
 
                     <div class="login-logo-box">
                         <img src="{{ $websiteSettings->logo_url }}" alt="{{ $websiteSettings->website_name }}">
                     </div>
+
+                    @if($activeTheme === 'corporate')
+                        <span class="cp-auth-eyebrow">YOUR BUSINESS. OUR EXPERTISE.</span>
+                    @endif
 
                     <h1>
                         Welcome to<br>
@@ -636,6 +661,17 @@
                     <div class="login-error">
                         <i class="fas fa-circle-exclamation"></i>
                         {{ session()->get('fail') }}
+                    </div>
+                @endif
+
+                @if($errors->any())
+                    <div class="auth-validation-errors" role="alert">
+                        <i class="fas fa-circle-exclamation"></i>
+                        <div>
+                            @foreach($errors->all() as $error)
+                                <p>{{ $error }}</p>
+                            @endforeach
+                        </div>
                     </div>
                 @endif
 

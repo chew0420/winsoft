@@ -6,9 +6,16 @@
     <title>Winsoft Solution</title>
 </head>
 <body>
-<div class="service-page">
+<div class="service-page {{ $activeTheme === 'corporate' ? 'cp-service-page' : '' }}">
     <div class="service-main-container">
-
+        @if($activeTheme === 'corporate')
+            <div class="cp-portal-breadcrumb">
+                <a href="{{ url('/customerHomePage') }}">Home</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Technical Services</span>
+            </div>
+        @endif
+        
         <div class="service-page-header">
             <span class="service-eyebrow">Technical Support</span>
             <h1>Book a Repair Service</h1>
