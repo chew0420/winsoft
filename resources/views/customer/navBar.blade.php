@@ -1,5 +1,7 @@
 @if($activeTheme === 'corporate')
     @include('themes.corporate.navBar', ['isCustomer' => true])
+@elseif($activeTheme === 'minimalist')
+    @include('themes.minimalist.navBar', ['isCustomer' => true])
 @else
 
 @php

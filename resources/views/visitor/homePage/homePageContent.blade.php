@@ -1,5 +1,7 @@
 @if($activeTheme === 'corporate')
     @include('themes.corporate.homePageContent', ['userType' => 'visitor'])
+@elseif($activeTheme === 'minimalist')
+    @include('themes.minimalist.homePageContent', ['userType' => 'visitor'])
 @else
 
 <main class="vh-page">

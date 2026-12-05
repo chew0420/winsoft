@@ -20,8 +20,8 @@ class tbl_page_section extends Model
     }
 
     public function render($userType = 'visitor', $theme = 'classic_tech'){
-        if($theme === 'corporate') {
-            return $this->renderCorporateSection($userType);
+        if(in_array($theme, ['corporate', 'minimalist'], true)) {
+            return $this->renderThemeSection($userType, $theme);
         }
 
         switch($this->section_type) {
@@ -253,8 +253,9 @@ class tbl_page_section extends Model
         return $html;
     }
 
-    private function renderCorporateSection($userType){
+    private function renderThemeSection($userType, $theme){
         $content = $this->content ?? [];
+        $viewPrefix = 'themes.'.$theme.'.sections.';
 
         $data = [
             'userType' => $userType,
@@ -263,11 +264,11 @@ class tbl_page_section extends Model
 
         switch($this->section_type) {
             case 'hero':
-                return view('themes.corporate.sections.hero', array_merge($data, [
-                    'heroTitle' => $content['title'] ?? 'Technology that moves your business forward.',
-                    'heroSubtitle' => $content['subtitle'] ?? 'Reliable products and professional IT solutions.',
+                return view($viewPrefix.'hero', array_merge($data, [
+                    'heroTitle' => $content['title'] ?? 'Technology for everyday excellence.',
+                    'heroSubtitle' => $content['subtitle'] ?? 'Discover quality products and professional services.',
                     'heroImage' => $content['image'] ?? 'img/banner.jpg',
-                    'buttonText' => $content['button_text'] ?? 'Explore Our Solutions',
+                    'buttonText' => $content['button_text'] ?? 'Explore Products',
                     'buttonUrl' => $this->resolveThemeUrl($content['button_url'] ?? '/shop', $userType)
                 ]))->render();
 
@@ -279,8 +280,8 @@ class tbl_page_section extends Model
                     ->limit($limit)
                     ->get();
 
-                return view('themes.corporate.sections.products', array_merge($data, [
-                    'sectionTitle' => $this->title ?? 'Solutions for your business',
+                return view($viewPrefix.'products', array_merge($data, [
+                    'sectionTitle' => $this->title ?? 'Latest Products',
                     'sectionProducts' => $products,
                     'isFeatured' => false
                 ]))->render();
@@ -292,7 +293,7 @@ class tbl_page_section extends Model
                     ->where('status', 'active')
                     ->get();
 
-                return view('themes.corporate.sections.products', array_merge($data, [
+                return view($viewPrefix.'products', array_merge($data, [
                     'sectionTitle' => $this->title ?? 'Featured Products',
                     'sectionProducts' => $products,
                     'isFeatured' => true
@@ -306,20 +307,21 @@ class tbl_page_section extends Model
                     ->limit($limit)
                     ->get();
 
-                return view('themes.corporate.sections.categories', array_merge($data, [
-                    'sectionTitle' => $this->title ?? 'Explore Our Solutions',
+                return view($viewPrefix.'categories', array_merge($data, [
+                    'sectionTitle' => $this->title ?? 'Explore by Category',
                     'sectionCategories' => $categories
                 ]))->render();
 
             case 'banner':
-                return view('themes.corporate.sections.banner', array_merge($data, [
+                return view($viewPrefix.'banner', array_merge($data, [
                     'bannerImage' => $content['image'] ?? 'img/banner.jpg',
                     'bannerUrl' => $this->resolveThemeUrl($content['link'] ?? '#', $userType),
                     'bannerAlt' => $content['alt'] ?? 'Banner'
                 ]))->render();
 
             case 'custom_html':
-                return '<div class="cp-custom-section">'.$this->renderCustomHtmlSection().'</div>';
+                $class = $theme === 'corporate' ? 'cp-custom-section' : 'ml-custom-section';
+                return '<div class="'.$class.'">'.$this->renderCustomHtmlSection().'</div>';
 
             default:
                 return '';

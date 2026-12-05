@@ -13,7 +13,7 @@
     $hasSocial = $websiteSettings->facebook_url || $websiteSettings->instagram_url || $websiteSettings->whatsapp_url;
 @endphp
 
-<footer class="site-footer {{ $activeTheme === 'corporate' ? 'cp-footer' : '' }}">
+<footer class="site-footer {{ $activeTheme === 'corporate' ? 'cp-footer' : ($activeTheme === 'minimalist' ? 'ml-footer' : '') }}">
     @if($websiteSettings->show_footer_brand || $websiteSettings->show_footer_links || ($websiteSettings->show_footer_contact && $hasContact))
         <div class="footer-container">
 
