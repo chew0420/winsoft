@@ -7,7 +7,7 @@
     <link href="/css/customer.css" rel="stylesheet"/>
 </head>
 <body>
-<div class="co-page {{ $activeTheme === 'corporate' ? 'cp-checkout-page' : '' }}">
+<div class="co-page {{ $activeTheme === 'corporate' ? 'cp-checkout-page' : ($activeTheme === 'minimalist' ? 'ml-checkout-page' : '') }}">
 
     <div class="co-container">
         {{-- =====================================================
@@ -15,16 +15,22 @@
         ===================================================== --}}
         <div class="co-page-header">
             <div>
-                <span class="co-eyebrow">
-                    Secure Checkout
-                </span>
-                <h1>
-                    Complete Your Order
-                </h1>
-                <p>
-                    Review your delivery information,
-                    products and payment method before placing your order.
-                </p>
+                @if($activeTheme === 'minimalist')
+                    <span class="co-eyebrow">THE FINAL STEP</span>
+                    <h1>Complete your order.</h1>
+                    <p>Review your delivery details and payment method before placing your order.</p>
+                @else
+                    <span class="co-eyebrow">
+                        Secure Checkout
+                    </span>
+                    <h1>
+                        Complete Your Order
+                    </h1>
+                    <p>
+                        Review your delivery information,
+                        products and payment method before placing your order.
+                    </p>
+                @endif
             </div>
             <a
                 href="{{ url('/customer/cart') }}"
@@ -36,6 +42,8 @@
         </div>
         @if($activeTheme === 'corporate')
             @include('themes.corporate.sections.purchaseProgress', ['purchaseStep' => 2])
+        @elseif($activeTheme === 'minimalist')
+            @include('themes.minimalist.sections.purchaseProgress', ['purchaseStep' => 2])
         @endif
 
         {{-- =====================================================

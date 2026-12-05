@@ -42,44 +42,38 @@
 @endif
 
 
-<div class="cart-page {{ $activeTheme === 'corporate' ? 'cp-cart-page' : '' }}">
-
+<div class="cart-page {{ $activeTheme === 'corporate' ? 'cp-cart-page' : ($activeTheme === 'minimalist' ? 'ml-cart-page' : '') }}">
     <div class="cart-main-container">
-
 
         {{-- =====================================================
              HEADER
         ===================================================== --}}
-
         <div class="cart-page-header">
-
             <div>
-
-                <span class="cart-eyebrow">
-                    Your Shopping Bag
-                </span>
-
-                <h1>
-                    Shopping Cart
-                </h1>
-
-                <p>
-                    Review your products before proceeding to checkout.
-                </p>
-
+                @if($activeTheme === 'minimalist')
+                    <span class="cart-eyebrow">YOUR SELECTION</span>
+                    <h1>Your Shopping Bag</h1>
+                    <p>A few thoughtfully selected essentials.</p>
+                @else
+                    <span class="cart-eyebrow">
+                        Your Shopping Bag
+                    </span>
+                    <h1>
+                        Shopping Cart
+                    </h1>
+                    <p>
+                        Review your products before proceeding to checkout.
+                    </p>
+                @endif
             </div>
-
-
-            <a
-                href="{{ url('/customer/shop') }}"
-                class="cart-continue-shopping"
-            >
+            <a href="{{ url('/customer/shop') }}" class="cart-continue-shopping">
                 ← Continue Shopping
             </a>
-
         </div>
         @if($activeTheme === 'corporate')
             @include('themes.corporate.sections.purchaseProgress', ['purchaseStep' => 1])
+        @elseif($activeTheme === 'minimalist')
+            @include('themes.minimalist.sections.purchaseProgress', ['purchaseStep' => 1])
         @endif
 
         @if(count($cartItems) > 0)
