@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
-<div class="cu-page {{ $activeTheme === 'corporate' ? 'cp-contact-page' : '' }}">
+<div class="cu-page {{ $activeTheme === 'corporate' ? 'cp-contact-page' : ($activeTheme === 'minimalist' ? 'ml-contact-page' : '') }}">
     <div class="cu-container">
         <div class="cu-breadcrumb">
             <a href="{{ url('/') }}">Home</a>
@@ -18,9 +18,15 @@
 
         <section class="cu-hero">
             <div class="cu-hero-content">
-                <span class="cu-eyebrow">We Are Here to Help</span>
-                <h1>Let's Get in Touch</h1>
-                <p>Have a question about our products, orders or repair services? Our team is ready to assist you.</p>
+                @if($activeTheme === 'minimalist')
+                    <span class="cu-eyebrow">WE'RE HERE FOR YOU</span>
+                    <h1>Let's connect.</h1>
+                    <p>Good conversations begin here. Whatever you need, we're here to help.</p>
+                @else
+                    <span class="cu-eyebrow">We Are Here to Help</span>
+                    <h1>Let's Get in Touch</h1>
+                    <p>Have a question about our products, orders or repair services? Our team is ready to assist you.</p>
+                @endif
             </div>
             <div class="cu-hero-icon"><i class="fas fa-headset"></i></div>
         </section>

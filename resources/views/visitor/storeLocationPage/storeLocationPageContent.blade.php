@@ -4,7 +4,7 @@
     <link href="{{ asset('css/visitor.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
-<div class="sl-page {{ $activeTheme === 'corporate' ? 'cp-store-page' : '' }}">
+<div class="sl-page {{ $activeTheme === 'corporate' ? 'cp-store-page' : ($activeTheme === 'minimalist' ? 'ml-store-page' : '') }}">
     <div class="sl-container">
         <div class="sl-breadcrumb">
             <a href="{{ url('/') }}">Home</a>
@@ -14,9 +14,15 @@
 
         <section class="sl-hero">
             <div class="sl-hero-content">
-                <span class="sl-eyebrow">Visit Our Stores</span>
-                <h1>Find a Winsoft Store Near You</h1>
-                <p>Visit our stores for computer products, professional repairs and technical support. Our team is ready to assist you.</p>
+                @if($activeTheme === 'minimalist')
+                    <span class="sl-eyebrow">EXPERIENCE IN PERSON</span>
+                    <h1>Come and find us.</h1>
+                    <p>Discover our spaces, meet our team and experience technology in person.</p>
+                @else
+                    <span class="sl-eyebrow">Visit Our Stores</span>
+                    <h1>Find a Winsoft Store Near You</h1>
+                    <p>Visit our stores for computer products, professional repairs and technical support. Our team is ready to assist you.</p>
+                @endif
                 <div class="sl-hero-meta">
                     <i class="fas fa-location-dot"></i>
                     <span>{{ $stores->count() }} Store Locations</span>
@@ -52,6 +58,10 @@
                     </div>
 
                     <div class="sl-store-body">
+                        @if($activeTheme === 'minimalist')
+                            <span class="ml-store-index">LOCATION / {{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                        @endif
+                        
                         <div class="sl-store-heading">
                             <h3>{{ $store->store_name }}</h3>
                             <span><i class="fas fa-location-dot"></i> {{ $store->city }}, {{ $store->state }}</span>
