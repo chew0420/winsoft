@@ -42,17 +42,18 @@
 
 @endif
 
-
-
-<div class="account-page">
-
+<div class="account-page {{ $activeTheme === 'corporate' ? 'cp-account-page' : '' }}">
     <div class="account-container">
-
-
+        @if($activeTheme === 'corporate')
+            <div class="cp-portal-breadcrumb">
+                <a href="{{ url('/customerHomePage') }}">Home</a>
+                <i class="fas fa-chevron-right"></i>
+                <span>Client Portal</span>
+            </div>
+        @endif
         {{-- =====================================================
              PAGE HEADER
-        ===================================================== --}}
-
+        ===================================================== --}}=
         <div class="account-page-header">
 
             <div>

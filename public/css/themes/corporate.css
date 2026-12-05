@@ -4987,3 +4987,1421 @@ html[data-theme="corporate"] .cu-home-btn {
         padding: 18px;
     }
 }
+
+/* =========================================================
+   CORPORATE CLIENT PORTAL
+========================================================= */
+
+.cp-account-page.account-page {
+    min-height: 65vh;
+    padding: 0 0 65px;
+    background: #f4f7fb;
+    color: var(--cp-text);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.cp-account-page .account-container {
+    width: 100%;
+    max-width: 1380px;
+    padding: 0 40px;
+    margin: 0 auto;
+}
+
+/* Page Header */
+
+.cp-account-page .account-page-header {
+    padding: 35px 40px 50px;
+    margin: 0 -40px 30px;
+    background: var(--cp-navy);
+}
+
+.cp-portal-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 30px;
+    color: #bfdbfe;
+    font-size: 12px;
+}
+
+.cp-portal-breadcrumb a {
+    color: #bfdbfe;
+    text-decoration: none;
+}
+
+.cp-portal-breadcrumb a:hover {
+    color: #ffffff;
+}
+
+.cp-portal-breadcrumb i {
+    font-size: 9px;
+}
+
+.cp-account-page .account-eyebrow {
+    margin-bottom: 15px;
+    color: #93c5fd;
+    letter-spacing: 2px;
+}
+
+.cp-account-page .account-page-header h1 {
+    color: #ffffff;
+    font-size: clamp(30px, 4vw, 46px);
+    font-weight: 750;
+}
+
+.cp-account-page .account-page-header p {
+    max-width: 750px;
+    margin-top: 15px;
+    color: #cbd5e1;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+/* =========================================================
+   CLIENT PORTAL LAYOUT
+========================================================= */
+
+.cp-account-page .account-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+}
+
+.cp-account-page .account-sidebar {
+    position: static;
+    top: auto;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+    background: #ffffff;
+    box-shadow: none;
+}
+
+/* Customer Identity */
+
+.cp-account-page .account-user-card {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 25px 30px;
+    border-bottom: 1px solid var(--cp-border);
+    background: #edf4fc;
+    text-align: left;
+}
+
+.cp-account-page .account-avatar {
+    flex: 0 0 65px;
+    width: 65px;
+    height: 65px;
+    margin: 0;
+    border-radius: 4px;
+    background: var(--cp-navy);
+    color: #ffffff;
+    font-size: 25px;
+    box-shadow: none;
+}
+
+.cp-account-page .account-user-info {
+    flex: 1;
+    min-width: 0;
+    gap: 8px;
+}
+
+.cp-account-page .account-user-info strong {
+    color: var(--cp-navy);
+    font-size: 19px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.cp-account-page .account-user-info span {
+    color: #58708c;
+    font-size: 12px;
+}
+
+.cp-account-page .account-user-card::after {
+    content: "CLIENT ACCOUNT";
+    padding: 9px 12px;
+    border: 1px solid #c8d9ed;
+    border-radius: 3px;
+    background: #ffffff;
+    color: #58708c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+/* =========================================================
+   HORIZONTAL ACCOUNT NAVIGATION
+========================================================= */
+
+.cp-account-page .account-menu {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    overflow-x: auto;
+}
+
+.cp-account-page .account-menu a {
+    position: relative;
+    display: flex;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 83px;
+    padding: 18px 24px;
+    margin: 0;
+    border-right: 1px solid var(--cp-border);
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    background: #ffffff;
+    color: var(--cp-text);
+}
+
+.cp-account-page .account-menu a:last-child {
+    border-right: none;
+}
+
+.cp-account-page .account-menu a:hover {
+    background: #f1f6fc;
+    color: var(--cp-primary);
+}
+
+.cp-account-page .account-menu a.active {
+    border-bottom-color: var(--cp-primary);
+    background: #edf4fc;
+    color: var(--cp-primary);
+}
+
+.cp-account-page .account-menu-icon {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border-radius: 4px;
+    background: #edf4fc;
+    color: #58708c;
+    font-size: 16px;
+}
+
+.cp-account-page .account-menu a.active .account-menu-icon {
+    background: var(--cp-primary);
+    color: #ffffff;
+}
+
+.cp-account-page .account-menu a strong {
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.cp-account-page .account-menu a span:not(.account-menu-icon) {
+    margin-top: 3px;
+    color: var(--cp-muted);
+    font-size: 11px;
+}
+
+/* Shared Client Portal Panels */
+
+.cp-account-page .profile-main-card,
+.cp-account-page .purchase-main-card,
+.cp-account-page .service-request-main {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+    background: #ffffff;
+    box-shadow: none;
+}
+
+.cp-account-page .profile-card-header,
+.cp-account-page .purchase-header,
+.cp-account-page .service-request-header {
+    padding: 28px 32px;
+    border-bottom: 1px solid var(--cp-border);
+    background: #ffffff;
+}
+
+.cp-account-page .profile-card-label,
+.cp-account-page .purchase-label,
+.cp-account-page .service-request-label {
+    margin-bottom: 10px;
+    color: var(--cp-primary);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+}
+
+.cp-account-page .profile-card-header h2,
+.cp-account-page .purchase-header h2,
+.cp-account-page .service-request-header h2 {
+    color: var(--cp-navy);
+    font-size: 25px;
+    font-weight: 750;
+}
+
+.cp-account-page .profile-card-header p,
+.cp-account-page .purchase-header p,
+.cp-account-page .service-request-header p {
+    margin-top: 10px;
+    color: var(--cp-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* =========================================================
+   CORPORATE CLIENT PROFILE
+========================================================= */
+
+.cp-account-page .profile-mini-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 4px;
+    background: #edf4fc;
+    color: var(--cp-primary);
+}
+
+/* Profile View */
+
+.cp-account-page .profile-view-mode {
+    padding: 32px;
+}
+
+.cp-account-page .profile-info-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+}
+
+.cp-account-page .profile-info-item {
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+    min-height: 115px;
+    padding: 25px;
+    border: none;
+    border-right: 1px solid var(--cp-border);
+    border-bottom: 1px solid var(--cp-border);
+    border-radius: 0;
+    background: #ffffff;
+}
+
+.cp-account-page .profile-info-item:nth-child(3n) {
+    border-right: none;
+}
+
+.cp-account-page .profile-info-icon {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 4px;
+    background: #edf4fc;
+    color: var(--cp-primary);
+    font-size: 17px;
+}
+
+.cp-account-page .profile-info-label {
+    margin-bottom: 4px;
+    color: var(--cp-muted);
+    font-size: 10px;
+    letter-spacing: 0.8px;
+}
+
+.cp-account-page .profile-info-item strong {
+    color: var(--cp-navy);
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.7;
+}
+
+.cp-account-page .profile-address-item {
+    grid-column: 1 / -1;
+    min-height: 110px;
+    border-right: none;
+    border-bottom: none;
+    background: #edf4fc;
+}
+
+.cp-account-page .profile-address-item .profile-info-icon {
+    background: #ffffff;
+}
+
+.cp-account-page .profile-view-footer {
+    padding-top: 25px;
+    margin-top: 30px;
+    border-top: 1px solid var(--cp-border);
+}
+
+/* Profile Buttons */
+
+.cp-account-page .profile-edit-button,
+.cp-account-page .profile-save-button {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: auto;
+    min-width: 155px;
+    min-height: 44px;
+    padding: 10px 20px;
+    margin: 0;
+    border: 1px solid var(--cp-primary);
+    border-radius: 4px;
+    background: var(--cp-primary);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.cp-account-page .profile-edit-button:hover,
+.cp-account-page .profile-save-button:hover:not(:disabled) {
+    background: var(--cp-primary-hover);
+    transform: none;
+}
+
+.cp-account-page .profile-save-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.cp-account-page .profile-cancel-button {
+    min-height: 44px;
+    padding: 10px 20px;
+    margin: 0;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+    background: #ffffff;
+    color: var(--cp-text);
+    font-family: inherit;
+}
+
+.cp-account-page .profile-cancel-button:hover {
+    background: #edf4fc;
+}
+
+/* =========================================================
+   PROFILE EDIT FORM
+========================================================= */
+
+.cp-account-page .profile-edit-mode {
+    padding: 32px;
+}
+
+.cp-account-page .profile-edit-mode form {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+}
+
+.cp-account-page .profile-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 25px;
+}
+
+.cp-account-page .profile-form-group {
+    min-width: 0;
+    gap: 10px;
+}
+
+.cp-account-page .profile-form-group label {
+    color: var(--cp-navy);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.cp-account-page .profile-form-group input,
+.cp-account-page .profile-form-group textarea {
+    position: static;
+    width: 100%;
+    min-width: 0;
+    padding: 13px 15px;
+    margin: 0;
+    border: 1px solid #cfdbea;
+    border-radius: 4px;
+    background: #ffffff;
+    color: var(--cp-text);
+    font-family: inherit;
+    font-size: 13px;
+    box-shadow: none;
+}
+
+.cp-account-page .profile-form-group input {
+    min-height: 46px;
+}
+
+.cp-account-page .profile-form-group textarea {
+    min-height: 140px;
+    resize: vertical;
+}
+
+.cp-account-page .profile-form-group input:focus,
+.cp-account-page .profile-form-group textarea:focus {
+    border-color: var(--cp-primary);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.08);
+}
+
+.cp-account-page .profile-form-group input[readonly] {
+    background: #f1f5f9;
+    color: var(--cp-muted);
+}
+
+.cp-account-page .profile-form-full {
+    grid-column: 1 / -1;
+}
+
+.cp-account-page .profile-form-actions {
+    padding-top: 25px;
+    margin-top: 30px;
+    border-top: 1px solid var(--cp-border);
+}
+
+/* =========================================================
+   CORPORATE PURCHASE RECORDS
+========================================================= */
+
+/* Order Filters */
+
+.cp-account-page .purchase-tabs,
+.cp-account-page .service-request-tabs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 20px 30px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--cp-border);
+    background: #ffffff;
+}
+
+.cp-account-page .purchase-tab,
+.cp-account-page .service-request-tab {
+    flex-shrink: 0;
+    gap: 8px;
+    min-height: 39px;
+    padding: 10px 15px;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+    background: #ffffff;
+    color: var(--cp-muted);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cp-account-page .purchase-tab:hover,
+.cp-account-page .service-request-tab:hover {
+    border-color: var(--cp-primary);
+    color: var(--cp-primary);
+}
+
+.cp-account-page .purchase-tab.active,
+.cp-account-page .service-request-tab.active {
+    border-color: var(--cp-primary);
+    background: var(--cp-primary);
+    color: #ffffff;
+}
+
+.cp-account-page .purchase-tab.active::after,
+.cp-account-page .service-request-tab.active::after {
+    display: none;
+}
+
+.cp-account-page .purchase-count,
+.cp-account-page .service-request-tab > span {
+    border-radius: 3px;
+    background: #edf4fc;
+    color: var(--cp-primary);
+}
+
+.cp-account-page .purchase-tab.active .purchase-count,
+.cp-account-page .service-request-tab.active > span {
+    background: #ffffff;
+    color: var(--cp-primary);
+}
+
+/* Purchase Records */
+
+.cp-account-page .purchase-orders {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    padding: 30px;
+    background: #f4f7fb;
+}
+
+.cp-account-page .purchase-order-card {
+    min-width: 0;
+    margin: 0;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+    background: #ffffff;
+    box-shadow: none;
+}
+
+.cp-account-page .purchase-order-card:hover {
+    border-color: #a7c0dc;
+    box-shadow: none;
+}
+
+.cp-account-page .purchase-order-header {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 20px 25px;
+    border-bottom: 1px solid var(--cp-border);
+    border-left: 4px solid var(--cp-primary);
+    background: #edf4fc;
+}
+
+.cp-account-page .purchase-order-header strong {
+    color: var(--cp-navy);
+    font-size: 16px;
+    font-weight: 750;
+}
+
+.cp-account-page .purchase-order-header > div span {
+    margin-top: 4px;
+    color: #58708c;
+    font-size: 11px;
+}
+
+.cp-account-page .purchase-status {
+    padding: 8px 13px;
+    border-radius: 3px;
+}
+
+/* Order Products */
+
+.cp-account-page .purchase-product-list {
+    padding: 0 25px;
+}
+
+.cp-account-page .purchase-product-item {
+    grid-template-columns: 90px minmax(0, 1fr) minmax(120px, auto);
+    align-items: center;
+    gap: 22px;
+    padding: 22px 0;
+    border-bottom-color: var(--cp-border);
+}
+
+.cp-account-page .purchase-product-image {
+    width: 90px;
+    height: 85px;
+    border: 1px solid #e7edf4;
+    border-radius: 4px;
+    background: #f3f7fc;
+}
+
+.cp-account-page .purchase-product-name {
+    color: var(--cp-navy);
+    font-size: 15px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.cp-account-page .purchase-product-name:hover {
+    color: var(--cp-primary);
+}
+
+.cp-account-page .purchase-product-info span {
+    color: var(--cp-muted);
+    font-size: 11px;
+}
+
+.cp-account-page .purchase-product-price {
+    grid-column: auto;
+    align-items: flex-end;
+}
+
+.cp-account-page .purchase-product-price span {
+    color: var(--cp-muted);
+    font-size: 10px;
+    letter-spacing: 0.8px;
+}
+
+.cp-account-page .purchase-product-price strong {
+    color: var(--cp-navy);
+    font-size: 16px;
+}
+
+/* Purchase Record Footer */
+
+.cp-account-page .purchase-order-footer {
+    padding: 22px 25px;
+    border-top: 1px solid var(--cp-border);
+    background: #fafcfe;
+}
+
+.cp-account-page .purchase-total {
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 18px 20px;
+    border-left: 3px solid var(--cp-primary);
+    background: #edf4fc;
+}
+
+.cp-account-page .purchase-total span {
+    color: var(--cp-muted);
+    font-size: 13px;
+}
+
+.cp-account-page .purchase-total strong {
+    color: var(--cp-navy);
+    font-size: 24px;
+}
+
+.cp-account-page .purchase-actions {
+    flex-wrap: wrap;
+    padding-top: 20px;
+    margin-top: 20px;
+    border-top: 1px solid var(--cp-border);
+}
+
+.cp-account-page .purchase-actions p {
+    color: var(--cp-muted);
+    font-size: 11px;
+}
+
+.cp-account-page .purchase-received-btn,
+.cp-account-page .purchase-empty a {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: auto;
+    min-height: 40px;
+    padding: 10px 18px;
+    margin: 0;
+    border: 1px solid var(--cp-primary);
+    border-radius: 4px;
+    background: var(--cp-primary);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.cp-account-page .purchase-received-btn:hover:not(:disabled),
+.cp-account-page .purchase-empty a:hover {
+    background: var(--cp-primary-hover);
+}
+
+.cp-account-page .purchase-received-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Empty State */
+
+.cp-account-page .purchase-empty {
+    padding: 75px 25px;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+}
+
+.cp-account-page .purchase-empty-icon {
+    border-radius: 4px;
+    background: #edf4fc;
+    color: var(--cp-primary);
+}
+
+.cp-account-page .purchase-empty > span {
+    color: var(--cp-primary);
+}
+
+.cp-account-page .purchase-empty h3 {
+    color: var(--cp-navy);
+}
+
+/* Pagination */
+
+.cp-account-page .pagination .page-link {
+    border-color: var(--cp-border);
+    border-radius: 4px;
+    color: var(--cp-navy);
+}
+
+.cp-account-page .pagination .page-item.active .page-link {
+    border-color: var(--cp-primary);
+    background: var(--cp-primary);
+    color: #ffffff;
+}
+
+.cp-account-page .pagination .page-item.disabled .page-link {
+    background: #f1f5f9;
+    color: #94a3b8;
+}
+
+/* =========================================================
+   CORPORATE TECHNICAL SERVICE RECORDS
+========================================================= */
+
+.cp-account-page .service-request-header {
+    flex-wrap: wrap;
+}
+
+.cp-account-page .service-new-request-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 43px;
+    padding: 10px 18px;
+    margin: 0;
+    border-radius: 4px;
+    background: var(--cp-primary);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.cp-account-page .service-new-request-btn:hover {
+    background: var(--cp-primary-hover);
+}
+
+/* Technical Service Records */
+
+.cp-account-page .service-request-list {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    padding: 30px;
+    background: #f4f7fb;
+}
+
+.cp-account-page .service-request-card {
+    min-width: 0;
+    margin: 0;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+    background: #ffffff;
+    box-shadow: none;
+}
+
+.cp-account-page .service-request-card:hover {
+    border-color: #a7c0dc;
+    box-shadow: none;
+}
+
+.cp-account-page .sr-card-header {
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 22px 25px;
+    border-bottom: 1px solid var(--cp-border);
+    border-left: 4px solid var(--cp-primary);
+    background: #edf4fc;
+}
+
+.cp-account-page .sr-card-header strong {
+    color: var(--cp-navy);
+    font-size: 16px;
+    font-weight: 750;
+}
+
+.cp-account-page .sr-card-header > div span {
+    margin-top: 5px;
+    color: #58708c;
+    font-size: 11px;
+}
+
+.cp-account-page .sr-status {
+    padding: 8px 13px;
+    border-radius: 3px;
+    font-size: 10px;
+}
+
+/* =========================================================
+   SERVICE RECORD BODY
+========================================================= */
+
+.cp-account-page .sr-card-body {
+    padding: 28px;
+}
+
+.cp-account-page .sr-device-section {
+    gap: 18px;
+    padding-bottom: 23px;
+    border-bottom: 1px solid var(--cp-border);
+}
+
+.cp-account-page .sr-device-icon {
+    flex: 0 0 60px;
+    width: 60px;
+    height: 60px;
+    border-radius: 4px;
+    background: #edf4fc;
+    color: var(--cp-primary);
+    font-size: 23px;
+}
+
+.cp-account-page .sr-device-info {
+    min-width: 0;
+}
+
+.cp-account-page .sr-device-info span,
+.cp-account-page .sr-service-type span,
+.cp-account-page .sr-problem-box > span {
+    margin-bottom: 8px;
+    color: var(--cp-muted);
+    font-size: 10px;
+    letter-spacing: 0.7px;
+}
+
+.cp-account-page .sr-device-info h3 {
+    color: var(--cp-navy);
+    font-size: 20px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.cp-account-page .sr-device-info p {
+    margin-top: 7px;
+    color: var(--cp-muted);
+    font-size: 12px;
+}
+
+.cp-account-page .sr-service-type {
+    padding: 18px;
+    margin: 22px 0;
+    border-left: 3px solid var(--cp-primary);
+    background: #edf4fc;
+}
+
+.cp-account-page .sr-service-type strong {
+    color: var(--cp-navy);
+    font-size: 14px;
+}
+
+/* =========================================================
+   SERVICE INFORMATION GRID
+========================================================= */
+
+.cp-account-page .sr-info-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.cp-account-page .sr-info-item {
+    min-width: 0;
+    min-height: 100px;
+    padding: 18px;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+    background: #f5f8fc;
+}
+
+.cp-account-page .sr-info-item > span {
+    margin-bottom: 10px;
+    color: var(--cp-muted);
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.cp-account-page .sr-info-item > span i {
+    margin-right: 5px;
+    color: var(--cp-primary);
+}
+
+.cp-account-page .sr-info-item strong {
+    color: var(--cp-navy);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.cp-account-page .sr-info-item small {
+    color: var(--cp-muted);
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+/* Problem Description */
+
+.cp-account-page .sr-problem-box {
+    padding: 22px;
+    margin-top: 20px;
+    border: 1px solid var(--cp-border);
+    border-radius: 4px;
+    background: #ffffff;
+}
+
+.cp-account-page .sr-problem-box > span {
+    color: var(--cp-navy);
+    font-weight: 700;
+}
+
+.cp-account-page .sr-problem-box p {
+    color: var(--cp-text);
+    font-size: 13px;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Technician Notes */
+
+.cp-account-page .sr-technician-notes {
+    padding: 22px;
+    margin-top: 18px;
+    border-left: 3px solid var(--cp-primary);
+    border-radius: 0;
+    background: #edf4fc;
+    color: var(--cp-navy);
+}
+
+.cp-account-page .sr-technician-notes > div {
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 12px;
+}
+
+.cp-account-page .sr-technician-notes > div i {
+    color: var(--cp-primary);
+}
+
+.cp-account-page .sr-technician-notes p {
+    color: #58708c;
+    font-size: 12px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   SERVICE QUOTATION AND ACTIONS
+========================================================= */
+
+.cp-account-page .sr-card-footer {
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 25px;
+    padding: 25px 28px;
+    border-top: 1px solid var(--cp-border);
+    background: #fafcfe;
+}
+
+.cp-account-page .sr-price-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 30px;
+}
+
+.cp-account-page .sr-price-info > div {
+    gap: 8px;
+    min-width: 0;
+}
+
+.cp-account-page .sr-price-info span {
+    color: var(--cp-muted);
+    font-size: 10px;
+    letter-spacing: 0.7px;
+}
+
+.cp-account-page .sr-price-info strong {
+    color: var(--cp-navy);
+    font-size: 17px;
+    overflow-wrap: anywhere;
+}
+
+.cp-account-page .sr-price-info .sr-final-price {
+    color: var(--cp-primary);
+    font-size: 22px;
+    font-weight: 750;
+}
+
+.cp-account-page .sr-card-footer form {
+    width: auto;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+}
+
+.cp-account-page .sr-cancel-btn {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: auto;
+    min-height: 40px;
+    padding: 10px 16px;
+    margin: 0;
+    border: 1px solid #fecaca;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #b91c1c;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.cp-account-page .sr-cancel-btn:hover {
+    border-color: #b91c1c;
+    background: #fef2f2;
+}
+
+/* Preserve Service Status Colours */
+
+.cp-account-page .sr-status-pending {
+    background: #fff7ed;
+    color: #c2410c;
+}
+
+.cp-account-page .sr-status-confirmed {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.cp-account-page .sr-status-progress {
+    background: #eef2ff;
+    color: #4f46e5;
+}
+
+.cp-account-page .sr-status-completed {
+    background: #ecfdf3;
+    color: #15803d;
+}
+
+.cp-account-page .sr-status-cancelled {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+/* =========================================================
+   CORPORATE CLIENT PORTAL RESPONSIVE
+========================================================= */
+
+@media (max-width: 1100px) {
+    .cp-account-page .account-menu a {
+        padding: 16px 20px;
+        gap: 10px;
+    }
+
+    .cp-account-page .account-menu a strong {
+        font-size: 13px;
+    }
+
+    .cp-account-page .profile-info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cp-account-page .profile-info-item:nth-child(3n) {
+        border-right: 1px solid var(--cp-border);
+    }
+
+    .cp-account-page .profile-info-item:nth-child(2n) {
+        border-right: none;
+    }
+
+    .cp-account-page .profile-address-item {
+        border-right: none;
+    }
+
+    .cp-account-page .sr-info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .cp-account-page .account-container {
+        padding: 0 20px;
+    }
+
+    .cp-account-page .account-page-header {
+        padding: 30px 20px 40px;
+        margin: 0 -20px 25px;
+    }
+
+    .cp-account-page .account-page-header h1 {
+        font-size: 32px;
+    }
+
+    .cp-portal-breadcrumb {
+        margin-bottom: 22px;
+    }
+
+    .cp-account-page .account-user-card {
+        gap: 15px;
+        padding: 20px;
+    }
+
+    .cp-account-page .account-avatar {
+        flex-basis: 50px;
+        width: 50px;
+        height: 50px;
+        font-size: 20px;
+    }
+
+    .cp-account-page .account-user-info strong {
+        font-size: 16px;
+    }
+
+    .cp-account-page .account-user-card::after {
+        display: none;
+    }
+
+    .cp-account-page .account-menu a {
+        flex: 1 0 auto;
+        flex-direction: column;
+        justify-content: center;
+        gap: 8px;
+        min-height: 90px;
+        padding: 15px;
+        text-align: center;
+    }
+
+    .cp-account-page .account-menu-icon {
+        flex-basis: auto;
+        width: 36px;
+        height: 36px;
+    }
+
+    .cp-account-page .account-menu a strong {
+        font-size: 11px;
+    }
+
+    .cp-account-page .account-menu a span:not(.account-menu-icon) {
+        display: none;
+    }
+
+    .cp-account-page .profile-card-header,
+    .cp-account-page .purchase-header,
+    .cp-account-page .service-request-header {
+        padding: 23px;
+    }
+
+    .cp-account-page .profile-card-header h2,
+    .cp-account-page .purchase-header h2,
+    .cp-account-page .service-request-header h2 {
+        font-size: 22px;
+    }
+
+    .cp-account-page .profile-view-mode,
+    .cp-account-page .profile-edit-mode {
+        padding: 22px;
+    }
+
+    .cp-account-page .profile-info-item {
+        padding: 18px;
+        min-height: 105px;
+    }
+
+    .cp-account-page .profile-form-grid {
+        gap: 18px;
+    }
+
+    .cp-account-page .purchase-tabs,
+    .cp-account-page .service-request-tabs {
+        gap: 8px;
+        padding: 15px 20px;
+    }
+
+    .cp-account-page .purchase-tab,
+    .cp-account-page .service-request-tab {
+        padding: 9px 12px;
+        font-size: 11px;
+    }
+
+    .cp-account-page .purchase-orders,
+    .cp-account-page .service-request-list {
+        gap: 18px;
+        padding: 18px;
+    }
+
+    .cp-account-page .purchase-order-header,
+    .cp-account-page .sr-card-header {
+        padding: 18px;
+    }
+
+    .cp-account-page .purchase-product-list {
+        padding: 0 18px;
+    }
+
+    .cp-account-page .purchase-product-item {
+        grid-template-columns: 75px minmax(0, 1fr) auto;
+        gap: 14px;
+        padding: 18px 0;
+    }
+
+    .cp-account-page .purchase-product-image {
+        width: 75px;
+        height: 70px;
+    }
+
+    .cp-account-page .purchase-product-name {
+        font-size: 13px;
+    }
+
+    .cp-account-page .purchase-product-price strong {
+        font-size: 13px;
+    }
+
+    .cp-account-page .purchase-order-footer,
+    .cp-account-page .sr-card-footer {
+        padding: 18px;
+    }
+
+    .cp-account-page .sr-card-body {
+        padding: 20px;
+    }
+
+    .cp-account-page .sr-device-info h3 {
+        font-size: 17px;
+    }
+}
+
+@media (max-width: 520px) {
+    .cp-account-page .account-container {
+        padding: 0 15px;
+    }
+
+    .cp-account-page .account-page-header {
+        padding: 30px 15px 40px;
+        margin-right: -15px;
+        margin-left: -15px;
+    }
+
+    .cp-account-page .account-menu a {
+        padding: 12px;
+    }
+
+    .cp-account-page .account-menu a strong {
+        font-size: 10px;
+    }
+
+    .cp-account-page .profile-info-grid,
+    .cp-account-page .profile-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cp-account-page .profile-info-item,
+    .cp-account-page .profile-info-item:nth-child(2n),
+    .cp-account-page .profile-info-item:nth-child(3n) {
+        min-height: 85px;
+        border-right: none;
+    }
+
+    .cp-account-page .profile-address-item {
+        min-height: 85px;
+    }
+
+    .cp-account-page .profile-view-mode,
+    .cp-account-page .profile-edit-mode {
+        padding: 18px;
+    }
+
+    .cp-account-page .profile-form-actions {
+        flex-direction: column-reverse;
+    }
+
+    .cp-account-page .profile-edit-button,
+    .cp-account-page .profile-save-button,
+    .cp-account-page .profile-cancel-button {
+        width: 100%;
+    }
+
+    .cp-account-page .purchase-orders,
+    .cp-account-page .service-request-list {
+        padding: 12px;
+    }
+
+    .cp-account-page .purchase-order-header,
+    .cp-account-page .sr-card-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .cp-account-page .purchase-product-item {
+        grid-template-columns: 65px minmax(0, 1fr);
+        align-items: start;
+        gap: 12px;
+    }
+
+    .cp-account-page .purchase-product-image {
+        width: 65px;
+        height: 65px;
+    }
+
+    .cp-account-page .purchase-product-price {
+        grid-column: 2;
+        align-items: flex-start;
+    }
+
+    .cp-account-page .purchase-total {
+        flex-direction: row;
+        padding: 15px;
+    }
+
+    .cp-account-page .purchase-total strong {
+        font-size: 21px;
+    }
+
+    .cp-account-page .purchase-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .cp-account-page .purchase-received-btn {
+        width: 100%;
+    }
+
+    .cp-account-page .sr-card-body {
+        padding: 16px;
+    }
+
+    .cp-account-page .sr-info-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .cp-account-page .sr-info-item {
+        min-height: 75px;
+        padding: 15px;
+    }
+
+    .cp-account-page .sr-problem-box,
+    .cp-account-page .sr-technician-notes {
+        padding: 16px;
+    }
+
+    .cp-account-page .sr-card-footer {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .cp-account-page .sr-price-info {
+        gap: 15px;
+    }
+
+    .cp-account-page .sr-card-footer form,
+    .cp-account-page .sr-cancel-btn {
+        width: 100%;
+    }
+
+    .cp-account-page .service-new-request-btn {
+        width: 100%;
+    }
+}
