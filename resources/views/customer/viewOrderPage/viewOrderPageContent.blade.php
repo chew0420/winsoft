@@ -7,7 +7,7 @@
     <link href="/css/customer.css" rel="stylesheet"/>
 </head>
 <body>
-<div class="account-page {{ $activeTheme === 'corporate' ? 'cp-account-page' : '' }}">
+<div class="account-page {{ $activeTheme === 'corporate' ? 'cp-account-page' : ($activeTheme === 'minimalist' ? 'ml-account-page' : '') }}">
     <div class="account-container">
         @if($activeTheme === 'corporate')
             <div class="cp-portal-breadcrumb">
@@ -18,9 +18,15 @@
         @endif
         
         <div class="account-page-header">
-            <span class="account-eyebrow">Account</span>
-            <h1>My Purchase</h1>
-            <p>Track your orders, payment status and delivery progress.</p>
+            @if($activeTheme === 'minimalist')
+                <span class="account-eyebrow">YOUR COLLECTION</span>
+                <h1>Your purchases.</h1>
+                <p>Rediscover the essentials you have chosen.</p>
+            @else
+                <span class="account-eyebrow">Account</span>
+                <h1>My Purchase</h1>
+                <p>Track your orders, payment status and delivery progress.</p>
+            @endif
         </div>
 
         <div class="account-layout">

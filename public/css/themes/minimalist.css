@@ -5207,3 +5207,1638 @@ html[data-theme="minimalist"] .cart-toast {
         transition: none;
     }
 }
+
+/* =========================================================
+   MINIMALIST PRIVATE MEMBER AREA
+========================================================= */
+
+.ml-account-page.account-page {
+    min-height: 65vh;
+    padding: 0 0 85px;
+    background: var(--ml-background);
+    color: var(--ml-text);
+    font-family: var(--ml-body-font);
+}
+
+.ml-account-page * {
+    box-sizing: border-box;
+}
+
+.ml-account-page .account-container {
+    width: 100%;
+    max-width: 1450px;
+    padding: 0 60px;
+    margin: 0 auto;
+}
+
+/* =========================================================
+   EDITORIAL ACCOUNT HEADER
+========================================================= */
+
+.ml-account-page .account-page-header {
+    padding: 65px 30px 35px;
+    margin: 0 -60px;
+    background: var(--ml-soft);
+    text-align: center;
+}
+
+.ml-account-page .account-eyebrow {
+    display: block;
+    margin-bottom: 25px;
+    color: var(--ml-gold-text);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 3px;
+}
+
+.ml-account-page .account-page-header h1 {
+    margin: 0 0 20px;
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: clamp(36px, 5vw, 65px);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -1px;
+}
+
+.ml-account-page .account-page-header p {
+    max-width: 650px;
+    margin: 0 auto;
+    color: var(--ml-muted);
+    font-size: 14px;
+    line-height: 1.9;
+}
+
+.ml-account-page .account-page-header::after {
+    display: block;
+    width: 45px;
+    height: 1px;
+    margin: 30px auto 0;
+    background: var(--ml-accent);
+    content: "";
+}
+
+/* =========================================================
+   MEMBER AREA LAYOUT
+========================================================= */
+
+.ml-account-page .account-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 45px;
+}
+
+.ml-account-page .account-sidebar {
+    position: static;
+    top: auto;
+    width: auto;
+    min-width: 0;
+    margin: 0 -60px;
+    overflow: visible;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* =========================================================
+   CENTRED MEMBER IDENTITY
+========================================================= */
+
+.ml-account-page .account-user-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 0 30px 45px;
+    background: var(--ml-soft);
+    text-align: center;
+}
+
+.ml-account-page .account-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 80px;
+    width: 80px;
+    height: 80px;
+    margin: 0;
+    border: 1px solid #d6d0c5;
+    border-radius: 50%;
+    background: var(--ml-background);
+    color: var(--ml-gold-text);
+    font-size: 28px;
+    box-shadow: none;
+}
+
+.ml-account-page .account-user-info {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.ml-account-page .account-user-info strong {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 26px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.ml-account-page .account-user-info span {
+    color: var(--ml-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   MINIMALIST ACCOUNT NAVIGATION
+========================================================= */
+
+.ml-account-page .account-menu {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 55px;
+    padding: 0 30px;
+    margin: 0;
+    border-bottom: 1px solid var(--ml-border);
+    background: var(--ml-background);
+}
+
+.ml-account-page .account-menu a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-height: 65px;
+    padding: 20px 0;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ml-muted);
+    text-align: center;
+    text-decoration: none;
+}
+
+.ml-account-page .account-menu a:hover,
+.ml-account-page .account-menu a.active {
+    background: transparent;
+    color: var(--ml-primary);
+}
+
+.ml-account-page .account-menu a::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 1px;
+    background: var(--ml-primary);
+    content: "";
+    transform: scaleX(0);
+    transition: transform 0.25s ease;
+}
+
+.ml-account-page .account-menu a.active::after,
+.ml-account-page .account-menu a:hover::after {
+    transform: scaleX(1);
+}
+
+.ml-account-page .account-menu a .account-menu-icon {
+    display: none;
+}
+
+.ml-account-page .account-menu a strong {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+}
+
+.ml-account-page .account-menu a div span:not(.account-menu-icon) {
+    display: none;
+}
+
+/* =========================================================
+   SHARED MEMBER CONTENT
+========================================================= */
+
+.ml-account-page .profile-main-card,
+.ml-account-page .purchase-main-card,
+.ml-account-page .service-request-main {
+    width: 100%;
+    max-width: 1100px;
+    min-width: 0;
+    margin: 0 auto;
+    overflow: visible;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ml-account-page .profile-card-header,
+.ml-account-page .purchase-header,
+.ml-account-page .service-request-header {
+    padding: 15px 0 30px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--ml-border);
+    background: transparent;
+}
+
+.ml-account-page .profile-card-label,
+.ml-account-page .purchase-label,
+.ml-account-page .service-request-label {
+    margin-bottom: 15px;
+    color: var(--ml-gold-text);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 2px;
+}
+
+.ml-account-page .profile-card-header h2,
+.ml-account-page .purchase-header h2,
+.ml-account-page .service-request-header h2 {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: clamp(27px, 3.5vw, 42px);
+    font-weight: 400;
+}
+
+.ml-account-page .profile-card-header p,
+.ml-account-page .purchase-header p,
+.ml-account-page .service-request-header p {
+    margin-top: 12px;
+    color: var(--ml-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+/* =========================================================
+   MINIMALIST PERSONAL PROFILE
+========================================================= */
+
+.ml-account-page .profile-mini-avatar {
+    width: 50px;
+    height: 50px;
+    border: 1px solid var(--ml-border);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ml-gold-text);
+}
+
+/* =========================================================
+   PROFILE VIEW MODE
+========================================================= */
+
+.ml-account-page .profile-view-mode {
+    padding: 30px 0;
+}
+
+.ml-account-page .profile-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px 45px;
+}
+
+.ml-account-page .profile-info-item {
+    align-items: center;
+    min-width: 0;
+    min-height: 105px;
+    gap: 18px;
+    padding: 25px 0;
+    border: none;
+    border-bottom: 1px solid var(--ml-border);
+    border-radius: 0;
+    background: transparent;
+}
+
+.ml-account-page .profile-info-icon {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--ml-border);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ml-gold-text);
+    font-size: 15px;
+}
+
+.ml-account-page .profile-info-item > div:last-child {
+    gap: 12px;
+    min-width: 0;
+}
+
+.ml-account-page .profile-info-label {
+    color: var(--ml-muted);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 1px;
+}
+
+.ml-account-page .profile-info-item strong {
+    color: var(--ml-primary);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.ml-account-page .profile-address-item {
+    grid-column: 1 / -1;
+    min-height: 135px;
+    padding: 30px;
+    margin-top: 20px;
+    border: none;
+    background: var(--ml-soft);
+}
+
+.ml-account-page .profile-address-item .profile-info-icon {
+    border-color: #d6d0c5;
+    background: var(--ml-background);
+}
+
+.ml-account-page .profile-view-footer {
+    justify-content: flex-end;
+    padding-top: 25px;
+    margin-top: 25px;
+    border-top: 1px solid var(--ml-border);
+}
+
+/* =========================================================
+   UNDERLINE PROFILE FORM
+========================================================= */
+
+.ml-account-page .profile-edit-mode {
+    padding: 30px 0;
+}
+
+.ml-account-page .profile-edit-mode form {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ml-account-page .profile-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 35px 40px;
+}
+
+.ml-account-page .profile-form-group {
+    min-width: 0;
+    gap: 12px;
+}
+
+.ml-account-page .profile-form-group label {
+    color: var(--ml-primary);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+}
+
+.ml-account-page .profile-form-group input,
+.ml-account-page .profile-form-group textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 12px 5px;
+    margin: 0;
+    border: none;
+    border-bottom: 1px solid #a8a29e;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ml-primary);
+    font-family: inherit;
+    font-size: 14px;
+    box-shadow: none;
+}
+
+.ml-account-page .profile-form-group input:focus,
+.ml-account-page .profile-form-group textarea:focus {
+    border-color: var(--ml-primary);
+    outline: none;
+    box-shadow: 0 1px 0 var(--ml-primary);
+}
+
+.ml-account-page .profile-form-group input[readonly] {
+    padding-left: 12px;
+    background: var(--ml-soft);
+    color: var(--ml-muted);
+}
+
+.ml-account-page .profile-form-group textarea {
+    min-height: 150px;
+    resize: vertical;
+}
+
+.ml-account-page .profile-form-full {
+    grid-column: 1 / -1;
+}
+
+.ml-account-page .profile-form-actions {
+    gap: 15px;
+    padding-top: 30px;
+    margin-top: 35px;
+    border-top: 1px solid var(--ml-border);
+}
+
+/* =========================================================
+   SHARED MEMBER ACTION BUTTONS
+========================================================= */
+
+.ml-account-page .profile-edit-button,
+.ml-account-page .profile-save-button,
+.ml-account-page .purchase-received-btn,
+.ml-account-page .service-new-request-btn,
+.ml-account-page .purchase-empty a,
+.ml-account-page .service-request-empty a {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-height: 46px;
+    gap: 15px;
+    padding: 12px 22px;
+    margin: 0;
+    border: 1px solid var(--ml-primary);
+    border-radius: 0;
+    background: var(--ml-primary);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-decoration: none;
+    box-shadow: none;
+}
+
+.ml-account-page .profile-edit-button:hover,
+.ml-account-page .profile-save-button:hover:not(:disabled),
+.ml-account-page .purchase-received-btn:hover:not(:disabled),
+.ml-account-page .service-new-request-btn:hover,
+.ml-account-page .purchase-empty a:hover,
+.ml-account-page .service-request-empty a:hover {
+    background: #44403c;
+    color: #ffffff;
+    transform: none;
+    box-shadow: none;
+}
+
+.ml-account-page .profile-save-button:disabled,
+.ml-account-page .purchase-received-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.ml-account-page .profile-cancel-button {
+    position: static;
+    width: auto;
+    min-height: 46px;
+    padding: 12px 22px;
+    margin: 0;
+    border: 1px solid var(--ml-border);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ml-primary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.ml-account-page .profile-cancel-button:hover {
+    border-color: var(--ml-primary);
+    background: var(--ml-soft);
+}
+
+html[data-theme="minimalist"] .profile-toast {
+    border-radius: 0;
+}
+
+/* =========================================================
+   MINIMALIST MEMBER STATUS FILTERS
+========================================================= */
+
+.ml-account-page .purchase-tabs,
+.ml-account-page .service-request-tabs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 0 25px;
+    margin: 0;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--ml-border);
+    background: transparent;
+}
+
+.ml-account-page .purchase-tab,
+.ml-account-page .service-request-tab {
+    flex-shrink: 0;
+    min-height: 40px;
+    gap: 8px;
+    padding: 10px 18px;
+    border: 1px solid var(--ml-border);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ml-muted);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+
+.ml-account-page .purchase-tab:hover,
+.ml-account-page .service-request-tab:hover {
+    border-color: var(--ml-primary);
+    color: var(--ml-primary);
+}
+
+.ml-account-page .purchase-tab.active,
+.ml-account-page .service-request-tab.active {
+    border-color: var(--ml-primary);
+    background: var(--ml-primary);
+    color: #ffffff;
+}
+
+.ml-account-page .purchase-tab.active::after,
+.ml-account-page .service-request-tab.active::after {
+    display: none;
+}
+
+.ml-account-page .purchase-count,
+.ml-account-page .service-request-tab > span {
+    min-width: 20px;
+    height: 20px;
+    border-radius: 0;
+    background: var(--ml-soft);
+    color: var(--ml-primary);
+    font-size: 10px;
+    font-weight: 400;
+}
+
+.ml-account-page .purchase-tab.active .purchase-count,
+.ml-account-page .service-request-tab.active > span {
+    background: #ffffff;
+    color: var(--ml-primary);
+}
+
+/* =========================================================
+   MINIMALIST PURCHASE ARCHIVE
+========================================================= */
+
+.ml-account-page .purchase-orders {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    padding: 35px 0 0;
+    background: transparent;
+}
+
+.ml-account-page .purchase-order-card {
+    min-width: 0;
+    padding: 0 0 35px;
+    margin: 0;
+    overflow: visible;
+    border: none;
+    border-bottom: 1px solid var(--ml-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ml-account-page .purchase-order-card:hover {
+    border-color: var(--ml-border);
+    box-shadow: none;
+}
+
+/* =========================================================
+   PURCHASE RECORD HEADER
+========================================================= */
+
+.ml-account-page .purchase-order-header {
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 0 0 25px;
+    border: none;
+    border-bottom: 1px solid var(--ml-border);
+    background: transparent;
+}
+
+.ml-account-page .purchase-order-header > div {
+    gap: 8px;
+}
+
+.ml-account-page .purchase-order-header strong {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 25px;
+    font-weight: 400;
+}
+
+.ml-account-page .purchase-order-header > div span {
+    color: var(--ml-muted);
+    font-size: 11px;
+    letter-spacing: 0.4px;
+}
+
+.ml-account-page .purchase-status {
+    padding: 8px 12px;
+    border-radius: 0;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+}
+
+/* =========================================================
+   PURCHASE PRODUCT DISPLAY
+========================================================= */
+
+.ml-account-page .purchase-product-list {
+    padding: 0;
+}
+
+.ml-account-page .purchase-product-item {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr) minmax(100px, auto);
+    align-items: center;
+    gap: 30px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--ml-border);
+}
+
+.ml-account-page .purchase-product-image {
+    width: 130px;
+    height: 155px;
+    padding: 10px;
+    overflow: hidden;
+    border: none;
+    border-radius: 0;
+    background: var(--ml-soft);
+}
+
+.ml-account-page .purchase-product-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.ml-account-page .purchase-product-info {
+    min-width: 0;
+}
+
+.ml-account-page .purchase-product-name {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 23px;
+    font-weight: 400;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.ml-account-page .purchase-product-name:hover {
+    color: var(--ml-gold-text);
+}
+
+.ml-account-page .purchase-product-info span {
+    color: var(--ml-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.ml-account-page .purchase-product-price {
+    grid-column: auto;
+    align-items: flex-end;
+    gap: 10px;
+    min-width: 0;
+    text-align: right;
+}
+
+.ml-account-page .purchase-product-price span {
+    color: var(--ml-muted);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 1px;
+}
+
+.ml-account-page .purchase-product-price strong {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 22px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   PURCHASE RECORD SUMMARY
+========================================================= */
+
+.ml-account-page .purchase-order-footer {
+    padding: 25px 30px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 0;
+    background: var(--ml-soft);
+}
+
+.ml-account-page .purchase-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 0;
+    background: transparent;
+}
+
+.ml-account-page .purchase-total span {
+    color: var(--ml-muted);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+}
+
+.ml-account-page .purchase-total strong {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 30px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.ml-account-page .purchase-actions {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding-top: 22px;
+    margin-top: 22px;
+    border-top: 1px solid #d6d0c5;
+}
+
+.ml-account-page .purchase-actions p {
+    color: var(--ml-muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.ml-account-page .purchase-pagination {
+    padding-top: 30px;
+    margin-top: 20px;
+    border-top: 1px solid var(--ml-border);
+    text-align: center;
+}
+
+/* =========================================================
+   MINIMALIST PERSONAL SERVICE ARCHIVE
+========================================================= */
+
+.ml-account-page .service-request-header {
+    flex-wrap: wrap;
+    gap: 25px;
+}
+
+.ml-account-page .service-request-list {
+    display: flex;
+    flex-direction: column;
+    gap: 45px;
+    padding: 35px 0 0;
+    background: transparent;
+}
+
+.ml-account-page .service-request-card {
+    min-width: 0;
+    padding-bottom: 35px;
+    margin: 0;
+    overflow: visible;
+    border: none;
+    border-bottom: 1px solid var(--ml-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ml-account-page .service-request-card:hover {
+    border-color: var(--ml-border);
+    box-shadow: none;
+}
+
+/* =========================================================
+   SERVICE RECORD HEADER
+========================================================= */
+
+.ml-account-page .sr-card-header {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 0 0 25px;
+    border: none;
+    border-bottom: 1px solid var(--ml-border);
+    background: transparent;
+}
+
+.ml-account-page .sr-card-header > div {
+    gap: 10px;
+}
+
+.ml-account-page .sr-card-header strong {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 25px;
+    font-weight: 400;
+}
+
+.ml-account-page .sr-card-header > div span {
+    color: var(--ml-muted);
+    font-size: 11px;
+}
+
+.ml-account-page .sr-status {
+    padding: 8px 13px;
+    border-radius: 0;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+}
+
+/* =========================================================
+   DEVICE INFORMATION
+========================================================= */
+
+.ml-account-page .sr-card-body {
+    padding: 30px 0;
+}
+
+.ml-account-page .sr-device-section {
+    align-items: center;
+    gap: 25px;
+    padding: 0 0 30px;
+    border-bottom: 1px solid var(--ml-border);
+}
+
+.ml-account-page .sr-device-icon {
+    flex: 0 0 95px;
+    width: 95px;
+    height: 105px;
+    border: none;
+    border-radius: 0;
+    background: var(--ml-soft);
+    color: var(--ml-gold-text);
+    font-size: 35px;
+}
+
+.ml-account-page .sr-device-info {
+    min-width: 0;
+}
+
+.ml-account-page .sr-device-info span,
+.ml-account-page .sr-service-type span,
+.ml-account-page .sr-problem-box > span {
+    display: block;
+    margin-bottom: 12px;
+    color: var(--ml-gold-text);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 1.5px;
+}
+
+.ml-account-page .sr-device-info h3 {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: clamp(25px, 3vw, 35px);
+    font-weight: 400;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.ml-account-page .sr-device-info p {
+    margin-top: 12px;
+    color: var(--ml-muted);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.ml-account-page .sr-service-type {
+    padding: 20px 0;
+    margin: 15px 0;
+    border-bottom: 1px solid var(--ml-border);
+    background: transparent;
+}
+
+.ml-account-page .sr-service-type strong {
+    color: var(--ml-primary);
+    font-size: 15px;
+    font-weight: 400;
+}
+
+/* =========================================================
+   OPEN SERVICE INFORMATION GRID
+========================================================= */
+
+.ml-account-page .sr-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px 35px;
+}
+
+.ml-account-page .sr-info-item {
+    min-width: 0;
+    min-height: 90px;
+    padding: 20px 0;
+    border: none;
+    border-bottom: 1px solid var(--ml-border);
+    border-radius: 0;
+    background: transparent;
+}
+
+.ml-account-page .sr-info-item > span {
+    margin-bottom: 12px;
+    color: var(--ml-muted);
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.7;
+    letter-spacing: 0.8px;
+}
+
+.ml-account-page .sr-info-item > span i {
+    margin-right: 6px;
+    color: var(--ml-gold-text);
+}
+
+.ml-account-page .sr-info-item strong {
+    color: var(--ml-primary);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.ml-account-page .sr-info-item small {
+    margin-top: 8px;
+    color: var(--ml-muted);
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.ml-account-page .sr-muted {
+    color: var(--ml-muted) !important;
+}
+
+/* =========================================================
+   SERVICE DESCRIPTION
+========================================================= */
+
+.ml-account-page .sr-problem-box {
+    padding: 25px 0;
+    margin-top: 20px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+}
+
+.ml-account-page .sr-problem-box p {
+    color: #57534e;
+    font-size: 13px;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   TECHNICIAN NOTES
+========================================================= */
+
+.ml-account-page .sr-technician-notes {
+    padding: 28px;
+    margin-top: 15px;
+    border: none;
+    border-left: 2px solid var(--ml-accent);
+    border-radius: 0;
+    background: var(--ml-soft);
+    color: var(--ml-primary);
+}
+
+.ml-account-page .sr-technician-notes > div {
+    gap: 12px;
+    margin-bottom: 18px;
+    color: var(--ml-primary);
+    font-size: 14px;
+}
+
+.ml-account-page .sr-technician-notes > div i {
+    color: var(--ml-gold-text);
+}
+
+.ml-account-page .sr-technician-notes p {
+    color: var(--ml-muted);
+    font-size: 13px;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   SERVICE QUOTATION & FINAL PRICE
+========================================================= */
+
+.ml-account-page .sr-card-footer {
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 25px;
+    padding: 25px 0 0;
+    border: none;
+    border-top: 1px solid var(--ml-border);
+    background: transparent;
+}
+
+.ml-account-page .sr-price-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px;
+    min-width: 0;
+}
+
+.ml-account-page .sr-price-info > div {
+    gap: 10px;
+    min-width: 0;
+}
+
+.ml-account-page .sr-price-info span {
+    color: var(--ml-muted);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.7px;
+}
+
+.ml-account-page .sr-price-info strong {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 25px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.ml-account-page .sr-price-info .sr-final-price {
+    color: var(--ml-primary);
+    font-size: 28px;
+    font-weight: 400;
+}
+
+/* =========================================================
+   CANCEL SERVICE REQUEST
+========================================================= */
+
+.ml-account-page .sr-card-footer form {
+    width: auto;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ml-account-page .sr-cancel-btn {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-height: 42px;
+    gap: 10px;
+    padding: 10px 18px;
+    margin: 0;
+    border: 1px solid #d8b5b5;
+    border-radius: 0;
+    background: transparent;
+    color: #a13b3b;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 400;
+    box-shadow: none;
+}
+
+.ml-account-page .sr-cancel-btn:hover {
+    border-color: #a13b3b;
+    background: #fbf1f1;
+    color: #a13b3b;
+}
+
+/* =========================================================
+   MINIMALIST MEMBER EMPTY STATES
+========================================================= */
+
+.ml-account-page .purchase-empty,
+.ml-account-page .service-request-empty {
+    padding: 85px 25px;
+    border: none;
+    border-radius: 0;
+    background: var(--ml-soft);
+    text-align: center;
+}
+
+.ml-account-page .purchase-empty-icon,
+.ml-account-page .service-request-empty-icon {
+    width: 75px;
+    height: 75px;
+    margin: 0 auto 25px;
+    border: 1px solid #d6d0c5;
+    border-radius: 50%;
+    background: var(--ml-background);
+    color: var(--ml-gold-text);
+    font-size: 28px;
+}
+
+.ml-account-page .purchase-empty > span,
+.ml-account-page .service-request-empty > span {
+    color: var(--ml-gold-text);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 2px;
+}
+
+.ml-account-page .purchase-empty h3,
+.ml-account-page .service-request-empty h3 {
+    margin: 15px 0;
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 30px;
+    font-weight: 400;
+}
+
+.ml-account-page .purchase-empty p,
+.ml-account-page .service-request-empty p {
+    max-width: 500px;
+    margin: 0 auto 25px;
+    color: var(--ml-muted);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+/* =========================================================
+   MINIMALIST MEMBER PAGINATION
+========================================================= */
+
+.ml-account-page .pagination {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 25px;
+}
+
+.ml-account-page .pagination .page-link {
+    min-width: 38px;
+    padding: 10px 12px;
+    border: 1px solid var(--ml-border);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ml-primary);
+    font-size: 12px;
+    text-align: center;
+    box-shadow: none;
+}
+
+.ml-account-page .pagination .page-link:hover,
+.ml-account-page .pagination .page-item.active .page-link {
+    border-color: var(--ml-primary);
+    background: var(--ml-primary);
+    color: #ffffff;
+}
+
+.ml-account-page .pagination .page-item.disabled .page-link {
+    border-color: var(--ml-border);
+    background: transparent;
+    color: #a8a29e;
+}
+
+/* =========================================================
+   MINIMALIST MEMBER AREA RESPONSIVE
+========================================================= */
+
+@media (max-width: 1100px) {
+    .ml-account-page .account-container {
+        padding-right: 35px;
+        padding-left: 35px;
+    }
+
+    .ml-account-page .account-page-header,
+    .ml-account-page .account-sidebar {
+        margin-right: -35px;
+        margin-left: -35px;
+    }
+
+    .ml-account-page .account-menu {
+        gap: 40px;
+    }
+
+    .ml-account-page .profile-info-grid {
+        gap: 15px 25px;
+    }
+
+    .ml-account-page .purchase-product-item {
+        grid-template-columns: 110px minmax(0, 1fr) auto;
+        gap: 25px;
+    }
+
+    .ml-account-page .purchase-product-image {
+        width: 110px;
+        height: 135px;
+    }
+}
+
+@media (max-width: 768px) {
+    .ml-account-page.account-page {
+        padding-bottom: 50px;
+    }
+
+    .ml-account-page .account-container {
+        padding-right: 20px;
+        padding-left: 20px;
+    }
+
+    .ml-account-page .account-page-header,
+    .ml-account-page .account-sidebar {
+        margin-right: -20px;
+        margin-left: -20px;
+    }
+
+    .ml-account-page .account-page-header {
+        padding: 45px 25px 30px;
+    }
+
+    .ml-account-page .account-page-header h1 {
+        font-size: 42px;
+    }
+
+    .ml-account-page .account-page-header p {
+        font-size: 13px;
+    }
+
+    .ml-account-page .account-user-card {
+        gap: 15px;
+        padding-bottom: 35px;
+    }
+
+    .ml-account-page .account-avatar {
+        flex-basis: 65px;
+        width: 65px;
+        height: 65px;
+        font-size: 23px;
+    }
+
+    .ml-account-page .account-user-info strong {
+        font-size: 23px;
+    }
+
+    .ml-account-page .account-menu {
+        justify-content: center;
+        gap: 25px;
+        padding: 0 15px;
+    }
+
+    .ml-account-page .account-menu a {
+        min-height: 58px;
+        padding: 15px 0;
+    }
+
+    .ml-account-page .account-menu a strong {
+        font-size: 12px;
+        letter-spacing: 0;
+    }
+
+    .ml-account-page .account-layout {
+        gap: 30px;
+    }
+
+    .ml-account-page .profile-card-header,
+    .ml-account-page .purchase-header,
+    .ml-account-page .service-request-header {
+        padding: 10px 0 22px;
+    }
+
+    .ml-account-page .profile-info-grid {
+        gap: 10px 20px;
+    }
+
+    .ml-account-page .profile-info-item {
+        min-height: 95px;
+        gap: 12px;
+        padding: 18px 0;
+    }
+
+    .ml-account-page .profile-info-icon {
+        flex-basis: 35px;
+        width: 35px;
+        height: 35px;
+        font-size: 13px;
+    }
+
+    .ml-account-page .profile-info-item strong {
+        font-size: 13px;
+    }
+
+    .ml-account-page .profile-address-item {
+        padding: 25px;
+    }
+
+    .ml-account-page .profile-form-grid {
+        gap: 25px;
+    }
+
+    .ml-account-page .purchase-tabs,
+    .ml-account-page .service-request-tabs {
+        gap: 8px;
+        padding-bottom: 20px;
+    }
+
+    .ml-account-page .purchase-tab,
+    .ml-account-page .service-request-tab {
+        padding: 10px 14px;
+        font-size: 11px;
+    }
+
+    .ml-account-page .purchase-orders,
+    .ml-account-page .service-request-list {
+        gap: 30px;
+        padding-top: 25px;
+    }
+
+    .ml-account-page .purchase-order-header strong,
+    .ml-account-page .sr-card-header strong {
+        font-size: 23px;
+    }
+
+    .ml-account-page .purchase-product-item {
+        grid-template-columns: 90px minmax(0, 1fr);
+        gap: 12px 20px;
+    }
+
+    .ml-account-page .purchase-product-image {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        width: 90px;
+        height: 115px;
+    }
+
+    .ml-account-page .purchase-product-info {
+        grid-column: 2;
+    }
+
+    .ml-account-page .purchase-product-price {
+        grid-column: 2;
+        align-items: flex-start;
+        text-align: left;
+    }
+
+    .ml-account-page .purchase-product-name {
+        font-size: 20px;
+    }
+
+    .ml-account-page .purchase-product-price strong {
+        font-size: 19px;
+    }
+
+    .ml-account-page .purchase-order-footer {
+        padding: 22px;
+    }
+
+    .ml-account-page .purchase-total strong {
+        font-size: 26px;
+    }
+
+    .ml-account-page .sr-device-icon {
+        flex-basis: 75px;
+        width: 75px;
+        height: 90px;
+        font-size: 28px;
+    }
+
+    .ml-account-page .sr-device-section {
+        gap: 18px;
+    }
+
+    .ml-account-page .sr-info-grid {
+        gap: 12px 20px;
+    }
+
+    .ml-account-page .sr-info-item strong {
+        font-size: 13px;
+    }
+
+    .ml-account-page .sr-technician-notes {
+        padding: 22px;
+    }
+
+    .ml-account-page .sr-price-info {
+        gap: 25px;
+    }
+
+    .ml-account-page .sr-price-info strong {
+        font-size: 23px;
+    }
+}
+
+@media (max-width: 480px) {
+    .ml-account-page .account-container {
+        padding-right: 15px;
+        padding-left: 15px;
+    }
+
+    .ml-account-page .account-page-header,
+    .ml-account-page .account-sidebar {
+        margin-right: -15px;
+        margin-left: -15px;
+    }
+
+    .ml-account-page .account-page-header h1 {
+        font-size: 34px;
+    }
+
+    .ml-account-page .account-eyebrow {
+        font-size: 9px;
+        letter-spacing: 2px;
+    }
+
+    .ml-account-page .account-menu {
+        gap: 12px;
+        padding: 0 10px;
+    }
+
+    .ml-account-page .account-menu a {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .ml-account-page .account-menu a strong {
+        font-size: 10px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    .ml-account-page .profile-info-grid,
+    .ml-account-page .profile-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ml-account-page .profile-view-mode,
+    .ml-account-page .profile-edit-mode {
+        padding: 20px 0;
+    }
+
+    .ml-account-page .profile-info-item {
+        min-height: 75px;
+    }
+
+    .ml-account-page .profile-address-item {
+        padding: 20px;
+    }
+
+    .ml-account-page .profile-form-actions {
+        flex-direction: column-reverse;
+        gap: 10px;
+    }
+
+    .ml-account-page .profile-edit-button,
+    .ml-account-page .profile-save-button,
+    .ml-account-page .profile-cancel-button {
+        width: 100%;
+    }
+
+    .ml-account-page .purchase-order-header,
+    .ml-account-page .sr-card-header {
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .ml-account-page .purchase-order-header strong,
+    .ml-account-page .sr-card-header strong {
+        font-size: 20px;
+    }
+
+    .ml-account-page .purchase-product-item {
+        grid-template-columns: 75px minmax(0, 1fr);
+        gap: 12px;
+        padding: 22px 0;
+    }
+
+    .ml-account-page .purchase-product-image {
+        width: 75px;
+        height: 95px;
+        padding: 5px;
+    }
+
+    .ml-account-page .purchase-product-name {
+        font-size: 18px;
+    }
+
+    .ml-account-page .purchase-product-price strong {
+        font-size: 18px;
+    }
+
+    .ml-account-page .purchase-order-footer {
+        padding: 20px 15px;
+    }
+
+    .ml-account-page .purchase-total {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .ml-account-page .purchase-total strong {
+        font-size: 24px;
+    }
+
+    .ml-account-page .purchase-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .ml-account-page .purchase-received-btn,
+    .ml-account-page .service-new-request-btn {
+        width: 100%;
+    }
+
+    .ml-account-page .sr-card-body {
+        padding: 25px 0;
+    }
+
+    .ml-account-page .sr-device-icon {
+        flex-basis: 65px;
+        width: 65px;
+        height: 80px;
+        font-size: 24px;
+    }
+
+    .ml-account-page .sr-device-info h3 {
+        font-size: 25px;
+    }
+
+    .ml-account-page .sr-info-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 5px;
+    }
+
+    .ml-account-page .sr-info-item {
+        min-height: 0;
+        padding: 18px 0;
+    }
+
+    .ml-account-page .sr-card-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .ml-account-page .sr-price-info {
+        width: 100%;
+        gap: 15px;
+    }
+
+    .ml-account-page .sr-price-info strong {
+        font-size: 21px;
+    }
+
+    .ml-account-page .sr-price-info .sr-final-price {
+        font-size: 23px;
+    }
+
+    .ml-account-page .sr-card-footer form,
+    .ml-account-page .sr-cancel-btn {
+        width: 100%;
+    }
+
+    .ml-account-page .purchase-empty,
+    .ml-account-page .service-request-empty {
+        padding: 55px 20px;
+    }
+}
+
+/* =========================================================
+   MEMBER ACCESSIBILITY
+========================================================= */
+
+.ml-account-page a:focus-visible,
+.ml-account-page button:focus-visible,
+.ml-account-page input:focus-visible,
+.ml-account-page textarea:focus-visible {
+    outline: 2px solid var(--ml-gold-text);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ml-account-page *,
+    .ml-account-page *::after {
+        transition: none;
+    }
+}

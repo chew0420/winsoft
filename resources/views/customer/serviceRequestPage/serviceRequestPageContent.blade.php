@@ -20,7 +20,7 @@
     </div>
 @endif
 
-<div class="account-page {{ $activeTheme === 'corporate' ? 'cp-account-page' : '' }}">
+<div class="account-page {{ $activeTheme === 'corporate' ? 'cp-account-page' : ($activeTheme === 'minimalist' ? 'ml-account-page' : '') }}">
     <div class="account-container">
         @if($activeTheme === 'corporate')
             <div class="cp-portal-breadcrumb">
@@ -30,9 +30,15 @@
             </div>
         @endif
         <div class="account-page-header">
-            <span class="account-eyebrow">Account</span>
-            <h1>My Service Requests</h1>
-            <p>Track your repair bookings, appointments and technician progress.</p>
+            @if($activeTheme === 'minimalist')
+                <span class="account-eyebrow">PERSONALISED CARE</span>
+                <h1>Here for you.</h1>
+                <p>Manage your service requests and follow their progress.</p>
+            @else
+                <span class="account-eyebrow">Account</span>
+                <h1>My Service Requests</h1>
+                <p>Track your repair bookings, appointments and technician progress.</p>
+            @endif
         </div>
 
         <div class="account-layout">

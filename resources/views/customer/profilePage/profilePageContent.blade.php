@@ -42,7 +42,7 @@
 
 @endif
 
-<div class="account-page {{ $activeTheme === 'corporate' ? 'cp-account-page' : '' }}">
+<div class="account-page {{ $activeTheme === 'corporate' ? 'cp-account-page' : ($activeTheme === 'minimalist' ? 'ml-account-page' : '') }}">
     <div class="account-container">
         @if($activeTheme === 'corporate')
             <div class="cp-portal-breadcrumb">
@@ -55,22 +55,23 @@
              PAGE HEADER
         ===================================================== --}}=
         <div class="account-page-header">
-
             <div>
-
-                <span class="account-eyebrow">
-                    Account
-                </span>
-
-                <h1>
-                    My Profile
-                </h1>
-
-                <p>
-                    Manage your personal information
-                    and delivery details.
-                </p>
-
+                @if($activeTheme === 'minimalist')
+                    <span class="account-eyebrow">YOUR PERSONAL SPACE</span>
+                    <h1>Your private space.</h1>
+                    <p>Everything that belongs to you, in one place.</p>
+                @else
+                    <span class="account-eyebrow">
+                        Account
+                    </span>
+                    <h1>
+                        My Profile
+                    </h1>
+                    <p>
+                        Manage your personal information
+                        and delivery details.
+                    </p>
+                @endif
             </div>
 
         </div>
