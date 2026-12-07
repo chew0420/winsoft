@@ -564,7 +564,7 @@
     @include('shared.themeStyles')
 </head>
 
-<body class="{{ $activeTheme === 'corporate' ? 'cp-auth-page' : '' }}">
+<body class="{{ $activeTheme === 'corporate' ? 'cp-auth-page' : ($activeTheme === 'minimalist' ? 'ml-auth-page' : '') }}">
 
     <!-- Top Navbar -->
     <nav class="login-navbar">
@@ -578,7 +578,7 @@
             </div>
         </a>
 
-        <a href="/" class="back-home">
+        <a href="{{ url('/') }}" class="back-home" aria-label="Back to Home">
             <i class="fas fa-arrow-left"></i>
             <span>Back to Home</span>
         </a>
@@ -598,19 +598,17 @@
                         <img src="{{ $websiteSettings->logo_url }}" alt="{{ $websiteSettings->website_name }}">
                     </div>
 
-                    @if($activeTheme === 'corporate')
-                        <span class="cp-auth-eyebrow">YOUR BUSINESS. OUR EXPERTISE.</span>
+                    @if($activeTheme === 'minimalist')
+                        <span class="ml-auth-eyebrow">YOUR PRIVATE SPACE</span>
+                        <h1>Welcome back.</h1>
+                        <p class="login-brand-description">Good to see you again. Discover a more personal experience with {{ $websiteSettings->website_name }}.</p>
+                    @else
+                        @if($activeTheme === 'corporate')
+                            <span class="cp-auth-eyebrow">YOUR BUSINESS. OUR EXPERTISE.</span>
+                        @endif
+                        <h1>Welcome to<br><span>{{ $websiteSettings->website_name }}</span></h1>
+                        <p class="login-brand-description">Your reliable destination for IT products, professional technical services and dependable support.</p>
                     @endif
-
-                    <h1>
-                        Welcome to<br>
-                        <span>{{ $websiteSettings->website_name }}</span>
-                    </h1>
-
-                    <p class="login-brand-description">
-                        Your reliable destination for IT products,
-                        professional technical services and dependable support.
-                    </p>
 
                     <div class="login-features">
 
@@ -648,13 +646,14 @@
             <section class="login-form-section">
 
                 <div class="login-form-header">
-                    <span>Welcome Back</span>
-
-                    <h2>Login to Your Account</h2>
-
-                    <p>
-                        Enter your email and password to continue.
-                    </p>
+                    @if($activeTheme === 'minimalist')
+                        <h2>Sign in.</h2>
+                        <p>Enter your account details to continue.</p>
+                    @else
+                        <span>Welcome Back</span>
+                        <h2>Login to Your Account</h2>
+                        <p>Enter your email and password to continue.</p>
+                    @endif
                 </div>
 
                 @if(session()->has('fail'))

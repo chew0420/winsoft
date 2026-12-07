@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Winsoft Solution</title>
+    <title>Winsoft Solutions</title>
 </head>
 <body>
-<div class="service-page {{ $activeTheme === 'corporate' ? 'cp-service-page' : '' }}">
+<div class="service-page {{ $activeTheme === 'corporate' ? 'cp-service-page' : ($activeTheme === 'minimalist' ? 'ml-service-page' : '') }}">
     <div class="service-main-container">
         @if($activeTheme === 'corporate')
             <div class="cp-portal-breadcrumb">
@@ -17,20 +17,31 @@
         @endif
         
         <div class="service-page-header">
-            <span class="service-eyebrow">Technical Support</span>
-            <h1>Book a Repair Service</h1>
-            <p>Tell us about your device and preferred appointment time. Our team will review your request and contact you to confirm the booking.</p>
+            @if($activeTheme === 'minimalist')
+                <span class="service-eyebrow">PERSONALISED CARE</span>
+                <h1>Care for your technology.</h1>
+                <p>Thoughtful service, professional expertise, and attention to every detail.</p>
+            @else
+                <span class="service-eyebrow">Technical Support</span>
+                <h1>Book a Repair Service</h1>
+                <p>Tell us about your device and preferred appointment time. Our team will review your request and contact you to confirm the booking.</p>
+            @endif
         </div>
 
         <div class="service-layout">
 
             <div class="service-form-card">
                 <div class="service-card-header">
-                    <div class="service-step-number">1</div>
-                    <div>
-                        <span>Service Request</span>
-                        <h2>Tell Us About Your Device</h2>
-                    </div>
+                    @if($activeTheme === 'minimalist')
+                        <span>YOUR APPOINTMENT</span>
+                        <h2>Arrange a service.</h2>
+                    @else
+                        <div class="service-step-number">1</div>
+                        <div>
+                            <span>Service Request</span>
+                            <h2>Tell Us About Your Device</h2>
+                        </div>
+                    @endif
                 </div>
 
                 @if($errors->any())

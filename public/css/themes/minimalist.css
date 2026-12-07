@@ -6842,3 +6842,1381 @@ html[data-theme="minimalist"] .profile-toast {
         transition: none;
     }
 }
+
+/* =========================================================
+   MINIMALIST PERSONALISED SERVICE APPOINTMENT
+========================================================= */
+
+.ml-service-page.service-page {
+    min-height: 65vh;
+    padding: 0 0 80px;
+    background: var(--ml-background);
+    color: var(--ml-text);
+    font-family: var(--ml-body-font);
+}
+
+.ml-service-page * {
+    box-sizing: border-box;
+}
+
+.ml-service-page .service-main-container {
+    width: 100%;
+    max-width: 1450px;
+    padding: 0 60px;
+    margin: 0 auto;
+}
+
+/* =========================================================
+   EDITORIAL SERVICE HEADER
+========================================================= */
+
+.ml-service-page .service-page-header {
+    padding: 75px 35px;
+    margin: 0 -60px 45px;
+    background: var(--ml-soft);
+    text-align: center;
+}
+
+.ml-service-page .service-eyebrow {
+    display: block;
+    margin-bottom: 25px;
+    color: var(--ml-gold-text);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 3px;
+}
+
+.ml-service-page .service-page-header h1 {
+    margin: 0 0 25px;
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: clamp(38px, 5.5vw, 72px);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -1px;
+}
+
+.ml-service-page .service-page-header h1::after {
+    display: block;
+    width: 45px;
+    height: 1px;
+    margin: 30px auto;
+    background: var(--ml-accent);
+    content: "";
+}
+
+.ml-service-page .service-page-header p {
+    max-width: 700px;
+    margin: 0 auto;
+    color: var(--ml-muted);
+    font-size: 14px;
+    line-height: 1.9;
+}
+
+/* =========================================================
+   CENTRED APPOINTMENT LAYOUT
+========================================================= */
+
+.ml-service-page .service-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 65px;
+}
+
+.ml-service-page .service-form-card {
+    order: 1;
+    width: 100%;
+    max-width: 950px;
+    min-width: 0;
+    padding: 30px 0;
+    margin: 0 auto;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ml-service-page .service-card-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding-bottom: 35px;
+    margin-bottom: 35px;
+    border-bottom: 1px solid var(--ml-border);
+    text-align: center;
+}
+
+.ml-service-page .service-step-number {
+    flex: 0 0 55px;
+    width: 55px;
+    height: 55px;
+    border: 1px solid var(--ml-border);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ml-gold-text);
+    font-family: var(--ml-heading-font);
+    font-size: 22px;
+    font-weight: 400;
+}
+
+.ml-service-page .service-card-header span {
+    margin-bottom: 15px;
+    color: var(--ml-gold-text);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 2px;
+}
+
+.ml-service-page .service-card-header h2 {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: clamp(30px, 4vw, 48px);
+    font-weight: 400;
+}
+
+.ml-service-page .service-form-card form {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* =========================================================
+   APPOINTMENT FORM SECTIONS
+========================================================= */
+
+.ml-service-page .service-form-card form {
+    counter-reset: ml-service-section;
+}
+
+.ml-service-page .service-section-title {
+    position: relative;
+    padding: 0 0 20px 55px;
+    margin-bottom: 30px;
+    border-bottom: 1px solid var(--ml-border);
+    counter-increment: ml-service-section;
+}
+
+.ml-service-page .service-section-title::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: var(--ml-gold-text);
+    font-family: var(--ml-heading-font);
+    font-size: 28px;
+    content: counter(ml-service-section, decimal-leading-zero);
+}
+
+.ml-service-page .service-section-title h3 {
+    margin-bottom: 10px;
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 27px;
+    font-weight: 400;
+    line-height: 1.3;
+}
+
+.ml-service-page .service-section-title p {
+    color: var(--ml-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.ml-service-page .service-divider {
+    height: 1px;
+    margin: 45px 0;
+    background: var(--ml-border);
+}
+
+/* =========================================================
+   UNDERLINE FORM FIELDS
+========================================================= */
+
+.ml-service-page .service-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 30px 40px;
+}
+
+.ml-service-page .service-form-group {
+    min-width: 0;
+    gap: 12px;
+}
+
+.ml-service-page .service-form-group label {
+    color: var(--ml-primary);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+}
+
+.ml-service-page .service-form-group label span {
+    color: #a13b3b;
+}
+
+.ml-service-page .service-form-group input:not([type="radio"]):not([type="checkbox"]),
+.ml-service-page .service-form-group select,
+.ml-service-page .service-form-group textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 12px 5px;
+    margin: 0;
+    border: none;
+    border-bottom: 1px solid #a8a29e;
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--ml-primary);
+    font-family: inherit;
+    font-size: 14px;
+    box-shadow: none;
+}
+
+.ml-service-page .service-form-group select {
+    padding-right: 25px;
+}
+
+.ml-service-page .service-form-group input:focus,
+.ml-service-page .service-form-group select:focus,
+.ml-service-page .service-form-group textarea:focus {
+    border-bottom-color: var(--ml-primary);
+    outline: none;
+    box-shadow: 0 1px 0 var(--ml-primary);
+}
+
+.ml-service-page .service-form-group input[readonly],
+.ml-service-page .service-form-group input:disabled,
+.ml-service-page .service-form-group select:disabled {
+    padding-left: 12px;
+    background: var(--ml-soft);
+    color: var(--ml-muted);
+}
+
+.ml-service-page .service-form-group textarea {
+    min-height: 150px;
+    resize: vertical;
+}
+
+.ml-service-page .service-form-group small {
+    color: var(--ml-muted);
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.ml-service-page .service-full-width {
+    grid-column: 1 / -1;
+}
+
+/* =========================================================
+   SERVICE ARRANGEMENT OPTIONS
+========================================================= */
+
+.ml-service-page .service-option-grid,
+.ml-service-page .service-location-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.ml-service-page .service-option-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 185px;
+    gap: 20px;
+    padding: 30px 20px;
+    border: 1px solid var(--ml-border);
+    border-radius: 0;
+    background: transparent;
+    text-align: center;
+    box-shadow: none;
+}
+
+.ml-service-page .service-location-card {
+    align-items: flex-start;
+    min-width: 0;
+    min-height: 115px;
+    gap: 18px;
+    padding: 25px;
+    border: 1px solid var(--ml-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ml-service-page .service-option-card:hover,
+.ml-service-page .service-location-card:hover {
+    border-color: var(--ml-primary);
+}
+
+.ml-service-page .service-option-card:has(input:checked),
+.ml-service-page .service-location-card:has(input:checked) {
+    border-color: var(--ml-primary);
+    background: var(--ml-soft);
+    box-shadow: 0 0 0 1px var(--ml-primary);
+}
+
+.ml-service-page .service-option-icon {
+    width: 60px;
+    height: 60px;
+    border: 1px solid var(--ml-border);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ml-gold-text);
+    font-size: 24px;
+}
+
+.ml-service-page .service-location-icon {
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--ml-border);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ml-gold-text);
+    font-size: 17px;
+}
+
+.ml-service-page .service-option-card:has(input:checked) .service-option-icon,
+.ml-service-page .service-location-card:has(input:checked) .service-location-icon {
+    border-color: var(--ml-primary);
+    background: var(--ml-primary);
+    color: #ffffff;
+}
+
+.ml-service-page .service-option-card strong,
+.ml-service-page .service-location-info strong {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 21px;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+.ml-service-page .service-option-card span,
+.ml-service-page .service-location-info span {
+    color: var(--ml-muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.ml-service-page .service-location-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ml-service-page .service-location-info small {
+    color: var(--ml-gold-text);
+    font-size: 11px;
+}
+
+/* =========================================================
+   BOOKING NOTICE AND SUBMIT
+========================================================= */
+
+.ml-service-page .service-booking-note {
+    align-items: flex-start;
+    gap: 15px;
+    padding: 20px 25px;
+    margin-top: 30px;
+    border: none;
+    border-left: 2px solid var(--ml-accent);
+    border-radius: 0;
+    background: var(--ml-soft);
+    color: #65513a;
+}
+
+.ml-service-page .service-booking-note p {
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+.ml-service-page .service-submit-btn {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: min(100%, 330px);
+    min-height: 55px;
+    gap: 25px;
+    padding: 15px 25px;
+    margin: 35px auto 0;
+    border: 1px solid var(--ml-primary);
+    border-radius: 0;
+    background: var(--ml-primary);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.7px;
+    box-shadow: none;
+}
+
+.ml-service-page .service-submit-btn:hover:not(:disabled) {
+    background: #44403c;
+    transform: none;
+}
+
+.ml-service-page .service-submit-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* =========================================================
+   BOTTOM SERVICE PROCESS
+========================================================= */
+
+.ml-service-page .service-info-card {
+    order: 2;
+    position: static;
+    top: auto;
+    width: 100%;
+    min-width: 0;
+    padding: 55px 40px;
+    border: none;
+    border-radius: 0;
+    background: var(--ml-soft);
+    color: var(--ml-primary);
+    box-shadow: none;
+    text-align: center;
+}
+
+.ml-service-page .service-info-label {
+    margin-bottom: 20px;
+    color: var(--ml-gold-text);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 2px;
+}
+
+.ml-service-page .service-info-card h2 {
+    margin-bottom: 40px;
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: clamp(28px, 3.5vw, 42px);
+    font-weight: 400;
+}
+
+.ml-service-page .service-process-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 25px;
+}
+
+.ml-service-page .service-process-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    gap: 20px;
+    padding: 15px;
+    border: none;
+    background: transparent;
+}
+
+.ml-service-page .service-process-item > span {
+    flex: 0 0 45px;
+    width: 45px;
+    height: 45px;
+    border: 1px solid #c9bca8;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ml-gold-text);
+    font-family: var(--ml-heading-font);
+    font-size: 19px;
+    font-weight: 400;
+}
+
+.ml-service-page .service-process-item strong {
+    margin-bottom: 12px;
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 21px;
+    font-weight: 400;
+}
+
+.ml-service-page .service-process-item p {
+    color: var(--ml-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.ml-service-page .service-info-notice {
+    max-width: 750px;
+    padding: 25px 0 0;
+    margin: 35px auto 0;
+    border: none;
+    border-top: 1px solid #d6d0c5;
+    border-radius: 0;
+    background: transparent;
+}
+
+.ml-service-page .service-info-notice strong {
+    margin-bottom: 10px;
+    color: var(--ml-gold-text);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.ml-service-page .service-info-notice p {
+    color: var(--ml-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+/* =========================================================
+   SERVICE SUCCESS MODAL
+========================================================= */
+
+html[data-theme="minimalist"] .service-success-modal {
+    border-radius: 0;
+    background: var(--ml-background);
+}
+
+html[data-theme="minimalist"] .service-success-modal > span {
+    color: var(--ml-gold-text);
+    font-weight: 500;
+}
+
+html[data-theme="minimalist"] .service-success-modal h2 {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 30px;
+    font-weight: 400;
+}
+
+html[data-theme="minimalist"] .service-request-id {
+    border-radius: 0;
+    background: var(--ml-soft);
+}
+
+html[data-theme="minimalist"] .service-request-id strong {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 24px;
+    font-weight: 400;
+}
+
+html[data-theme="minimalist"] .service-success-home-btn {
+    border: 1px solid var(--ml-primary);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ml-primary);
+}
+
+html[data-theme="minimalist"] .service-success-home-btn:hover {
+    background: var(--ml-soft);
+}
+
+html[data-theme="minimalist"] .service-success-request-btn {
+    border: 1px solid var(--ml-primary);
+    border-radius: 0;
+    background: var(--ml-primary);
+    color: #ffffff;
+}
+
+html[data-theme="minimalist"] .service-success-request-btn:hover {
+    border-color: #44403c;
+    background: #44403c;
+}
+
+/* =========================================================
+   SERVICE BOOKING RESPONSIVE
+========================================================= */
+
+@media (max-width: 1100px) {
+    .ml-service-page .service-main-container {
+        padding-right: 35px;
+        padding-left: 35px;
+    }
+
+    .ml-service-page .service-page-header {
+        margin-right: -35px;
+        margin-left: -35px;
+    }
+
+    .ml-service-page .service-process-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .ml-service-page.service-page {
+        padding-bottom: 50px;
+    }
+
+    .ml-service-page .service-main-container {
+        padding-right: 20px;
+        padding-left: 20px;
+    }
+
+    .ml-service-page .service-page-header {
+        padding: 50px 25px;
+        margin: 0 -20px 25px;
+    }
+
+    .ml-service-page .service-page-header h1 {
+        font-size: 42px;
+    }
+
+    .ml-service-page .service-page-header p {
+        font-size: 13px;
+    }
+
+    .ml-service-page .service-layout {
+        gap: 35px;
+    }
+
+    .ml-service-page .service-form-grid {
+        gap: 25px;
+    }
+
+    .ml-service-page .service-section-title h3 {
+        font-size: 24px;
+    }
+
+    .ml-service-page .service-divider {
+        margin: 35px 0;
+    }
+
+    .ml-service-page .service-info-card {
+        padding: 40px 25px;
+    }
+}
+
+@media (max-width: 650px) {
+    .ml-service-page .service-form-grid,
+    .ml-service-page .service-location-options {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ml-service-page .service-option-card {
+        min-height: 160px;
+        padding: 20px 12px;
+    }
+
+    .ml-service-page .service-option-card strong {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .ml-service-page .service-main-container {
+        padding-right: 15px;
+        padding-left: 15px;
+    }
+
+    .ml-service-page .service-page-header {
+        margin-right: -15px;
+        margin-left: -15px;
+    }
+
+    .ml-service-page .service-page-header h1 {
+        font-size: 34px;
+    }
+
+    .ml-service-page .service-section-title {
+        padding-left: 42px;
+    }
+
+    .ml-service-page .service-section-title::before {
+        font-size: 23px;
+    }
+
+    .ml-service-page .service-section-title h3 {
+        font-size: 22px;
+    }
+
+    .ml-service-page .service-option-grid {
+        gap: 10px;
+    }
+
+    .ml-service-page .service-option-card {
+        min-height: 150px;
+        gap: 12px;
+    }
+
+    .ml-service-page .service-option-icon {
+        width: 45px;
+        height: 45px;
+        font-size: 19px;
+    }
+
+    .ml-service-page .service-submit-btn {
+        width: 100%;
+    }
+
+    .ml-service-page .service-process-list {
+        gap: 15px;
+    }
+
+    .ml-service-page .service-process-item {
+        padding: 10px 0;
+    }
+
+    .ml-service-page .service-process-item strong {
+        font-size: 18px;
+    }
+
+    .ml-service-page .service-info-card {
+        padding: 35px 20px;
+    }
+}
+
+.ml-service-page .service-option-card:focus-within,
+.ml-service-page .service-location-card:focus-within,
+.ml-service-page button:focus-visible,
+.ml-service-page a:focus-visible {
+    outline: 2px solid var(--ml-gold-text);
+    outline-offset: 3px;
+}
+
+/* =========================================================
+   MINIMALIST AUTHENTICATION
+   LOGIN & REGISTER
+========================================================= */
+
+.ml-auth-page {
+    min-height: 100vh;
+    margin: 0;
+    background: var(--ml-background);
+    color: var(--ml-text);
+    font-family: var(--ml-body-font);
+}
+
+.ml-auth-page *,
+.ml-auth-page *::before,
+.ml-auth-page *::after {
+    box-sizing: border-box;
+}
+
+/* =========================================================
+   MINIMALIST AUTHENTICATION NAVBAR
+========================================================= */
+
+.ml-auth-page .login-navbar,
+.ml-auth-page .register-navbar {
+    position: relative;
+    top: auto;
+    left: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    align-items: center;
+    width: 100%;
+    height: auto;
+    min-height: 90px;
+    gap: 20px;
+    padding: 20px 45px;
+    border-bottom: 1px solid var(--ml-border);
+    background: #ffffff;
+}
+
+/* Centred Brand */
+
+.ml-auth-page .login-navbar-brand,
+.ml-auth-page .register-navbar-brand {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    gap: 7px;
+    text-align: center;
+    text-decoration: none;
+}
+
+.ml-auth-page .login-navbar-brand img,
+.ml-auth-page .register-navbar-brand img {
+    width: auto;
+    max-width: 100px;
+    height: 30px;
+    object-fit: contain;
+}
+
+.ml-auth-page .login-navbar-brand-text,
+.ml-auth-page .register-navbar-brand-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+}
+
+.ml-auth-page .login-navbar-brand-text strong,
+.ml-auth-page .register-navbar-brand-text strong {
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.3;
+    letter-spacing: 2px;
+    overflow-wrap: anywhere;
+}
+
+.ml-auth-page .login-navbar-brand-text span,
+.ml-auth-page .register-navbar-brand-text span {
+    display: none;
+}
+
+/* Back to Home */
+
+.ml-auth-page .back-home,
+.ml-auth-page .back-login {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ml-muted);
+    font-size: 12px;
+    font-weight: 400;
+    text-decoration: none;
+}
+
+.ml-auth-page .back-home:hover,
+.ml-auth-page .back-login:hover {
+    background: transparent;
+    color: var(--ml-primary);
+}
+
+/* =========================================================
+   SINGLE COLUMN AUTHENTICATION LAYOUT
+========================================================= */
+
+.ml-auth-page .login-page,
+.ml-auth-page .register-page {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    min-height: calc(100vh - 90px);
+    padding: 65px 25px 80px;
+    margin: 0;
+    background: var(--ml-background);
+}
+
+.ml-auth-page .login-container,
+.ml-auth-page .register-container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    width: 100%;
+    max-width: 560px;
+    min-height: 0;
+    padding: 0;
+    margin: 0 auto;
+    overflow: visible;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ml-auth-page .register-container {
+    max-width: 620px;
+}
+
+/* =========================================================
+   CENTRED BRAND INTRODUCTION
+========================================================= */
+
+.ml-auth-page .login-brand-section,
+.ml-auth-page .register-brand-section {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    padding: 0 20px 35px;
+    background: transparent;
+    color: var(--ml-primary);
+    text-align: center;
+}
+
+.ml-auth-page .login-brand-section::before,
+.ml-auth-page .login-brand-section::after,
+.ml-auth-page .register-brand-section::before,
+.ml-auth-page .register-brand-section::after {
+    display: none;
+    content: none;
+}
+
+.ml-auth-page .login-brand-content,
+.ml-auth-page .register-brand-content {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.ml-auth-page .login-logo-box,
+.ml-auth-page .register-logo-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    max-width: 100%;
+    padding: 18px;
+    margin-bottom: 25px;
+    border: 1px solid var(--ml-border);
+    border-radius: 0;
+    background: #ffffff;
+}
+
+.ml-auth-page .login-logo-box img,
+.ml-auth-page .register-logo-box img {
+    display: block;
+    width: auto;
+    max-width: 150px;
+    height: 55px;
+    object-fit: contain;
+}
+
+.ml-auth-eyebrow {
+    display: block;
+    margin-bottom: 22px;
+    color: var(--ml-gold-text);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    line-height: 1.7;
+}
+
+.ml-auth-page .login-brand-section h1,
+.ml-auth-page .register-brand-section h1 {
+    margin: 0 0 20px;
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: clamp(38px, 5vw, 60px);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -1px;
+    overflow-wrap: anywhere;
+}
+
+.ml-auth-page .login-brand-section h1 span,
+.ml-auth-page .register-brand-section h1 span {
+    color: var(--ml-primary);
+}
+
+.ml-auth-page .login-brand-description,
+.ml-auth-page .register-brand-description {
+    max-width: 450px;
+    margin: 0 auto;
+    color: var(--ml-muted);
+    font-size: 13px;
+    line-height: 1.9;
+}
+
+.ml-auth-page .login-brand-description::after,
+.ml-auth-page .register-brand-description::after {
+    display: block;
+    width: 40px;
+    height: 1px;
+    margin: 28px auto 0;
+    background: var(--ml-accent);
+    content: "";
+}
+
+/* Hide Large Marketing Features */
+
+.ml-auth-page .login-features,
+.ml-auth-page .register-features {
+    display: none;
+}
+
+/* =========================================================
+   MINIMALIST FORM SECTION
+========================================================= */
+
+.ml-auth-page .login-form-section,
+.ml-auth-page .register-form-section {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    width: 100%;
+    min-width: 0;
+    padding: 35px 45px 45px;
+    border-top: 1px solid var(--ml-border);
+    border-bottom: 1px solid var(--ml-border);
+    background: transparent;
+}
+
+.ml-auth-page .login-form-header,
+.ml-auth-page .register-form-header {
+    padding: 0;
+    margin: 0 0 35px;
+    border: none;
+    text-align: center;
+}
+
+.ml-auth-page .login-form-header span,
+.ml-auth-page .register-form-header span {
+    color: var(--ml-gold-text);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 2px;
+}
+
+.ml-auth-page .login-form-header h2,
+.ml-auth-page .register-form-header h2 {
+    margin: 0 0 15px;
+    color: var(--ml-primary);
+    font-family: var(--ml-heading-font);
+    font-size: 30px;
+    font-weight: 400;
+    line-height: 1.3;
+}
+
+.ml-auth-page .login-form-header p,
+.ml-auth-page .register-form-header p {
+    color: var(--ml-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.ml-auth-page .login-form-section form,
+.ml-auth-page .register-form-section form {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* =========================================================
+   UNDERLINE AUTHENTICATION FIELDS
+========================================================= */
+
+.ml-auth-page .form-group {
+    margin-bottom: 28px;
+}
+
+.ml-auth-page .form-group label {
+    display: block;
+    margin-bottom: 12px;
+    color: var(--ml-primary);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+}
+
+.ml-auth-page .input-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.ml-auth-page .input-wrapper > i {
+    position: absolute;
+    top: 50%;
+    left: 5px;
+    color: var(--ml-gold-text);
+    font-size: 14px;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.ml-auth-page .input-wrapper input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 50px;
+    padding: 13px 45px 13px 32px;
+    margin: 0;
+    border: none;
+    border-bottom: 1px solid #a8a29e;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ml-primary);
+    font-family: inherit;
+    font-size: 14px;
+    box-shadow: none;
+}
+
+.ml-auth-page .input-wrapper input::placeholder {
+    color: #8b8177;
+    font-size: 13px;
+}
+
+.ml-auth-page .input-wrapper input:focus {
+    border-bottom-color: var(--ml-primary);
+    outline: none;
+    box-shadow: 0 1px 0 var(--ml-primary);
+}
+
+/* =========================================================
+   PASSWORD VISIBILITY TOGGLE
+========================================================= */
+
+.ml-auth-page .password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ml-muted);
+    font-size: 14px;
+    box-shadow: none;
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.ml-auth-page .password-toggle:hover {
+    background: var(--ml-soft);
+    color: var(--ml-primary);
+}
+
+/* =========================================================
+   LOGIN / REGISTER SUBMIT BUTTONS
+========================================================= */
+
+.ml-auth-page .login-btn,
+.ml-auth-page .register-btn {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+    gap: 14px;
+    padding: 15px 22px;
+    margin: 10px 0 0;
+    border: 1px solid var(--ml-primary);
+    border-radius: 0;
+    background: var(--ml-primary);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.7px;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.ml-auth-page .login-btn:hover:not(:disabled),
+.ml-auth-page .register-btn:hover:not(:disabled) {
+    background: #44403c;
+    transform: none;
+    box-shadow: none;
+}
+
+.ml-auth-page .login-btn:disabled,
+.ml-auth-page .register-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.ml-auth-page .login-btn i,
+.ml-auth-page .register-btn i {
+    margin: 0;
+}
+
+/* =========================================================
+   ALTERNATIVE ACCOUNT LINKS
+========================================================= */
+
+.ml-auth-page .register-area,
+.ml-auth-page .login-area {
+    padding-top: 28px;
+    margin-top: 30px;
+    border-top: 1px solid var(--ml-border);
+    color: var(--ml-muted);
+    font-size: 13px;
+    line-height: 2;
+    text-align: center;
+}
+
+.ml-auth-page .register-area a,
+.ml-auth-page .login-area a {
+    color: var(--ml-primary);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+}
+
+.ml-auth-page .register-area a:hover,
+.ml-auth-page .login-area a:hover {
+    color: var(--ml-gold-text);
+}
+
+/* =========================================================
+   VALIDATION AND SESSION MESSAGES
+========================================================= */
+
+.ml-auth-page .login-error,
+.ml-auth-page .form-message,
+.ml-auth-page .auth-validation-errors {
+    padding: 15px;
+    margin-bottom: 25px;
+    border-radius: 0;
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+/* Preserve Original Success / Error Colours */
+
+.ml-auth-page .auth-validation-errors p {
+    margin: 0;
+}
+
+/* =========================================================
+   AUTHENTICATION RESPONSIVE
+========================================================= */
+
+@media (max-width: 768px) {
+    .ml-auth-page .login-navbar,
+    .ml-auth-page .register-navbar {
+        min-height: 80px;
+        gap: 12px;
+        padding: 15px 25px;
+    }
+
+    .ml-auth-page .login-navbar-brand-text strong,
+    .ml-auth-page .register-navbar-brand-text strong {
+        font-size: 18px;
+        letter-spacing: 1px;
+    }
+
+    .ml-auth-page .login-page,
+    .ml-auth-page .register-page {
+        padding: 45px 20px 60px;
+    }
+
+    .ml-auth-page .login-brand-section,
+    .ml-auth-page .register-brand-section {
+        padding: 0 15px 30px;
+    }
+
+    .ml-auth-page .login-brand-section h1,
+    .ml-auth-page .register-brand-section h1 {
+        font-size: 43px;
+    }
+
+    .ml-auth-page .login-form-section,
+    .ml-auth-page .register-form-section {
+        padding: 30px;
+    }
+}
+
+@media (max-width: 480px) {
+    .ml-auth-page .login-navbar,
+    .ml-auth-page .register-navbar {
+        grid-template-columns: 40px minmax(0, 1fr) 40px;
+        min-height: 75px;
+        gap: 5px;
+        padding: 12px 15px;
+    }
+
+    .ml-auth-page .login-navbar-brand img,
+    .ml-auth-page .register-navbar-brand img {
+        height: 25px;
+    }
+
+    .ml-auth-page .login-navbar-brand-text strong,
+    .ml-auth-page .register-navbar-brand-text strong {
+        font-size: 17px;
+        letter-spacing: 0.5px;
+    }
+
+    .ml-auth-page .back-home,
+    .ml-auth-page .back-login {
+        min-width: 35px;
+        min-height: 40px;
+        justify-content: center;
+        font-size: 15px;
+    }
+
+    .ml-auth-page .back-home span,
+    .ml-auth-page .back-login span {
+        display: none;
+    }
+
+    .ml-auth-page .login-page,
+    .ml-auth-page .register-page {
+        padding: 35px 15px 45px;
+    }
+
+    .ml-auth-page .login-brand-section h1,
+    .ml-auth-page .register-brand-section h1 {
+        font-size: 37px;
+    }
+
+    .ml-auth-page .login-brand-description,
+    .ml-auth-page .register-brand-description {
+        font-size: 12px;
+    }
+
+    .ml-auth-page .login-logo-box,
+    .ml-auth-page .register-logo-box {
+        padding: 12px;
+        margin-bottom: 22px;
+    }
+
+    .ml-auth-page .login-logo-box img,
+    .ml-auth-page .register-logo-box img {
+        height: 45px;
+    }
+
+    .ml-auth-eyebrow {
+        font-size: 9px;
+        letter-spacing: 2px;
+    }
+
+    .ml-auth-page .login-form-section,
+    .ml-auth-page .register-form-section {
+        padding: 25px 15px 35px;
+    }
+
+    .ml-auth-page .login-form-header h2,
+    .ml-auth-page .register-form-header h2 {
+        font-size: 26px;
+    }
+
+    .ml-auth-page .form-group {
+        margin-bottom: 23px;
+    }
+}
+
+/* =========================================================
+   AUTHENTICATION ACCESSIBILITY
+========================================================= */
+
+.ml-auth-page a:focus-visible,
+.ml-auth-page button:focus-visible {
+    outline: 2px solid var(--ml-gold-text);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ml-auth-page *,
+    .ml-service-page * {
+        transition: none;
+    }
+}

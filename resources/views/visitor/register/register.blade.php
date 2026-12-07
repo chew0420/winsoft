@@ -563,7 +563,7 @@
     @include('shared.themeStyles')
 </head>
 
-<body class="{{ $activeTheme === 'corporate' ? 'cp-auth-page' : '' }}">
+<body class="{{ $activeTheme === 'corporate' ? 'cp-auth-page' : ($activeTheme === 'minimalist' ? 'ml-auth-page' : '') }}">
 
     <!-- Top Navbar -->
     <nav class="register-navbar">
@@ -577,7 +577,7 @@
             </div>
         </a>
 
-        <a href="/" class="back-login">
+        <a href="{{ url('/') }}" class="back-login" aria-label="Back to Home">
             <i class="fas fa-arrow-left"></i>
             <span>Back to Home</span>
         </a>
@@ -597,19 +597,17 @@
                         <img src="{{ $websiteSettings->logo_url }}" alt="{{ $websiteSettings->website_name }}">
                     </div>
 
-                    @if($activeTheme === 'corporate')
-                        <span class="cp-auth-eyebrow">BECOME PART OF OUR CLIENT NETWORK</span>
+                    @if($activeTheme === 'minimalist')
+                        <span class="ml-auth-eyebrow">A NEW BEGINNING</span>
+                        <h1>Make it yours.</h1>
+                        <p class="register-brand-description">Create your account and discover a more personal experience with {{ $websiteSettings->website_name }}.</p>
+                    @else
+                        @if($activeTheme === 'corporate')
+                            <span class="cp-auth-eyebrow">BECOME PART OF OUR CLIENT NETWORK</span>
+                        @endif
+                        <h1>Join<br><span>{{ $websiteSettings->website_name }}</span></h1>
+                        <p class="register-brand-description">Create your account to shop for IT products, manage your orders and access our technical services.</p>
                     @endif
-
-                    <h1>
-                        Join<br>
-                        <span>{{ $websiteSettings->website_name }}</span>
-                    </h1>
-
-                    <p class="register-brand-description">
-                        Create your account to shop for IT products,
-                        manage your orders and access our technical services.
-                    </p>
 
                     <div class="register-features">
 
@@ -647,13 +645,14 @@
             <section class="register-form-section">
 
                 <div class="register-form-header">
-                    <span>Create Account</span>
-
-                    <h2>Get Started Today</h2>
-
-                    <p>
-                        Fill in your information below to create your account.
-                    </p>
+                    @if($activeTheme === 'minimalist')
+                        <h2>Create your account.</h2>
+                        <p>A few details to begin your journey with us.</p>
+                    @else
+                        <span>Create Account</span>
+                        <h2>Get Started Today</h2>
+                        <p>Fill in your information below to create your account.</p>
+                    @endif
                 </div>
 
                 @if(session()->has('error'))
