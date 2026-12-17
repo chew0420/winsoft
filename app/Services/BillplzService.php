@@ -135,16 +135,11 @@ class BillplzService
     {
         $signature = $data['x_signature'] ?? null;
 
-        if (
-            !is_string($signature) ||
-            !preg_match('/^[a-f0-9]{64}$/i', $signature)
-        ) {
+        if (!is_string($signature) || !preg_match('/^[a-f0-9]{64}$/i', $signature)) {
             return false;
         }
 
         unset($data['x_signature']);
-
-        ksort($data, SORT_STRING | SORT_FLAG_CASE);
 
         $parts = [];
 
@@ -156,18 +151,13 @@ class BillplzService
             $parts[] = $key . (string) $value;
         }
 
+        sort($parts, SORT_STRING | SORT_FLAG_CASE);
+
         $source = implode('|', $parts);
 
-        $expected = hash_hmac(
-            'sha256',
-            $source,
-            $this->xSignatureKey
-        );
+        $expected = hash_hmac('sha256', $source, $this->xSignatureKey);
 
-        return hash_equals(
-            $expected,
-            strtolower($signature)
-        );
+        return hash_equals($expected, strtolower($signature));
     }
 
     public function getTransactions(string $billId, int $page = 1): array {
