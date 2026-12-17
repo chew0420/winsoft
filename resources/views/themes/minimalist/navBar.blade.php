@@ -33,7 +33,10 @@
             @if($isCustomer)
                 <a href="{{ url('/customer/profile') }}" class="ml-icon-btn {{ request()->is('customer/profile*', 'customer/order*', 'customer/serviceRequests*') ? 'active' : '' }}" title="My Account" aria-label="My Account"><i class="far fa-user"></i></a>
                 <a href="{{ url('/customer/cart') }}" class="ml-icon-btn {{ request()->is('customer/cart*', 'customer/checkout*') ? 'active' : '' }}" title="Shopping Bag" aria-label="Shopping Bag"><i class="fas fa-bag-shopping"></i></a>
-                <a href="{{ url('/logout') }}" class="ml-icon-btn" title="Logout" aria-label="Logout"><i class="fas fa-right-from-bracket"></i></a>
+                <form id="minimalistLogoutForm" action="{{ route('logout') }}" method="POST" hidden>
+                    @csrf
+                </form>
+                <button type="submit" form="minimalistLogoutForm" class="ml-icon-btn" title="Logout" aria-label="Logout"><i class="fas fa-right-from-bracket"></i></button>
             @else
                 <a href="{{ url('/login') }}" class="ml-icon-btn" title="Login" aria-label="Login"><i class="far fa-user"></i></a>
                 <a href="{{ url('/register') }}" class="ml-register-link">Register</a>

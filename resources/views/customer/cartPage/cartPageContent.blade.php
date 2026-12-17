@@ -269,16 +269,9 @@
 
                                     </div>
 
-
-                                    <a
-                                        href="{{ url('/customer/cart/remove/'.$item->cart_id) }}"
-                                        class="cart-remove-button"
-                                        onclick="return confirm(
-                                            'Remove this item from cart?'
-                                        )"
-                                    >
+                                    <button type="submit" form="removeCartItemForm" formaction="{{ route('customer.cart.remove', ['id' => $item->cart_id]) }}" class="cart-remove-button">
                                         Remove
-                                    </a>
+                                    </button>
 
                                 </div>
 
@@ -392,8 +385,9 @@
 
                         </div>
 
-
-
+                        <form id="removeCartItemForm" method="POST" hidden>
+                            @csrf
+                        </form>
                         <form
                             id="checkoutForm"
                             method="POST"

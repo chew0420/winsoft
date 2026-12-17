@@ -9347,6 +9347,10 @@ input:checked
     background: #e42b2b;
     color: #ffffff;
     box-shadow: 0 3px 8px rgba(228,43,43,0.15);
+    margin: 0;
+    width: auto;
+    font-family: inherit;
+    cursor: pointer;
 }
 
 .vn-register-btn:hover {

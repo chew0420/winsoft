@@ -85,10 +85,13 @@
             </div>
         </div>
 
-        <a href="{{ url('/logout') }}" class="tn-logout-btn">
+        <form id="technicianLogoutForm" action="{{ route('logout') }}" method="POST" hidden>
+            @csrf
+        </form>
+        <button type="submit" form="technicianLogoutForm" class="tn-logout-btn">
             <i class="bi bi-box-arrow-right"></i>
             <span>Logout</span>
-        </a>
+        </button>
     </div>
 </aside>
 

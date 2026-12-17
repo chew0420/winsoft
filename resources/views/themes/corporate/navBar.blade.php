@@ -55,7 +55,10 @@
                 @if($isCustomer)
                     <a href="{{ url('/customer/cart') }}" class="cp-icon-btn {{ request()->is('customer/cart*', 'customer/checkout*') ? 'active' : '' }}" title="Shopping Cart" aria-label="Shopping Cart"><i class="fas fa-cart-shopping"></i></a>
                     <a href="{{ url('/customer/profile') }}" class="cp-icon-btn {{ request()->is('customer/profile*', 'customer/order*', 'customer/serviceRequests*') ? 'active' : '' }}" title="My Profile" aria-label="My Profile"><i class="fas fa-user"></i></a>
-                    <a href="{{ url('/logout') }}" class="cp-header-btn" aria-label="Logout"><i class="fas fa-right-from-bracket"></i><span>Logout</span></a>
+                    <form id="corporateLogoutForm" action="{{ route('logout') }}" method="POST" hidden>
+                        @csrf
+                    </form>
+                    <button type="submit" form="corporateLogoutForm" class="cp-header-btn" aria-label="Logout"><i class="fas fa-right-from-bracket"></i><span>Logout</span></button>
                 @else
                     <a href="{{ url('/login') }}" class="cp-icon-btn" title="Login" aria-label="Login"><i class="fas fa-user"></i></a>
                     <a href="{{ url('/register') }}" class="cp-header-btn"><span>Register</span><i class="fas fa-arrow-right"></i></a>

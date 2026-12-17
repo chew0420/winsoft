@@ -138,10 +138,13 @@
                 <span>Administrator</span>
             </div>
         </div>
-        <a href="{{ url('/logout') }}" class="sa-logout-btn">
+        <form id="superadminLogoutForm" action="{{ route('logout') }}" method="POST" hidden>
+            @csrf
+        </form>
+        <button type="submit" form="superadminLogoutForm" class="sa-logout-btn">
             <i class="bi bi-box-arrow-right"></i>
             <span>Logout</span>
-        </a>
+        </button>
     </div>
 </aside>
 

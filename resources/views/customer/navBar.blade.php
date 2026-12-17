@@ -44,10 +44,13 @@
                     <span>Profile</span>
                 </a>
 
-                <a href="{{ url('/logout') }}" class="vn-register-btn" title="Logout" aria-label="Logout">
+                <form id="customerLogoutForm" action="{{ route('logout') }}" method="POST" hidden>
+                    @csrf
+                </form>
+                <button type="submit" form="customerLogoutForm" class="vn-register-btn" title="Logout" aria-label="Logout">
                     <i class="fas fa-right-from-bracket"></i>
                     <span>Logout</span>
-                </a>
+                </button>
 
                 <button type="button" class="vn-menu-toggle" id="customerMenuToggle" aria-label="Open navigation" aria-controls="customerNavigation" aria-expanded="false">
                     <i class="fas fa-bars"></i>

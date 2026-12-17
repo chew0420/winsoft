@@ -24,7 +24,7 @@ Route::get('/login', [LoginController::class, 'index']);
 Route::post('/login', [LoginController::class, 'check'])->middleware('throttle:20,1,winsoft-login-route');
 Route::get('/register', [RegisterController::class, 'index']);
 Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:5,1,winsoft-register-route');
-Route::get('/logout',[LogoutController::class,'logout']);
+Route::post('/logout',[LogoutController::class,'logout'])->name('logout');
 Route::get('/customerHomePage',[HomePageController::class,'index'])->middleware('winsoft.role:customer');
 Route::get('/superadminHomePage',[HomePageController::class,'index'])->middleware('winsoft.role:superadmin');
 Route::get('/staffHomePage',[HomePageController::class,'index'])->middleware('winsoft.role:staff');
@@ -47,7 +47,7 @@ Route::middleware('winsoft.role:customer')->group(function () {
     Route::post('/customer/cart/add', [CustomerController::class, 'addToCart']);
     Route::get('/customer/cart', [CustomerController::class, 'viewCart']);
     Route::post('/customer/cart/update', [CustomerController::class, 'updateCart']);
-    Route::get('/customer/cart/remove/{id}', [CustomerController::class, 'removeFromCart']);
+    Route::post('/customer/cart/remove/{id}', [CustomerController::class, 'removeFromCart'])->whereNumber('id')->name('customer.cart.remove');
     Route::post('/customer/checkout', [CustomerController::class, 'checkout']);
     Route::post('/customer/placeOrder', [CustomerController::class, 'placeOrder']);
     Route::get('/customer/profile', [CustomerController::class, 'viewProfile']);

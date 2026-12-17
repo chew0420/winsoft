@@ -497,13 +497,25 @@ class CustomerController extends Controller
         if(!session()->has('LoggedCustomer')) {
             return redirect('/login');
         }
-        
-        $cart = tbl_cart::find($id);
-        if($cart) {
-            $cart->delete();
+
+        $customer = tbl_user::where('email', session('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->where('status', 'active')
+            ->first();
+
+        if(!$customer) {
+            return redirect('/login');
         }
-        
-        return redirect()->back()->with('success', 'Item removed from cart');
+
+        $deleted = tbl_cart::where('cart_id', $id)
+            ->where('user_id', $customer->user_id)
+            ->delete();
+
+        if(!$deleted) {
+            abort(404, 'Cart item not found.');
+        }
+
+        return redirect('/customer/cart')->with('success', 'Item removed from cart');
     }
 
     public function checkout(Request $request){

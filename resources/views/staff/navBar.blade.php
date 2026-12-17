@@ -98,10 +98,13 @@
             </div>
         </div>
 
-        <a href="{{ url('/logout') }}" class="sa-logout-btn">
+        <form id="staffLogoutForm" action="{{ route('logout') }}" method="POST" hidden>
+            @csrf
+        </form>
+        <button type="submit" form="staffLogoutForm" class="sa-logout-btn">
             <i class="bi bi-box-arrow-right"></i>
             <span>Logout</span>
-        </a>
+        </button>
     </div>
 </aside>
 
