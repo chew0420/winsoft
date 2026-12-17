@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Winsoft Solution</title>
+    <title>Winsoft Solutions</title>
     <link href="/css/customer.css" rel="stylesheet"/>
 </head>
 <body>
@@ -73,6 +73,51 @@
             {{-- Main --}}
             <main class="account-content">
                 <section class="purchase-main-card">
+                    @if(session('success'))
+                        <div style="
+                            padding: 15px;
+                            margin-bottom: 20px;
+                            border-radius: 8px;
+                            background: #f0fdf4;
+                            border: 1px solid #bbf7d0;
+                            color: #166534;
+                        ">
+                            <i class="fas fa-check-circle"></i>
+                            {{ session('success') }}
+                        </div>
+                    @endif
+
+                    @if(session('error'))
+                        <div style="
+                            padding: 15px;
+                            margin-bottom: 20px;
+                            border-radius: 8px;
+                            background: #fff1f0;
+                            border: 1px solid #ffd1cc;
+                            color: #b42318;
+                        ">
+                            <i class="fas fa-circle-exclamation"></i>
+                            {{ session('error') }}
+                        </div>
+                    @endif
+
+                    @if($errors->any())
+                        <div style="
+                            background: #fee2e2;
+                            color: #991b1b;
+                            padding: 12px;
+                            margin-bottom: 15px;
+                            border-radius: 6px;
+                        ">
+
+                            @foreach($errors->all() as $error)
+
+                                <p>{{ $error }}</p>
+
+                            @endforeach
+
+                        </div>
+                    @endif
 
                     <div class="purchase-header">
                         <div>
@@ -128,21 +173,24 @@
                                     $statusClass = '';
                                     $statusText = '';
 
-                                    if($order->payment_status == 'unpaid') {
-                                        $statusClass = 'purchase-status-pay';
-                                        $statusText = 'To Pay';
-                                    } elseif(in_array($order->status, ['pending', 'processing'])) {
-                                        $statusClass = 'purchase-status-ship';
-                                        $statusText = 'To Ship';
-                                    } elseif(in_array($order->status, ['shipped', 'delivered'])) {
-                                        $statusClass = 'purchase-status-receive';
-                                        $statusText = 'To Receive';
-                                    } elseif($order->status == 'completed') {
-                                        $statusClass = 'purchase-status-completed';
-                                        $statusText = 'Completed';
-                                    } elseif($order->status == 'cancelled') {
+                                    if ($order->status === 'cancelled') {
                                         $statusClass = 'purchase-status-cancelled';
                                         $statusText = 'Cancelled';
+                                    } elseif ($order->payment_status === 'refunded') {
+                                        $statusClass = 'purchase-status-cancelled';
+                                        $statusText = 'Refunded';
+                                    } elseif (in_array($order->payment_status, ['unpaid', 'failed']) && $order->status === 'pending') {
+                                        $statusClass = 'purchase-status-pay';
+                                        $statusText = 'To Pay';
+                                    } elseif (in_array($order->status, ['pending', 'processing'])) {
+                                        $statusClass = 'purchase-status-ship';
+                                        $statusText = 'To Ship';
+                                    } elseif (in_array($order->status, ['shipped', 'delivered'])) {
+                                        $statusClass = 'purchase-status-receive';
+                                        $statusText = 'To Receive';
+                                    } elseif ($order->status === 'completed') {
+                                        $statusClass = 'purchase-status-completed';
+                                        $statusText = 'Completed';
                                     }
 
                                     $orderItems = json_decode($order->order_items, true);
@@ -196,11 +244,243 @@
                                     </div>
 
                                     <div class="purchase-order-footer">
+                                        @if($order->status === 'cancelled')
 
+                                            <div class="purchase-actions">
+
+                                                @if($order->payment_status === 'paid')
+
+                                                    <p style="color: #b45309;">
+                                                        Payment received.
+                                                        Refund verification is required.
+                                                    </p>
+
+                                                @elseif($order->payment_status === 'refunded')
+
+                                                    <p style="color: #166534;">
+                                                        Your payment has been refunded.
+                                                    </p>
+
+                                                @else
+
+                                                    <p style="color: #64748b;">
+                                                        This order has been cancelled.
+                                                    </p>
+
+                                                @endif
+
+                                            </div>
+
+                                        @endif
                                         <div class="purchase-total">
                                             <span>Order Total</span>
                                             <strong>RM {{ number_format($order->total_price, 2) }}</strong>
                                         </div>
+                                        @if(
+                                            $order->status === 'pending' &&
+                                            in_array($order->payment_status, ['unpaid', 'failed']) &&
+                                            $order->payment_method === 'fpx'
+                                        )
+
+                                            @php
+                                                $payment = $order->latestPayment;
+
+                                                $canResumePayment =
+                                                    $payment &&
+                                                    $payment->status === 'pending' &&
+                                                    $payment->gateway_status === 'due' &&
+                                                    $payment->gateway === 'billplz' &&
+                                                    $payment->gateway_environment === 'sandbox' &&
+                                                    $payment->payment_url &&
+                                                    parse_url(
+                                                        $payment->payment_url,
+                                                        PHP_URL_SCHEME
+                                                    ) === 'https' &&
+                                                    parse_url(
+                                                        $payment->payment_url,
+                                                        PHP_URL_HOST
+                                                    ) === 'www.billplz-sandbox.com' &&
+                                                    (
+                                                        !$payment->expires_at ||
+                                                        $payment->expires_at->isFuture()
+                                                    );
+                                            @endphp
+
+                                            <div class="purchase-actions">
+
+                                                @if($canResumePayment)
+                                                    <p>
+                                                        Your order is awaiting payment.
+                                                    </p>
+                                                    @if($payment->expires_at)
+                                                        <p style="
+                                                            color: #b45309;
+                                                            font-size: 13px;
+                                                            margin-bottom: 10px;
+                                                        ">
+                                                            <i class="fas fa-clock"></i>
+
+                                                            Payment expires in:
+
+                                                            <strong
+                                                                class="payment-countdown"
+                                                                data-expires-at="{{
+                                                                    $payment->expires_at->timestamp
+                                                                }}"
+                                                            >
+                                                                Calculating...
+                                                            </strong>
+
+                                                        </p>
+
+                                                    @endif
+                                                    <a
+                                                        href="{{ $payment->payment_url }}"
+                                                        class="purchase-received-btn"
+                                                        style="text-decoration: none;"
+                                                    >
+                                                        <i class="fas fa-credit-card"></i>
+                                                        Pay Now
+                                                    </a>
+                                                @elseif(
+                                                    $payment &&
+                                                    in_array($payment->gateway_status, [
+                                                        'cancellation_requested',
+                                                        'cancellation_verifying',
+                                                        'deleted',
+                                                        'reconciliation_required'
+                                                    ], true)
+                                                )
+
+                                                    <p style="color: #b45309;">
+                                                        <i class="fas fa-clock"></i>
+                                                        Cancellation Pending Verification
+                                                    </p>
+
+                                                @else
+                                                    <p>
+                                                        Your payment link is currently unavailable.
+                                                    </p>
+                                                @endif
+
+                                                @if($payment && $payment->gateway_bill_id)
+
+                                                    <form
+                                                        method="POST"
+                                                        action="{{ route(
+                                                            'customer.payment.check',
+                                                            $order->order_id
+                                                        ) }}"
+                                                        style="margin-top: 10px;"
+                                                    >
+
+                                                        @csrf
+
+                                                        <button
+                                                            type="submit"
+                                                            class="purchase-received-btn"
+                                                            style="background: #475569;"
+                                                        >
+                                                            <i class="fas fa-sync-alt"></i>
+                                                            Check Payment Status
+                                                        </button>
+
+                                                    </form>
+                                                    @if($canResumePayment)
+                                                        <form
+                                                            method="POST"
+                                                            action="{{ route(
+                                                                'customer.payment.cancel',
+                                                                $order->order_id
+                                                            ) }}"
+                                                            style="margin-top: 10px;"
+                                                            onsubmit="return confirm(
+                                                                'Are you sure you want to request cancellation of this order?'
+                                                            );"
+                                                        >
+                                                            @csrf
+                                                            <button
+                                                                type="submit"
+                                                                class="purchase-received-btn"
+                                                                style="
+                                                                    background: transparent;
+                                                                    border: 1px solid #dc2626;
+                                                                    color: #dc2626;
+                                                                "
+                                                            >
+                                                                <i class="fas fa-times-circle"></i>
+                                                                Cancel Order
+                                                            </button>
+                                                        </form>
+                                                    @endif
+                                                    @if(
+                                                        $payment &&
+                                                        $payment->gateway_status === 'cancellation_requested' &&
+                                                        $order->status === 'pending' &&
+                                                        in_array($order->payment_status, ['unpaid', 'failed'], true)
+                                                    )
+
+                                                        <form
+                                                            method="POST"
+                                                            action="{{ route(
+                                                                'customer.payment.processCancellation',
+                                                                $order->order_id
+                                                            ) }}"
+                                                            style="margin-top: 10px;"
+                                                        >
+
+                                                            @csrf
+
+                                                            <button
+                                                                type="submit"
+                                                                class="purchase-received-btn"
+                                                                style="background: #b45309;"
+                                                            >
+                                                                <i class="fas fa-sync-alt"></i>
+                                                                Continue Cancellation
+                                                            </button>
+
+                                                        </form>
+
+                                                    @endif
+                                                    @if(
+                                                        $payment &&
+                                                        $payment->gateway_status === 'deleted' &&
+                                                        $order->status === 'pending' &&
+                                                        in_array(
+                                                            $order->payment_status,
+                                                            ['unpaid', 'failed'],
+                                                            true
+                                                        )
+                                                    )
+
+                                                        <form
+                                                            method="POST"
+                                                            action="{{ route(
+                                                                'customer.payment.confirmCancellation',
+                                                                $order->order_id
+                                                            ) }}"
+                                                            style="margin-top: 10px;"
+                                                        >
+
+                                                            @csrf
+
+                                                            <button
+                                                                type="submit"
+                                                                class="purchase-received-btn"
+                                                                style="background: #b45309;"
+                                                            >
+                                                                <i class="fas fa-check-circle"></i>
+                                                                Finalize Cancellation
+                                                            </button>
+
+                                                        </form>
+                                                    @endif
+                                                    
+                                                @endif
+                                            </div>
+
+                                        @endif
 
                                         @if(in_array($order->status, ['shipped', 'delivered']))
                                             <div class="purchase-actions">
@@ -210,7 +490,12 @@
                                                 </button>
                                             </div>
                                         @endif
-
+                                        @include('shared.orderPayment.refundRequest', [
+                                            'order' => $order
+                                        ])
+                                        @include('shared.orderPayment.orderDocuments', [
+                                            'order' => $order
+                                        ])
                                     </div>
 
                                 </article>
@@ -272,6 +557,62 @@
             });
         }
     }
+
+    function updatePaymentCountdowns() {
+
+        document.querySelectorAll(
+            '.payment-countdown'
+        ).forEach(element => {
+
+            const expiresAt =
+                Number(element.dataset.expiresAt) * 1000;
+
+            const remaining = Math.max(
+                0,
+                Math.ceil(
+                    (expiresAt - Date.now()) / 1000
+                )
+            );
+
+            if (remaining <= 0) {
+
+                element.textContent =
+                    'Expired — Awaiting Verification';
+
+                const actions = element.closest(
+                    '.purchase-actions'
+                );
+
+                const paymentLink = actions?.querySelector(
+                    'a.purchase-received-btn'
+                );
+
+                if (paymentLink) {
+                    paymentLink.remove();
+                }
+
+                return;
+            }
+
+            const minutes = Math.floor(
+                remaining / 60
+            );
+
+            const seconds = remaining % 60;
+
+            element.textContent =
+                String(minutes).padStart(2, '0') +
+                ':' +
+                String(seconds).padStart(2, '0');
+        });
+    }
+
+    updatePaymentCountdowns();
+
+    setInterval(
+        updatePaymentCountdowns,
+        1000
+    );
 </script>
 </body>
 </html>

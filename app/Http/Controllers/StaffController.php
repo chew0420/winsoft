@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\tbl_order;
 use App\Models\tbl_product;
 use App\Models\tbl_category;
+use App\Models\tbl_refund;
 
 class StaffController extends Controller
 {
@@ -26,8 +27,54 @@ class StaffController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $hasActiveRefund = tbl_refund::whereIn(
+                'payment_id',
+                $order->payments()->select('payment_id')
+            )
+                ->whereIn('status', [
+                    'requested',
+                    'approved',
+                    'processing',
+                    'failed',
+                    'completed'
+                ])
+                ->exists();
+
+            if ($hasActiveRefund) {
+                return back()->with(
+                    'error',
+                    'This order has a refund record that prevents fulfilment.'
+                );
+            }
+
             if($order->status !== $validated['expected_status']) {
                 return back()->with('error', 'This order has been updated by another user. Please review its latest status.');
+            }
+
+            $verifiedPayment = $order->payments()
+                ->where('gateway', 'billplz')
+                ->where(
+                    'gateway_environment',
+                    config('billplz.sandbox')
+                        ? 'sandbox'
+                        : 'production'
+                )
+                ->where('status', 'completed')
+                ->where('gateway_status', 'paid')
+                ->where('amount', $order->total_price)
+                ->whereNotNull('verified_at')
+                ->lockForUpdate()
+                ->first();
+
+            if (
+                $order->payment_status !== 'paid' ||
+                !$verifiedPayment ||
+                $order->stock_released_at !== null
+            ) {
+                return back()->with(
+                    'error',
+                    'A verified payment is required before processing this order.'
+                );
             }
 
             $allowedTransitions = [

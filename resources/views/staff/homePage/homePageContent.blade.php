@@ -12,6 +12,8 @@
 </head>
 <body>
 @php
+    $paymentRole = 'staff';
+
     $statusLabels = [
         'pending' => 'Pending',
         'processing' => 'Processing',
@@ -77,8 +79,11 @@
     <section class="pm-banner">
         <div>
             <span class="pm-eyebrow">BUSINESS MANAGEMENT</span>
-            <h1>Order Management</h1>
-            <p>Monitor customer orders, manage shipments and track order fulfilment.</p>
+            <h1>Order & Payment Management</h1>
+            <p>
+                Monitor customer orders, verify payments,
+                manage shipments and track order fulfilment.
+            </p>
         </div>
         <i class="bi bi-cart3 pm-banner-icon"></i>
     </section>
@@ -101,6 +106,66 @@
         @endforeach
     </div>
 
+    <div class="pm-stats-grid">
+        <div class="pm-stat-card">
+            <div class="pm-stat-header">
+                <span>Recorded Payments</span>
+
+                <div class="pm-stat-icon pm-green">
+                    <i class="bi bi-wallet2"></i>
+                </div>
+            </div>
+            <h3>
+                RM {{ number_format(
+                    $paymentStats['received_amount'],
+                    2
+                ) }}
+            </h3>
+            <small>
+                {{ strtoupper($paymentStats['environment']) }}
+                completed payments
+            </small>
+        </div>
+
+        <a href="{{ url($baseUrl).'?status=to_pay' }}"
+        class="pm-stat-card om-stat-link">
+            <div class="pm-stat-header">
+                <span>Awaiting Payment</span>
+                <div class="pm-stat-icon pm-orange">
+                    <i class="bi bi-clock"></i>
+                </div>
+            </div>
+            <h3>{{ $counts['to_pay'] }}</h3>
+            <small>Orders awaiting payment</small>
+        </a>
+
+        <a href="{{ url($baseUrl).'?status=cancelled' }}"
+        class="pm-stat-card om-stat-link">
+
+            <div class="pm-stat-header">
+                <span>Expired Payments</span>
+                <div class="pm-stat-icon pm-dark">
+                    <i class="bi bi-hourglass-bottom"></i>
+                </div>
+            </div>
+            <h3>{{ $paymentStats['expired'] }}</h3>
+            <small>Expired / cancelled payment records</small>
+        </a>
+
+        <a href="{{ url($baseUrl).'?status=payment_review' }}"
+        class="pm-stat-card om-stat-link">
+            <div class="pm-stat-header">
+                <span>Requires Review</span>
+                <div class="pm-stat-icon pm-orange">
+                    <i class="bi bi-exclamation-circle"></i>
+                </div>
+
+            </div>
+            <h3>{{ $counts['payment_review'] }}</h3>
+            <small>Payment exceptions requiring review</small>
+        </a>
+    </div>
+
     <section class="pm-card">
         <div class="pm-card-header">
             <div>
@@ -115,7 +180,7 @@
 
             <div class="pm-search">
                 <i class="bi bi-search"></i>
-                <input type="search" name="search" value="{{ $search }}" placeholder="Search order ID, customer or tracking..." aria-label="Search orders">
+                <input type="search" name="search" value="{{ $search }}" placeholder="Search order, customer, tracking or transaction..." aria-label="Search orders">
             </div>
 
             <select name="payment_method" class="form-select" aria-label="Payment method filter">
@@ -149,7 +214,8 @@
                 'shipped' => 'Shipped',
                 'delivered' => 'Delivered',
                 'completed' => 'Completed',
-                'cancelled' => 'Cancelled'
+                'cancelled' => 'Cancelled',
+                'payment_review' => 'Requires Review'
             ] as $value => $label)
                 <a href="{{ url($baseUrl).'?'.http_build_query(['status' => $value, 'search' => $search, 'payment_method' => $currentPaymentMethod, 'payment_status' => $currentPaymentStatus]) }}" class="om-tab {{ $current_status === $value ? 'active' : '' }}">
                     {{ $label }} <span>{{ $counts[$value] }}</span>
@@ -269,7 +335,11 @@
         <i class="bi bi-info-circle"></i>
         <div>
             <strong>Order Processing</strong>
-            <p>Payment information reflects the stored database status and is not independent confirmation of payment. Verify payment or Cash on Delivery arrangements before fulfilment.</p>
+            <p>
+                Orders must have a verified payment record
+                before fulfilment. Use Verify Payment to
+                synchronize payment information with Billplz.
+            </p>
         </div>
     </div>
 </main>
@@ -286,6 +356,41 @@
             'delivered' => ['delivered' => 'Update Tracking Number'],
             default => []
         };
+
+        $hasVerifiedPayment = $order->payments->contains(
+            function ($payment) use ($order) {
+
+                return
+                    $payment->gateway === 'billplz' &&
+                    $payment->gateway_environment ===
+                        (config('billplz.sandbox')
+                            ? 'sandbox'
+                            : 'production') &&
+                    $payment->status === 'completed' &&
+                    $payment->gateway_status === 'paid' &&
+                    $payment->verified_at !== null &&
+                    (int) round($payment->amount * 100) ===
+                        (int) round($order->total_price * 100);
+            }
+        );
+
+        $hasBlockingRefund = $order->refunds->contains(
+            function ($refund) {
+                return in_array($refund->status, [
+                    'requested',
+                    'approved',
+                    'processing',
+                    'failed',
+                    'completed'
+                ], true);
+            }
+        );
+
+        $canProcessOrder =
+            $order->payment_status === 'paid' &&
+            $hasVerifiedPayment &&
+            $order->stock_released_at === null &&
+            !$hasBlockingRefund;
 
         $subtotal = collect($order->display_items)->sum(function($item) {
             return (float)($item['subtotal'] ?? (($item['unit_price'] ?? 0) * ($item['quantity'] ?? 0)));
@@ -369,35 +474,313 @@
                                 <span>Shipping Address</span>
                                 <p>{{ $order->shipping_address ?? 'No shipping address provided.' }}</p>
                             </div>
-                        </section>
-
+                        </section>           
                         {{-- Payment Information --}}
                         <section class="om-detail-card">
-                            <h3><i class="bi bi-credit-card"></i> Payment & Delivery</h3>
+
+                            <h3>
+                                <i class="bi bi-credit-card"></i>
+                                Payment & Delivery
+                            </h3>
 
                             <div class="om-detail-row">
+
                                 <span>Payment Method</span>
-                                <strong>{{ $paymentLabels[$order->payment_method] ?? strtoupper($order->payment_method ?? '-') }}</strong>
+
+                                <strong>
+                                    {{ $paymentLabels[$order->payment_method]
+                                        ?? strtoupper(
+                                            $order->payment_method ?? '-'
+                                        ) }}
+                                </strong>
+
                             </div>
 
                             <div class="om-detail-row">
-                                <span>Recorded Payment Status</span>
+
+                                <span>Order Payment Status</span>
+
                                 <span class="pm-status pm-{{ $order->payment_status === 'paid' ? 'green' : 'orange' }}">
-                                    {{ ucfirst($order->payment_status ?? 'Unknown') }}
+
+                                    {{ ucfirst(
+                                        $order->payment_status ?? 'Unknown'
+                                    ) }}
+
                                 </span>
+
+                            </div>
+                            @if(
+                                $order->status === 'cancelled' &&
+                                $order->payment_status === 'paid'
+                            )
+
+                                <div class="alert alert-danger">
+
+                                    <strong>
+                                        <i class="bi bi-exclamation-triangle"></i>
+                                        Refund Review Required
+                                    </strong>
+
+                                    <p class="mb-0 mt-2">
+
+                                        Payment was received for a cancelled order.
+                                        Do not fulfil this order.
+                                        Superadmin review is required.
+
+                                    </p>
+
+                                </div>
+
+                            @endif
+                            @forelse($order->payments->sortByDesc('payment_id') as $payment)
+
+                                <hr>
+
+                                <div class="om-detail-row">
+
+                                    <span>Payment Record</span>
+
+                                    <strong>
+                                        #{{ $payment->payment_id }}
+                                    </strong>
+
+                                </div>
+
+                                <div class="om-detail-row">
+
+                                    <span>Gateway</span>
+
+                                    <strong>
+                                        {{ ucfirst(
+                                            $payment->gateway ?? 'Unknown'
+                                        ) }}
+                                    </strong>
+
+                                </div>
+
+                                <div class="om-detail-row">
+
+                                    <span>Environment</span>
+
+                                    <strong>
+                                        {{ strtoupper(
+                                            $payment->gateway_environment
+                                                ?? 'Legacy'
+                                        ) }}
+                                    </strong>
+
+                                </div>
+
+                                <div class="om-detail-row">
+
+                                    <span>Payment Amount</span>
+
+                                    <strong>
+                                        RM {{ number_format(
+                                            $payment->amount,
+                                            2
+                                        ) }}
+                                    </strong>
+
+                                </div>
+
+                                <div class="om-detail-row">
+
+                                    <span>Transaction Status</span>
+
+                                    <strong>
+                                        {{ ucfirst($payment->status) }}
+                                    </strong>
+
+                                </div>
+
+                                <div class="om-detail-row">
+
+                                    <span>Gateway Status</span>
+
+                                    <strong>
+                                        {{ ucwords(str_replace(
+                                            '_',
+                                            ' ',
+                                            $payment->gateway_status ?? 'unknown'
+                                        )) }}
+                                    </strong>
+
+                                </div>
+
+                                <div class="om-detail-row">
+
+                                    <span>Transaction ID</span>
+
+                                    <strong style="overflow-wrap: anywhere;">
+
+                                        {{ $payment->transaction_id }}
+
+                                    </strong>
+
+                                </div>
+
+                                <div class="om-detail-row">
+
+                                    <span>Billplz Bill ID</span>
+
+                                    <strong>
+                                        {{ $payment->gateway_bill_id ?? '-' }}
+                                    </strong>
+
+                                </div>
+
+                                <div class="om-detail-row">
+
+                                    <span>Paid At</span>
+
+                                    <strong>
+                                        {{ $payment->paid_at?->format(
+                                            'd M Y, h:i A'
+                                        ) ?? 'Not paid' }}
+                                    </strong>
+
+                                </div>
+
+                                <div class="om-detail-row">
+
+                                    <span>Expires At</span>
+
+                                    <strong>
+                                        {{ $payment->expires_at?->format(
+                                            'd M Y, h:i A'
+                                        ) ?? '-' }}
+                                    </strong>
+
+                                </div>
+
+                                <div class="om-detail-row">
+
+                                    <span>Last Verified At</span>
+
+                                    <strong>
+                                        {{ $payment->verified_at?->format(
+                                            'd M Y, h:i A'
+                                        ) ?? 'Not verified' }}
+                                    </strong>
+
+                                </div>
+
+                                @if($payment->failure_reason)
+
+                                    <div class="alert alert-warning mt-3">
+
+                                        <i class="bi bi-exclamation-circle"></i>
+
+                                        {{ $payment->failure_reason }}
+
+                                    </div>
+
+                                @endif
+
+                                    in_array(
+                                        $payment->gateway_status,
+                                        [
+                                            'creation_unknown',
+                                            'cancellation_verifying',
+                                            'reconciliation_required'
+                                        ],
+                                        true
+                                    )
+                                )
+
+                                    <div class="alert alert-warning mt-3">
+
+                                        <strong>
+                                            <i class="bi bi-shield-exclamation"></i>
+                                            Payment Requires Review
+                                        </strong>
+
+                                        <p class="mb-0 mt-2">
+
+                                            The payment status could not be fully
+                                            confirmed. Verify the transaction before
+                                            taking further action.
+
+                                        </p>
+
+                                    </div>
+
+                                @endif
+
+                                @if(
+                                    $payment->gateway === 'billplz' &&
+                                    $payment->gateway_bill_id &&
+                                    $payment->gateway_environment ===
+                                        (config('billplz.sandbox')
+                                            ? 'sandbox'
+                                            : 'production')
+                                )
+                                    @if($payment->status !== 'refunded')
+                                        <form method="POST"
+                                            action="{{ route(
+                                                'orderPayment.verify',
+                                                [
+                                                    'role' => $paymentRole,
+                                                    'id' => $payment->payment_id
+                                                ]
+                                            ) }}"
+                                            class="mt-3 mb-3">
+                                            @csrf
+                                            <button type="submit"
+                                                    class="pm-outline-btn">
+                                                <i class="bi bi-arrow-repeat"></i>
+                                                Verify Payment
+                                            </button>
+                                        </form>
+                                    @endif
+                                    @include('shared.orderPayment.transactionHistory')
+                                @endif
+
+                            @empty
+
+                                <div class="alert alert-warning mt-3">
+
+                                    <i class="bi bi-exclamation-circle"></i>
+
+                                    No gateway payment record is available.
+                                    Payment requires manual review.
+
+                                </div>
+                            @endforelse
+
+                            <hr>
+
+                            <div class="om-detail-row">
+
+                                <span>Tracking Number</span>
+
+                                <strong>
+                                    {{ $order->tracking_number
+                                        ?? 'Not assigned' }}
+                                </strong>
+
                             </div>
 
                             <div class="om-detail-row">
-                                <span>Tracking Number</span>
-                                <strong>{{ $order->tracking_number ?? 'Not assigned' }}</strong>
+
+                                <span>Stock Released At</span>
+
+                                <strong>
+                                    {{ $order->stock_released_at?->format(
+                                        'd M Y, h:i A'
+                                    ) ?? '-' }}
+                                </strong>
+
                             </div>
 
-                            <div class="om-payment-notice">
-                                <i class="bi bi-info-circle"></i>
-                                Payment status is currently based on the stored order record.
-                            </div>
                         </section>
+
                     </div>
+                    @include('shared.orderPayment.refundManagement', [
+                        'order' => $order,
+                        'paymentRole' => $paymentRole
+                    ])
 
                     {{-- Purchased Items --}}
                     <section class="om-detail-card om-items-card">
@@ -469,7 +852,7 @@
                     <section class="om-detail-card">
                         <h3><i class="bi bi-gear"></i> Order Management</h3>
 
-                        @if(count($nextActions) > 0)
+                        @if(count($nextActions) > 0 && $canProcessOrder)
                             <form method="post" action="{{ url('/staff/updateOrderStatus/'.$order->order_id) }}" class="om-update-form">
                                 @csrf
                                 <input type="hidden" name="expected_status" value="{{ $order->status }}">
@@ -500,6 +883,18 @@
                                     <button type="submit" class="pm-primary-btn"><i class="bi bi-check2"></i> Confirm Update</button>
                                 </div>
                             </form>
+                        @elseif(count($nextActions) > 0 && !$canProcessOrder)
+                            <div class="alert alert-warning">
+                                <i class="bi bi-shield-exclamation"></i>
+                                @if($hasBlockingRefund)
+                                    Order fulfilment is suspended due to
+                                    an active or completed refund record.
+                                @else
+                                    Payment must be verified before
+                                    this order can be processed.
+                                @endif
+                            </div>
+                            
                         @elseif($order->status === 'completed')
                             <div class="om-inline-notice pm-green">
                                 <i class="bi bi-check-circle"></i> This order has been completed. No further status changes are allowed.

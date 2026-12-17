@@ -11,6 +11,11 @@ use App\Models\tbl_cart;
 use App\Models\tbl_order;
 use App\Models\tbl_contact_message;
 use App\Models\tbl_store;
+use App\Models\tbl_payment;
+use App\Services\BillplzService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CustomerController extends Controller
 {
@@ -502,98 +507,412 @@ class CustomerController extends Controller
     }
 
     public function checkout(Request $request){
-        if(!session()->has('LoggedCustomer')) {
+        if (!session()->has('LoggedCustomer')) {
             return redirect('/login');
         }
 
-        $customerEmail = session()->get('LoggedCustomer');
-        $customer = tbl_user::where('email', $customerEmail)->first();
-        
-        $selectedIds = $request->input('selected_ids');
+        $customer = tbl_user::where(
+            'email',
+            session('LoggedCustomer')
+        )->where('role', 'customer')->first();
 
-        if(!$selectedIds) {
-            return redirect('/customer/cart')->with('error', 'Please select items to checkout');
+        if (!$customer) {
+            return redirect('/login');
         }
 
-        $selectedIdsArray = explode(',', $selectedIds);
+        $validated = $request->validate([
+            'selected_ids' => [
+                'required',
+                'string',
+                'max:2000',
+                'regex:/^[0-9]+(,[0-9]+)*$/'
+            ],
+        ]);
 
-        $cartItems = tbl_cart::where('user_id', $customer->user_id)->whereIn('cart_id', $selectedIdsArray)->with('product')->get();
+        $selectedIds = array_values(array_unique(
+            explode(',', $validated['selected_ids'])
+        ));
+
+        $cartItems = tbl_cart::where(
+            'user_id',
+            $customer->user_id
+        )
+            ->whereIn('cart_id', $selectedIds)
+            ->with('product')
+            ->get();
+
+        if (
+            $cartItems->isEmpty() ||
+            $cartItems->count() !== count($selectedIds)
+        ) {
+            return redirect('/customer/cart')->with(
+                'error',
+                'Invalid cart items selected.'
+            );
+        }
 
         $subtotal = 0;
-        foreach($cartItems as $item) {
+
+        foreach ($cartItems as $item) {
+
+            if (
+                !$item->product ||
+                $item->product->status !== 'active' ||
+                $item->quantity < 1 ||
+                $item->quantity > $item->product->stock_quantity
+            ) {
+                return redirect('/customer/cart')->with(
+                    'error',
+                    'One or more products are no longer available.'
+                );
+            }
+
             $subtotal += $item->product->price * $item->quantity;
         }
+
         $shipping = 10.00;
         $total = $subtotal + $shipping;
+
+        $checkoutToken = (string) Str::uuid();
+
+        session()->put('checkout_token', $checkoutToken);
+
+        session()->put(
+            'checkout_selected_ids',
+            $selectedIds
+        );
+
+        session()->put(
+            'checkout_total_sen',
+            (int) round($total * 100)
+        );
 
         return view('customer.checkoutPage.checkoutPage', [
             'cartItems' => $cartItems,
             'subtotal' => $subtotal,
             'shipping' => $shipping,
             'total' => $total,
-            'selectedIds' => $selectedIds,
+            'selectedIds' => implode(',', $selectedIds),
+            'checkoutToken' => $checkoutToken,
             'customer' => $customer
         ]);
     }
 
-    public function placeOrder(Request $request){
-        if(!session()->has('LoggedCustomer')) {
+    
+    public function placeOrder(Request $request,BillplzService $billplz){
+        if (!session()->has('LoggedCustomer')) {
             return redirect('/login');
         }
 
-        $customerEmail = session()->get('LoggedCustomer');
-        $customer = tbl_user::where('email', $customerEmail)->first();
+        $customer = tbl_user::where(
+            'email',
+            session('LoggedCustomer')
+        )->where('role', 'customer')->first();
 
-        $selectedIds = explode(',', $request->input('selected_ids'));
-        $paymentMethod = $request->input('payment_method');
-        $shippingAddress = $request->input('shipping_address');
-
-        $cartItems = tbl_cart::where('user_id', $customer->user_id)
-                         ->whereIn('cart_id', $selectedIds)
-                         ->with('product')
-                         ->get();
-
-        $subtotal = 0;
-        foreach($cartItems as $item) {
-            $subtotal += $item->product->price * $item->quantity;
-        }
-        $shipping = 10.00;
-        $total = $subtotal + $shipping;
-
-        $orderData = [];
-        foreach($cartItems as $item) {
-            $orderData[] = [
-                'product_id' => $item->product_id,
-                'product_name' => $item->product->name,
-                'quantity' => $item->quantity,
-                'unit_price' => $item->product->price,
-                'subtotal' => $item->product->price * $item->quantity
-            ];
+        if (!$customer) {
+            return redirect('/login');
         }
 
-        $order = new tbl_order();
-        $order->user_id = $customer->user_id;
-        $order->order_date = now();
-        $order->total_price = $total;
-        $order->status = 'pending';
-        $order->payment_status = 'paid';
-        $order->shipping_address = $shippingAddress ?? $customer->address;
-        $order->payment_method = $paymentMethod;
-        $order->order_items = json_encode($orderData); // Store items as JSON
-        $order->save();
+        // Sandbox only during development
+        if ($billplz->environment() !== 'sandbox') {
+            abort(503, 'Live payment is not enabled.');
+        }
 
-        foreach($cartItems as $item) {
-            $product = tbl_product::find($item->product_id);
-            if($product) {
-                $product->stock_quantity -= $item->quantity;
-                $product->save();
+        $validated = $request->validate([
+            'selected_ids' => [
+                'required',
+                'string',
+                'max:2000',
+                'regex:/^[0-9]+(,[0-9]+)*$/'
+            ],
+            'payment_method' => 'required|in:fpx',
+            'shipping_address' => 'required|string|max:1000',
+            'checkout_token' => 'required|uuid',
+        ]);
+
+        $selectedIds = array_values(array_unique(
+            explode(',', $validated['selected_ids'])
+        ));
+
+        $sessionIds = session(
+            'checkout_selected_ids',
+            []
+        );
+
+        sort($selectedIds);
+        sort($sessionIds);
+
+        if (
+            $validated['checkout_token'] !== session('checkout_token') ||
+            $selectedIds !== $sessionIds
+        ) {
+            return redirect('/customer/cart')->with(
+                'error',
+                'Checkout session has expired. Please try again.'
+            );
+        }
+
+        try {
+            $result = DB::transaction(function () use (
+                $customer,
+                $validated,
+                $selectedIds,
+                $billplz
+            ) {
+                // Serialize checkouts for this customer
+                tbl_user::where('user_id', $customer->user_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                // Prevent duplicate checkout
+                $existingOrder = tbl_order::where(
+                    'checkout_token',
+                    $validated['checkout_token']
+                )->first();
+
+                if ($existingOrder) {
+                    throw ValidationException::withMessages([
+                        'checkout' => 'This checkout has already been submitted. Please check My Purchase.'
+                    ]);
+                }
+
+                // Lock selected cart items
+                $cartItems = tbl_cart::where(
+                    'user_id',
+                    $customer->user_id
+                )
+                    ->whereIn('cart_id', $selectedIds)
+                    ->orderBy('cart_id')
+                    ->lockForUpdate()
+                    ->get();
+
+                if (
+                    $cartItems->isEmpty() ||
+                    $cartItems->count() !== count($selectedIds)
+                ) {
+                    throw ValidationException::withMessages([
+                        'cart' => 'Selected cart items are no longer available.'
+                    ]);
+                }
+
+                // Lock products in a consistent order
+                $products = tbl_product::whereIn(
+                    'product_id',
+                    $cartItems->pluck('product_id')->unique()
+                )
+                    ->orderBy('product_id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('product_id');
+
+                $subtotalSen = 0;
+                $orderData = [];
+
+                foreach ($cartItems as $item) {
+
+                    $product = $products->get(
+                        $item->product_id
+                    );
+
+                    if (
+                        !$product ||
+                        $product->status !== 'active' ||
+                        $item->quantity < 1 ||
+                        $product->stock_quantity < $item->quantity
+                    ) {
+                        throw ValidationException::withMessages([
+                            'stock' => 'Insufficient stock or unavailable product.'
+                        ]);
+                    }
+
+                    $unitPriceSen = (int) round(
+                        $product->price * 100
+                    );
+
+                    $itemTotalSen = $unitPriceSen * $item->quantity;
+
+                    $subtotalSen += $itemTotalSen;
+
+                    $orderData[] = [
+                        'product_id' => $product->product_id,
+                        'product_name' => $product->name,
+                        'quantity' => $item->quantity,
+                        'unit_price' => $unitPriceSen / 100,
+                        'subtotal' => $itemTotalSen / 100,
+                    ];
+
+                    // Reserve stock
+                    $product->stock_quantity -= $item->quantity;
+                    $product->save();
+                }
+
+                // RM10 shipping fee
+                $shippingSen = 1000;
+
+                $totalSen = $subtotalSen + $shippingSen;
+
+                if (
+                    $totalSen !== (int) session('checkout_total_sen')
+                ) {
+                    throw ValidationException::withMessages([
+                        'checkout' => 'The order price has changed. Please review your cart again.'
+                    ]);
+                }
+
+                if ($totalSen <= 0 || $totalSen > 9999999999) {
+                    throw ValidationException::withMessages([
+                        'checkout' => 'Invalid order amount.'
+                    ]);
+                }
+
+                // Create unpaid order
+                $order = new tbl_order();
+
+                $order->user_id = $customer->user_id;
+                $order->order_date = now();
+                $order->total_price = $totalSen / 100;
+                $order->status = 'pending';
+                $order->payment_status = 'unpaid';
+                $order->payment_method = 'fpx';
+                $order->shipping_address = $validated['shipping_address'];
+                $order->order_items = json_encode(
+                    $orderData,
+                    JSON_THROW_ON_ERROR
+                );
+
+                $order->checkout_token = $validated['checkout_token'];
+                $order->stock_reserved_at = now();
+
+                $order->save();
+
+                // Create pending payment
+                $payment = new tbl_payment();
+
+                $payment->order_id = $order->order_id;
+                $payment->amount = $totalSen / 100;
+                $payment->payment_method = 'fpx';
+                $payment->payment_date = null;
+                $payment->gateway = 'billplz';
+
+                $payment->transaction_id = 'WS-' . Str::uuid();
+
+                $payment->status = 'pending';
+                $payment->gateway_status = 'creating';
+                $payment->gateway_environment = $billplz->environment();
+
+                $payment->expires_at = now()->addMinutes(
+                    max(1, config('billplz.payment_expiry_minutes', 30))
+                );
+
+                $payment->save();
+
+                // Move selected items from cart into order
+                tbl_cart::where(
+                    'user_id',
+                    $customer->user_id
+                )->whereIn('cart_id', $selectedIds)->delete();
+
+                return [
+                    'order' => $order,
+                    'payment' => $payment,
+                    'amount_sen' => $totalSen,
+                ];
+            }, 3);
+
+        } catch (ValidationException $e) {
+
+            return redirect('/customer/cart')
+                ->withErrors($e->errors())
+                ->with('error', $e->getMessage());
+
+        } catch (\Throwable $e) {
+
+            report($e);
+
+            return redirect('/customer/cart')->with(
+                'error',
+                'Unable to create order. Please try again.'
+            );
+        }
+
+        $order = $result['order'];
+        $payment = $result['payment'];
+
+        // The database transaction must finish before
+        // contacting the external payment gateway.
+        try {
+            $bill = $billplz->createBill(
+                $customer->name,
+                $customer->email,
+                $result['amount_sen'],
+                'Winsoft Order #' . $order->order_id,
+                config('billplz.callback_url'),
+                config('billplz.redirect_url'),
+                $payment->transaction_id
+            );
+
+            if (
+                empty($bill['id']) ||
+                empty($bill['url']) ||
+                (int) ($bill['amount'] ?? 0) !== $result['amount_sen'] ||
+                ($bill['paid'] ?? null) !== false
+            ) {
+                throw new \RuntimeException(
+                    'Invalid Billplz response.'
+                );
             }
+
+            $urlParts = parse_url($bill['url']);
+
+            if (
+                ($urlParts['scheme'] ?? '') !== 'https' ||
+                ($urlParts['host'] ?? '') !== 'www.billplz-sandbox.com'
+            ) {
+                throw new \RuntimeException(
+                    'Invalid payment URL.'
+                );
+            }
+
+            $payment->gateway_bill_id = $bill['id'];
+            $payment->payment_url = $bill['url'];
+            $payment->gateway_status = $bill['state'] ?? 'due';
+
+            $payment->save();
+
+            session()->forget([
+                'checkout_token',
+                'checkout_selected_ids',
+                'checkout_total_sen'
+            ]);
+
+            return redirect()->away(
+                $payment->payment_url
+            );
+
+        } catch (\Throwable $e) {
+
+            report($e);
+
+            $payment->gateway_status = 'creation_unknown';
+
+            $payment->failure_reason =
+                'Payment link creation could not be confirmed.';
+
+            $payment->save();
+
+            session()->forget([
+                'checkout_token',
+                'checkout_selected_ids',
+                'checkout_total_sen'
+            ]);
+
+            return redirect('/customer/order')->with(
+                'error',
+                'Your order has been created, but the payment link is unavailable. Please do not submit another order.'
+            );
         }
-
-        tbl_cart::where('user_id', $customer->user_id)->whereIn('cart_id', $selectedIds)->delete();
-
-        return redirect('/customer/cart')->with('success', 'Order placed successfully! Order ID: #' . $order->order_id);
     }
+
 
     public function viewProfile(){
         if(!session()->has('LoggedCustomer')) {
@@ -648,7 +967,7 @@ class CustomerController extends Controller
 
         $status = $request->get('status', 'all');
 
-        $query = tbl_order::where('user_id', $customer->user_id);
+        $query = tbl_order::where('user_id', $customer->user_id)->with(['payments', 'refunds']);
         
         switch($status){
             case 'to_pay':

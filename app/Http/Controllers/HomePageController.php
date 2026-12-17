@@ -13,6 +13,7 @@ use App\Models\tbl_store;
 use Carbon\Carbon;
 use App\Models\tbl_website_page;
 use App\Models\tbl_page_section;
+use App\Services\OrderPaymentService;
 
 class HomePageController extends Controller
 {
@@ -278,7 +279,13 @@ class HomePageController extends Controller
         ];
 
         $allowedStatuses = array_merge(
-            ['all', 'to_pay', 'to_ship', 'to_receive'],
+            [
+                'all',
+                'to_pay',
+                'to_ship',
+                'to_receive',
+                'payment_review'
+            ],
             $orderStatuses
         );
 
@@ -306,24 +313,58 @@ class HomePageController extends Controller
 
         $counts = [
             'all' => tbl_order::count(),
-            'to_ship' => tbl_order::whereIn('status', ['pending', 'processing'])->count(),
-            'to_receive' => tbl_order::whereIn('status', ['shipped', 'delivered'])->count(),
-            'to_pay' => tbl_order::where('payment_status', 'unpaid')->where('status', '!=', 'cancelled')->count()
+
+            'to_pay' => tbl_order::whereIn(
+                'payment_status',
+                ['unpaid', 'failed']
+            )
+                ->where('status', 'pending')
+                ->count(),
+
+            'to_ship' => tbl_order::whereIn(
+                'status',
+                ['pending', 'processing']
+            )
+                ->where('payment_status', 'paid')
+                ->count(),
+
+            'to_receive' => tbl_order::whereIn(
+                'status',
+                ['shipped', 'delivered']
+            )->count(),
+
+            'payment_review' => tbl_order::whereIn(
+                'order_id',
+                OrderPaymentService::reviewOrderIds()
+            )->count()
         ];
 
         foreach($orderStatuses as $orderStatus) {
             $counts[$orderStatus] = tbl_order::where('status', $orderStatus)->count();
         }
 
-        $query = tbl_order::query();
+        $query = tbl_order::with(['payments', 'refunds.reviewer', 'refunds.completedBy']);
 
         switch($status) {
             case 'to_pay':
-                $query->where('payment_status', 'unpaid')->where('status', '!=', 'cancelled');
+                $query->whereIn(
+                    'payment_status',
+                    ['unpaid', 'failed']
+                )->where('status', 'pending');
                 break;
 
             case 'to_ship':
-                $query->whereIn('status', ['pending', 'processing']);
+                $query->whereIn(
+                    'status',
+                    ['pending', 'processing']
+                )->where('payment_status', 'paid');
+                break;
+
+            case 'payment_review':
+                $query->whereIn(
+                    'order_id',
+                    OrderPaymentService::reviewOrderIds()
+                );
                 break;
 
             case 'to_receive':
@@ -360,6 +401,23 @@ class HomePageController extends Controller
                 if(ctype_digit($orderIdSearch)) {
                     $q->orWhere('order_id', $orderIdSearch);
                 }
+
+                $q->orWhereHas(
+                    'payments',
+                    function ($paymentQuery) use ($search) {
+
+                        $paymentQuery->where(
+                            'transaction_id',
+                            'like',
+                            '%'.$search.'%'
+                        )
+                        ->orWhere(
+                            'gateway_bill_id',
+                            'like',
+                            '%'.$search.'%'
+                        );
+                    }
+                );
             });
         }
 
@@ -397,7 +455,8 @@ class HomePageController extends Controller
             'paymentMethods' => $paymentMethods,
             'paymentStatuses' => $paymentStatuses,
             'currentPaymentMethod' => $paymentMethod,
-            'currentPaymentStatus' => $paymentStatus
+            'currentPaymentStatus' => $paymentStatus,
+            'paymentStats' => OrderPaymentService::statistics(),
         ]);
     }
 

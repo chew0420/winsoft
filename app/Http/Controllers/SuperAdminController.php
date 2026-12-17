@@ -16,6 +16,8 @@ use App\Models\tbl_website_setting;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Models\tbl_store;
+use App\Services\OrderPaymentService;
+use App\Models\tbl_refund;
 
 class SuperAdminController extends Controller
 {
@@ -1618,7 +1620,13 @@ class SuperAdminController extends Controller
         ];
 
         $allowedStatuses = array_merge(
-            ['all', 'to_pay', 'to_ship', 'to_receive'],
+            [
+                'all',
+                'to_pay',
+                'to_ship',
+                'to_receive',
+                'payment_review'
+            ],
             $orderStatuses
         );
 
@@ -1646,24 +1654,58 @@ class SuperAdminController extends Controller
 
         $counts = [
             'all' => tbl_order::count(),
-            'to_ship' => tbl_order::whereIn('status', ['pending', 'processing'])->count(),
-            'to_receive' => tbl_order::whereIn('status', ['shipped', 'delivered'])->count(),
-            'to_pay' => tbl_order::where('payment_status', 'unpaid')->where('status', '!=', 'cancelled')->count()
+
+            'to_pay' => tbl_order::whereIn(
+                'payment_status',
+                ['unpaid', 'failed']
+            )
+                ->where('status', 'pending')
+                ->count(),
+
+            'to_ship' => tbl_order::whereIn(
+                'status',
+                ['pending', 'processing']
+            )
+                ->where('payment_status', 'paid')
+                ->count(),
+
+            'to_receive' => tbl_order::whereIn(
+                'status',
+                ['shipped', 'delivered']
+            )->count(),
+
+            'payment_review' => tbl_order::whereIn(
+                'order_id',
+                OrderPaymentService::reviewOrderIds()
+            )->count()
         ];
 
         foreach($orderStatuses as $orderStatus) {
             $counts[$orderStatus] = tbl_order::where('status', $orderStatus)->count();
         }
 
-        $query = tbl_order::query();
+        $query = tbl_order::with(['payments', 'refunds.reviewer', 'refunds.completedBy']);
 
         switch($status) {
             case 'to_pay':
-                $query->where('payment_status', 'unpaid')->where('status', '!=', 'cancelled');
+                $query->whereIn(
+                    'payment_status',
+                    ['unpaid', 'failed']
+                )->where('status', 'pending');
                 break;
 
             case 'to_ship':
-                $query->whereIn('status', ['pending', 'processing']);
+                $query->whereIn(
+                    'status',
+                    ['pending', 'processing']
+                )->where('payment_status', 'paid');
+                break;
+
+            case 'payment_review':
+                $query->whereIn(
+                    'order_id',
+                    OrderPaymentService::reviewOrderIds()
+                );
                 break;
 
             case 'to_receive':
@@ -1700,6 +1742,23 @@ class SuperAdminController extends Controller
                 if(ctype_digit($orderIdSearch)) {
                     $q->orWhere('order_id', $orderIdSearch);
                 }
+
+                $q->orWhereHas(
+                    'payments',
+                    function ($paymentQuery) use ($search) {
+
+                        $paymentQuery->where(
+                            'transaction_id',
+                            'like',
+                            '%'.$search.'%'
+                        )
+                        ->orWhere(
+                            'gateway_bill_id',
+                            'like',
+                            '%'.$search.'%'
+                        );
+                    }
+                );
             });
         }
 
@@ -1736,7 +1795,8 @@ class SuperAdminController extends Controller
             'paymentMethods' => $paymentMethods,
             'paymentStatuses' => $paymentStatuses,
             'currentPaymentMethod' => $paymentMethod,
-            'currentPaymentStatus' => $paymentStatus
+            'currentPaymentStatus' => $paymentStatus,
+            'paymentStats' => OrderPaymentService::statistics(),
         ]);
     }
 
@@ -1756,8 +1816,54 @@ class SuperAdminController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $hasActiveRefund = tbl_refund::whereIn(
+                'payment_id',
+                $order->payments()->select('payment_id')
+            )
+                ->whereIn('status', [
+                    'requested',
+                    'approved',
+                    'processing',
+                    'failed',
+                    'completed'
+                ])
+                ->exists();
+
+            if ($hasActiveRefund) {
+                return back()->with(
+                    'error',
+                    'This order has a refund record that prevents fulfilment.'
+                );
+            }
+            
             if($order->status !== $validated['expected_status']) {
                 return back()->with('error', 'This order has been updated by another user. Please review its latest status.');
+            }
+            
+            $verifiedPayment = $order->payments()
+                ->where('gateway', 'billplz')
+                ->where(
+                    'gateway_environment',
+                    config('billplz.sandbox')
+                        ? 'sandbox'
+                        : 'production'
+                )
+                ->where('status', 'completed')
+                ->where('gateway_status', 'paid')
+                ->where('amount', $order->total_price)
+                ->whereNotNull('verified_at')
+                ->lockForUpdate()
+                ->first();
+
+            if (
+                $order->payment_status !== 'paid' ||
+                !$verifiedPayment ||
+                $order->stock_released_at !== null
+            ) {
+                return back()->with(
+                    'error',
+                    'A verified payment is required before processing this order.'
+                );
             }
 
             $allowedTransitions = [

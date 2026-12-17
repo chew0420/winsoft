@@ -82,7 +82,7 @@
                 </div>
 
                 <a
-                    href="#"
+                    href="{{ url('/customer/profile') }}"
                     class="co-change-address"
                 >
                     Change
@@ -233,7 +233,7 @@
 
 
                     <p class="co-payment-description">
-                        Choose how you would like to pay for your order.
+                        Complete your payment securely using FPX Online Banking.
                     </p>
 
 
@@ -247,15 +247,13 @@
                             class="co-payment-option"
                             for="payment_fpx"
                         >
-
                             <input
                                 type="radio"
                                 name="payment_method_selector"
                                 id="payment_fpx"
                                 value="fpx"
+                                checked
                             >
-
-
                             <span class="co-payment-radio"></span>
 
 
@@ -272,20 +270,10 @@
                                     </span>
 
                                 </div>
-
-
                                 <p>
                                     Pay securely using Malaysian
                                     online banking.
                                 </p>
-
-
-                                <span class="co-payment-future">
-
-                                    Payment gateway integration
-                                    will be connected here.
-
-                                </span>
 
                             </div>
 
@@ -295,51 +283,6 @@
                             </div>
 
                         </label>
-
-
-
-                        {{-- COD --}}
-
-                        <label
-                            class="co-payment-option"
-                            for="payment_cod"
-                        >
-
-                            <input
-                                type="radio"
-                                name="payment_method_selector"
-                                id="payment_cod"
-                                value="cod"
-                            >
-
-
-                            <span class="co-payment-radio"></span>
-
-
-                            <div class="co-payment-details">
-
-                                <div class="co-payment-title">
-
-                                    <strong>
-                                        Cash on Delivery
-                                    </strong>
-
-                                </div>
-
-
-                                <p>
-                                    Pay when your order arrives.
-                                </p>
-
-                            </div>
-
-
-                            <div class="co-payment-logo co-cod-logo">
-                                COD
-                            </div>
-
-                        </label>
-
                     </div>
 
                 </section>
@@ -432,7 +375,7 @@
                     >
 
                         <span>
-                            Place Order
+                            Proceed to Payment
                         </span>
 
                         <span>
@@ -460,189 +403,92 @@
     </div>
 
 </div>
-
-
-
 <script>
+    const selectedIds = @json($selectedIds);
 
-    const selectedIds =
-        '{{ $selectedIds }}';
+    const checkoutToken = @json($checkoutToken);
 
+    const placeOrderBtn =
+        document.getElementById('placeOrderBtn');
 
-    const shippingAddress =
-        document
-            .getElementById(
-                'shipping_address'
-            )
-            .value;
-
-
-
-    /* =====================================================
-       CHECK SELECTED ITEMS
-    ===================================================== */
-
-    if(!selectedIds) {
-
+    if (!selectedIds) {
         window.location.href =
             '{{ url("/customer/cart") }}';
-
     }
 
+    placeOrderBtn.addEventListener('click', function () {
 
+        if (placeOrderBtn.disabled) {
+            return;
+        }
 
-    /* =====================================================
-       PLACE ORDER
-    ===================================================== */
+        const shippingAddress = document
+            .getElementById('shipping_address')
+            .value.trim();
 
-    document
-        .getElementById(
-            'placeOrderBtn'
-        )
-        .addEventListener(
-            'click',
-            function() {
+        if (!shippingAddress) {
+            alert(
+                'Please update your shipping address before checkout.'
+            );
 
+            return;
+        }
 
-                const selectedPayment =
-                    document.querySelector(
-                        'input[name="payment_method_selector"]:checked'
-                    );
-
-
-                if(!selectedPayment) {
-
-                    alert(
-                        'Please select a payment method.'
-                    );
-
-                    return;
-
-                }
-
-
-                const paymentMethod =
-                    selectedPayment.value;
-
-
-
-                /* =============================================
-                   CREATE FORM
-                ============================================== */
-
-                const form =
-                    document.createElement(
-                        'form'
-                    );
-
-
-                form.method =
-                    'POST';
-
-
-                form.action =
-                    '{{ url("/customer/placeOrder") }}';
-
-
-
-                /* CSRF */
-
-                const csrfInput =
-                    document.createElement(
-                        'input'
-                    );
-
-                csrfInput.type =
-                    'hidden';
-
-                csrfInput.name =
-                    '_token';
-
-                csrfInput.value =
-                    '{{ csrf_token() }}';
-
-                form.appendChild(
-                    csrfInput
-                );
-
-
-
-                /* SELECTED IDS */
-
-                const selectedInput =
-                    document.createElement(
-                        'input'
-                    );
-
-                selectedInput.type =
-                    'hidden';
-
-                selectedInput.name =
-                    'selected_ids';
-
-                selectedInput.value =
-                    selectedIds;
-
-                form.appendChild(
-                    selectedInput
-                );
-
-
-
-                /* PAYMENT METHOD */
-
-                const paymentInput =
-                    document.createElement(
-                        'input'
-                    );
-
-                paymentInput.type =
-                    'hidden';
-
-                paymentInput.name =
-                    'payment_method';
-
-                paymentInput.value =
-                    paymentMethod;
-
-                form.appendChild(
-                    paymentInput
-                );
-
-
-
-                /* SHIPPING ADDRESS */
-
-                const addressInput =
-                    document.createElement(
-                        'input'
-                    );
-
-                addressInput.type =
-                    'hidden';
-
-                addressInput.name =
-                    'shipping_address';
-
-                addressInput.value =
-                    shippingAddress;
-
-                form.appendChild(
-                    addressInput
-                );
-
-
-
-                document.body.appendChild(
-                    form
-                );
-
-
-                form.submit();
-
-            }
+        const selectedPayment = document.querySelector(
+            'input[name="payment_method_selector"]:checked'
         );
 
+        if (
+            !selectedPayment ||
+            selectedPayment.value !== 'fpx'
+        ) {
+            alert('Please select FPX Online Banking.');
+            return;
+        }
+
+        placeOrderBtn.disabled = true;
+
+        placeOrderBtn.innerHTML =
+            '<span>Connecting to Payment Gateway...</span>';
+
+        const form = document.createElement('form');
+
+        form.method = 'POST';
+
+        form.action =
+            '{{ url("/customer/placeOrder") }}';
+
+        const fields = {
+            '_token': @json(csrf_token()),
+            'selected_ids': selectedIds,
+            'payment_method': 'fpx',
+            'shipping_address': shippingAddress,
+            'checkout_token': checkoutToken
+        };
+
+        Object.entries(fields).forEach(([name, value]) => {
+
+            const input = document.createElement('input');
+
+            input.type = 'hidden';
+            input.name = name;
+            input.value = value;
+
+            form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+
+        form.submit();
+    });
+
+    window.addEventListener('pageshow', function () {
+
+        placeOrderBtn.disabled = false;
+
+        placeOrderBtn.innerHTML =
+            '<span>Proceed to Payment</span><span>→</span>';
+    });
 </script>
 </body>
 </html>
