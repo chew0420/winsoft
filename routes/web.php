@@ -25,99 +25,107 @@ Route::post('/login', [LoginController::class, 'check'])->middleware('throttle:2
 Route::get('/register', [RegisterController::class, 'index']);
 Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:5,1,winsoft-register-route');
 Route::get('/logout',[LogoutController::class,'logout']);
-Route::get('/customerHomePage',[HomePageController::class,'index']);
-Route::get('/superadminHomePage',[HomePageController::class,'index']);
-Route::get('/staffHomePage',[HomePageController::class,'index']);
-Route::get('/technicianHomePage',[HomePageController::class,'index']);
+Route::get('/customerHomePage',[HomePageController::class,'index'])->middleware('winsoft.role:customer');
+Route::get('/superadminHomePage',[HomePageController::class,'index'])->middleware('winsoft.role:superadmin');
+Route::get('/staffHomePage',[HomePageController::class,'index'])->middleware('winsoft.role:staff');
+Route::get('/technicianHomePage',[HomePageController::class,'index'])->middleware('winsoft.role:technician');
 Route::get('/shop',[VisitorController::class, 'shop']); 
 Route::get('/contactUs', [VisitorController::class, 'contactUs']);
 Route::post('/contactUs', [VisitorController::class, 'storeContactMessage'])->middleware('throttle:5,1')->name('visitor.contact.store');
 Route::get('/storeLocation',[VisitorController::class, 'storeLocation']); 
 Route::get('/product/{id}', [VisitorController::class, 'productDetail'])->name('visitor.product.detail');
-Route::get('/customer/shop',[CustomerController::class,'shop']);
-Route::get('/customer/service',[CustomerController::class,'bookService'])->name('customer.book.service');
-Route::post('/customer/service',[CustomerController::class, 'storeService']); 
-Route::get('/customer/serviceRequests', [CustomerController::class, 'serviceRequests'])->name('customer.serviceRequests');
-Route::post('/customer/serviceRequests/cancel/{id}', [CustomerController::class, 'cancelServiceRequest'])->name('customer.cancelServiceRequest');
-Route::get('/customer/contactUs', [CustomerController::class, 'contactUs']);
-Route::post('/customer/contactUs', [CustomerController::class, 'storeContactMessage'])->middleware('throttle:5,1');
-Route::get('/customer/storeLocation', [CustomerController::class, 'storeLocation']);
-Route::get('/customer/product/{id}', [CustomerController::class, 'productDetail'])->name('customer.product.detail');
-Route::post('/customer/cart/add', [CustomerController::class, 'addToCart']);
-Route::get('/customer/cart', [CustomerController::class, 'viewCart']);
-Route::post('/customer/cart/update', [CustomerController::class, 'updateCart']);
-Route::get('/customer/cart/remove/{id}', [CustomerController::class, 'removeFromCart']);
-Route::post('/customer/checkout', [CustomerController::class, 'checkout']);
-Route::post('/customer/placeOrder', [CustomerController::class, 'placeOrder']);
-Route::get('/customer/profile', [CustomerController::class, 'viewProfile']);
-Route::post('/customer/profile/update', [CustomerController::class, 'updateProfile']);
-Route::get('/customer/order', [CustomerController::class, 'order'])->name('customer.order');
-Route::post('/customer/order/updateOrderStatus', [CustomerController::class, 'updateOrderStatus'])->name('customer.updateOrderStatus');
-Route::get('/superadmin/staffList', [SuperAdminController::class, 'staffList'])->name('superadmin.staffList');
-Route::get('/superadmin/staffList/addStaff', [SuperAdminController::class, 'addStaff'])->name('superadmin.addStaff');
-Route::post('/superadmin/staffList/store', [SuperAdminController::class, 'storeStaff'])->name('superadmin.storeStaff');
-Route::get('/superadmin/staffList/edit/{id}', [SuperAdminController::class, 'editStaff'])->name('superadmin.editStaff');
-Route::post('/superadmin/staffList/update/{id}', [SuperAdminController::class, 'updateStaff'])->name('superadmin.updateStaff');
-Route::post('/superadmin/staffList/status/{id}', [SuperAdminController::class, 'updateStaffStatus'])->name('superadmin.updateStaffStatus');
-Route::get('/superadmin/productList', [SuperAdminController::class, 'productList'])->name('superadmin.productList');
-Route::get('/superadmin/productList/addProduct', [SuperAdminController::class, 'addProduct'])->name('superadmin.addProduct');
-Route::post('/superadmin/productList/store', [SuperAdminController::class, 'storeProduct'])->name('superadmin.storeProduct');
-Route::post('/superadmin/productList/status/{id}', [SuperAdminController::class, 'updateProductStatus'])->name('superadmin.updateProductStatus');
-Route::get('/superadmin/productList/edit/{id}', [SuperAdminController::class, 'editProduct'])->name('superadmin.editProduct');
-Route::post('/superadmin/productList/update/{id}', [SuperAdminController::class, 'updateProduct'])->name('superadmin.updateProduct');
-Route::get('/superadmin/categoryList', [SuperAdminController::class, 'categoryList'])->name('superadmin.categoryList');
-Route::get('/superadmin/categoryList/addCategory', [SuperAdminController::class, 'addCategory'])->name('superadmin.addCategory');
-Route::post('/superadmin/categoryList/store', [SuperAdminController::class, 'storeCategory'])->name('superadmin.storeCategory');
-Route::get('/superadmin/categoryList/edit/{id}', [SuperAdminController::class, 'editCategory'])->name('superadmin.editCategory');
-Route::post('/superadmin/categoryList/update/{id}', [SuperAdminController::class, 'updateCategory'])->name('superadmin.updateCategory');
-Route::post('/superadmin/categoryList/status/{id}', [SuperAdminController::class, 'updateCategoryStatus'])->name('superadmin.updateCategoryStatus');
-Route::delete('/superadmin/categoryList/{categoryId}/removeProduct/{productId}', [SuperAdminController::class, 'removeProductFromCategory'])->name('superadmin.removeProductFromCategory');
-Route::post('/superadmin/categoryList/{id}/assignProducts', [SuperAdminController::class, 'assignProductsToCategory'])->name('superadmin.assignProductsToCategory');
-Route::get('/superadmin/pageList', [SuperAdminController::class, 'pageList'])->name('superadmin.pageList');
-Route::get('/superadmin/webEditor/{id}', [SuperAdminController::class, 'webEditor'])->name('superadmin.webEditor');
-Route::post('/superadmin/webEditor/saveEdit/{id}', [SuperAdminController::class, 'saveEdit'])->name('superadmin.saveEdit');
-Route::get('/superadmin/serviceRequestList', [SuperAdminController::class, 'serviceRequestList'])->name('superadmin.serviceRequestList');
-Route::post('/superadmin/serviceRequestList/assign/{id}', [SuperAdminController::class, 'assignTechnician']);
-Route::get('/superadmin/orderList', [SuperAdminController::class, 'orderList'])->name('superadmin.orderList');
-Route::post('/superadmin/orderList/updateOrderStatus/{id}', [SuperAdminController::class, 'updateOrderStatus'])->name('superadmin.updateOrderStatus');
-Route::get('/superadmin/pageBuilder/{id}', [SuperAdminController::class, 'webEditor'])->name('superadmin.pageBuilder');
-Route::post('/superadmin/page/{pageId}/addSection', [SuperAdminController::class, 'addSection'])->name('superadmin.addSection');
-Route::post('/superadmin/section/{sectionId}/update', [SuperAdminController::class, 'updateSection'])->name('superadmin.updateSection');
-Route::post('/superadmin/sections/reorder', [SuperAdminController::class, 'reorderSections'])->name('superadmin.reorderSections');
-Route::delete('/superadmin/section/{sectionId}/delete', [SuperAdminController::class, 'deleteSection'])->name('superadmin.deleteSection');
-Route::get('/superadmin/section/{sectionId}/edit', [SuperAdminController::class, 'getSectionEditor'])->name('superadmin.getSectionEditor');
-Route::post('/superadmin/section/{sectionId}/toggle', [SuperAdminController::class, 'toggleSection'])->name('superadmin.toggleSection');
-Route::get('/superadmin/websiteSettings', [SuperAdminController::class, 'websiteSettings'])->name('superadmin.websiteSettings');
-Route::post('/superadmin/websiteSettings/update', [SuperAdminController::class, 'updateWebsiteSettings']);
-Route::post('/superadmin/websiteSettings/reset/{type}', [SuperAdminController::class, 'resetWebsiteSettings']);
-Route::post('/superadmin/websiteSettings/footer', [SuperAdminController::class, 'updateFooterSettings'])->name('superadmin.websiteSettings.footer');
-Route::post('/superadmin/websiteSettings/contact', [SuperAdminController::class, 'updateContactSettings'])->name('superadmin.websiteSettings.contact');
-Route::get('/superadmin/themeManagement', [SuperAdminController::class, 'themeManagement'])->name('superadmin.themeManagement');
-Route::post('/superadmin/themeManagement/update', [SuperAdminController::class, 'updateTheme'])->name('superadmin.updateTheme');
-Route::get('/superadmin/storeList', [SuperAdminController::class, 'storeList'])->name('superadmin.storeList');
-Route::get('/superadmin/storeList/add', [SuperAdminController::class, 'addStore'])->name('superadmin.addStore');
-Route::post('/superadmin/storeList/add', [SuperAdminController::class, 'saveStore']);
-Route::get('/superadmin/storeList/edit/{id}', [SuperAdminController::class, 'editStore'])->name('superadmin.editStore');
-Route::post('/superadmin/storeList/edit/{id}', [SuperAdminController::class, 'updateStore']);
-Route::post('/superadmin/storeList/status/{id}', [SuperAdminController::class, 'updateStoreStatus']);
-Route::post('/technician/updateStatus/{id}', [TechnicianController::class, 'updateStatus']);
-Route::get('/technician/jobHistory', [TechnicianController::class, 'jobHistory']);
-Route::post('/staff/updateOrderStatus/{id}', [StaffController::class, 'updateOrderStatus']);
-Route::get('/staff/productList', [StaffController::class, 'productList'])->name('staff.productList');
-Route::get('/staff/productList/addProduct', [StaffController::class, 'addProduct'])->name('staff.addProduct');
-Route::post('/staff/productList/store', [StaffController::class, 'storeProduct'])->name('staff.storeProduct');
-Route::post('/staff/productList/status/{id}', [StaffController::class, 'updateProductStatus'])->name('staff.updateProductStatus');
-Route::get('/staff/productList/edit/{id}', [StaffController::class, 'editProduct'])->name('staff.editProduct');
-Route::post('/staff/productList/update/{id}', [StaffController::class, 'updateProduct'])->name('staff.updateProduct');
-Route::get('/staff/categoryList', [StaffController::class, 'categoryList'])->name('staff.categoryList');
-Route::get('/staff/categoryList/addCategory', [StaffController::class, 'addCategory'])->name('staff.addCategory');
-Route::post('/staff/categoryList/store', [StaffController::class, 'storeCategory'])->name('staff.storeCategory');
-Route::get('/staff/categoryList/edit/{id}', [StaffController::class, 'editCategory'])->name('staff.editCategory');
-Route::post('/staff/categoryList/update/{id}', [StaffController::class, 'updateCategory'])->name('staff.updateCategory');
-Route::post('/staff/categoryList/status/{id}', [StaffController::class, 'updateCategoryStatus'])->name('staff.updateCategoryStatus');
-Route::delete('/staff/categoryList/{categoryId}/removeProduct/{productId}', [StaffController::class, 'removeProductFromCategory'])->name('staff.removeProductFromCategory');
-Route::post('/staff/categoryList/{id}/assignProducts', [StaffController::class, 'assignProductsToCategory'])->name('staff.assignProductsToCategory');
-Route::prefix('{role}/customerMessages')->where(['role' => 'staff|superadmin'])->group(function () {
+Route::middleware('winsoft.role:customer')->group(function () {
+    Route::get('/customer/shop',[CustomerController::class,'shop']);
+    Route::get('/customer/service',[CustomerController::class,'bookService'])->name('customer.book.service');
+    Route::post('/customer/service',[CustomerController::class, 'storeService']); 
+    Route::get('/customer/serviceRequests', [CustomerController::class, 'serviceRequests'])->name('customer.serviceRequests');
+    Route::post('/customer/serviceRequests/cancel/{id}', [CustomerController::class, 'cancelServiceRequest'])->name('customer.cancelServiceRequest');
+    Route::get('/customer/contactUs', [CustomerController::class, 'contactUs']);
+    Route::post('/customer/contactUs', [CustomerController::class, 'storeContactMessage'])->middleware('throttle:5,1');
+    Route::get('/customer/storeLocation', [CustomerController::class, 'storeLocation']);
+    Route::get('/customer/product/{id}', [CustomerController::class, 'productDetail'])->name('customer.product.detail');
+    Route::post('/customer/cart/add', [CustomerController::class, 'addToCart']);
+    Route::get('/customer/cart', [CustomerController::class, 'viewCart']);
+    Route::post('/customer/cart/update', [CustomerController::class, 'updateCart']);
+    Route::get('/customer/cart/remove/{id}', [CustomerController::class, 'removeFromCart']);
+    Route::post('/customer/checkout', [CustomerController::class, 'checkout']);
+    Route::post('/customer/placeOrder', [CustomerController::class, 'placeOrder']);
+    Route::get('/customer/profile', [CustomerController::class, 'viewProfile']);
+    Route::post('/customer/profile/update', [CustomerController::class, 'updateProfile']);
+    Route::get('/customer/order', [CustomerController::class, 'order'])->name('customer.order');
+    Route::post('/customer/order/updateOrderStatus', [CustomerController::class, 'updateOrderStatus'])->name('customer.updateOrderStatus');
+});
+Route::middleware('winsoft.role:superadmin')->group(function () {
+    Route::get('/superadmin/staffList', [SuperAdminController::class, 'staffList'])->name('superadmin.staffList');
+    Route::get('/superadmin/staffList/addStaff', [SuperAdminController::class, 'addStaff'])->name('superadmin.addStaff');
+    Route::post('/superadmin/staffList/store', [SuperAdminController::class, 'storeStaff'])->name('superadmin.storeStaff');
+    Route::get('/superadmin/staffList/edit/{id}', [SuperAdminController::class, 'editStaff'])->name('superadmin.editStaff');
+    Route::post('/superadmin/staffList/update/{id}', [SuperAdminController::class, 'updateStaff'])->name('superadmin.updateStaff');
+    Route::post('/superadmin/staffList/status/{id}', [SuperAdminController::class, 'updateStaffStatus'])->name('superadmin.updateStaffStatus');
+    Route::get('/superadmin/productList', [SuperAdminController::class, 'productList'])->name('superadmin.productList');
+    Route::get('/superadmin/productList/addProduct', [SuperAdminController::class, 'addProduct'])->name('superadmin.addProduct');
+    Route::post('/superadmin/productList/store', [SuperAdminController::class, 'storeProduct'])->name('superadmin.storeProduct');
+    Route::post('/superadmin/productList/status/{id}', [SuperAdminController::class, 'updateProductStatus'])->name('superadmin.updateProductStatus');
+    Route::get('/superadmin/productList/edit/{id}', [SuperAdminController::class, 'editProduct'])->name('superadmin.editProduct');
+    Route::post('/superadmin/productList/update/{id}', [SuperAdminController::class, 'updateProduct'])->name('superadmin.updateProduct');
+    Route::get('/superadmin/categoryList', [SuperAdminController::class, 'categoryList'])->name('superadmin.categoryList');
+    Route::get('/superadmin/categoryList/addCategory', [SuperAdminController::class, 'addCategory'])->name('superadmin.addCategory');
+    Route::post('/superadmin/categoryList/store', [SuperAdminController::class, 'storeCategory'])->name('superadmin.storeCategory');
+    Route::get('/superadmin/categoryList/edit/{id}', [SuperAdminController::class, 'editCategory'])->name('superadmin.editCategory');
+    Route::post('/superadmin/categoryList/update/{id}', [SuperAdminController::class, 'updateCategory'])->name('superadmin.updateCategory');
+    Route::post('/superadmin/categoryList/status/{id}', [SuperAdminController::class, 'updateCategoryStatus'])->name('superadmin.updateCategoryStatus');
+    Route::delete('/superadmin/categoryList/{categoryId}/removeProduct/{productId}', [SuperAdminController::class, 'removeProductFromCategory'])->name('superadmin.removeProductFromCategory');
+    Route::post('/superadmin/categoryList/{id}/assignProducts', [SuperAdminController::class, 'assignProductsToCategory'])->name('superadmin.assignProductsToCategory');
+    Route::get('/superadmin/pageList', [SuperAdminController::class, 'pageList'])->name('superadmin.pageList');
+    Route::get('/superadmin/webEditor/{id}', [SuperAdminController::class, 'webEditor'])->name('superadmin.webEditor');
+    Route::post('/superadmin/webEditor/saveEdit/{id}', [SuperAdminController::class, 'saveEdit'])->name('superadmin.saveEdit');
+    Route::get('/superadmin/serviceRequestList', [SuperAdminController::class, 'serviceRequestList'])->name('superadmin.serviceRequestList');
+    Route::post('/superadmin/serviceRequestList/assign/{id}', [SuperAdminController::class, 'assignTechnician']);
+    Route::get('/superadmin/orderList', [SuperAdminController::class, 'orderList'])->name('superadmin.orderList');
+    Route::post('/superadmin/orderList/updateOrderStatus/{id}', [SuperAdminController::class, 'updateOrderStatus'])->name('superadmin.updateOrderStatus');
+    Route::get('/superadmin/pageBuilder/{id}', [SuperAdminController::class, 'webEditor'])->name('superadmin.pageBuilder');
+    Route::post('/superadmin/page/{pageId}/addSection', [SuperAdminController::class, 'addSection'])->name('superadmin.addSection');
+    Route::post('/superadmin/section/{sectionId}/update', [SuperAdminController::class, 'updateSection'])->name('superadmin.updateSection');
+    Route::post('/superadmin/sections/reorder', [SuperAdminController::class, 'reorderSections'])->name('superadmin.reorderSections');
+    Route::delete('/superadmin/section/{sectionId}/delete', [SuperAdminController::class, 'deleteSection'])->name('superadmin.deleteSection');
+    Route::get('/superadmin/section/{sectionId}/edit', [SuperAdminController::class, 'getSectionEditor'])->name('superadmin.getSectionEditor');
+    Route::post('/superadmin/section/{sectionId}/toggle', [SuperAdminController::class, 'toggleSection'])->name('superadmin.toggleSection');
+    Route::get('/superadmin/websiteSettings', [SuperAdminController::class, 'websiteSettings'])->name('superadmin.websiteSettings');
+    Route::post('/superadmin/websiteSettings/update', [SuperAdminController::class, 'updateWebsiteSettings']);
+    Route::post('/superadmin/websiteSettings/reset/{type}', [SuperAdminController::class, 'resetWebsiteSettings']);
+    Route::post('/superadmin/websiteSettings/footer', [SuperAdminController::class, 'updateFooterSettings'])->name('superadmin.websiteSettings.footer');
+    Route::post('/superadmin/websiteSettings/contact', [SuperAdminController::class, 'updateContactSettings'])->name('superadmin.websiteSettings.contact');
+    Route::get('/superadmin/themeManagement', [SuperAdminController::class, 'themeManagement'])->name('superadmin.themeManagement');
+    Route::post('/superadmin/themeManagement/update', [SuperAdminController::class, 'updateTheme'])->name('superadmin.updateTheme');
+    Route::get('/superadmin/storeList', [SuperAdminController::class, 'storeList'])->name('superadmin.storeList');
+    Route::get('/superadmin/storeList/add', [SuperAdminController::class, 'addStore'])->name('superadmin.addStore');
+    Route::post('/superadmin/storeList/add', [SuperAdminController::class, 'saveStore']);
+    Route::get('/superadmin/storeList/edit/{id}', [SuperAdminController::class, 'editStore'])->name('superadmin.editStore');
+    Route::post('/superadmin/storeList/edit/{id}', [SuperAdminController::class, 'updateStore']);
+    Route::post('/superadmin/storeList/status/{id}', [SuperAdminController::class, 'updateStoreStatus']);
+});
+Route::middleware('winsoft.role:technician')->group(function () {
+    Route::post('/technician/updateStatus/{id}', [TechnicianController::class, 'updateStatus']);
+    Route::get('/technician/jobHistory', [TechnicianController::class, 'jobHistory']);
+});
+Route::middleware('winsoft.role:staff')->group(function () {
+    Route::post('/staff/updateOrderStatus/{id}', [StaffController::class, 'updateOrderStatus']);
+    Route::get('/staff/productList', [StaffController::class, 'productList'])->name('staff.productList');
+    Route::get('/staff/productList/addProduct', [StaffController::class, 'addProduct'])->name('staff.addProduct');
+    Route::post('/staff/productList/store', [StaffController::class, 'storeProduct'])->name('staff.storeProduct');
+    Route::post('/staff/productList/status/{id}', [StaffController::class, 'updateProductStatus'])->name('staff.updateProductStatus');
+    Route::get('/staff/productList/edit/{id}', [StaffController::class, 'editProduct'])->name('staff.editProduct');
+    Route::post('/staff/productList/update/{id}', [StaffController::class, 'updateProduct'])->name('staff.updateProduct');
+    Route::get('/staff/categoryList', [StaffController::class, 'categoryList'])->name('staff.categoryList');
+    Route::get('/staff/categoryList/addCategory', [StaffController::class, 'addCategory'])->name('staff.addCategory');
+    Route::post('/staff/categoryList/store', [StaffController::class, 'storeCategory'])->name('staff.storeCategory');
+    Route::get('/staff/categoryList/edit/{id}', [StaffController::class, 'editCategory'])->name('staff.editCategory');
+    Route::post('/staff/categoryList/update/{id}', [StaffController::class, 'updateCategory'])->name('staff.updateCategory');
+    Route::post('/staff/categoryList/status/{id}', [StaffController::class, 'updateCategoryStatus'])->name('staff.updateCategoryStatus');
+    Route::delete('/staff/categoryList/{categoryId}/removeProduct/{productId}', [StaffController::class, 'removeProductFromCategory'])->name('staff.removeProductFromCategory');
+    Route::post('/staff/categoryList/{id}/assignProducts', [StaffController::class, 'assignProductsToCategory'])->name('staff.assignProductsToCategory');
+});
+Route::prefix('{role}/customerMessages')->where(['role' => 'staff|superadmin'])->middleware('winsoft.role:route')->group(function () {
     Route::get('/', [ContactMessageController::class, 'index'])->name('customerMessages.index');
     Route::get('/{id}', [ContactMessageController::class, 'show'])->whereNumber('id');
     Route::post('/{id}/read', [ContactMessageController::class, 'markRead'])->whereNumber('id');
@@ -127,18 +135,86 @@ Route::prefix('{role}/customerMessages')->where(['role' => 'staff|superadmin'])-
 Route::post('/payment/billplz/callback', [PaymentController::class, 'callback'])->name('payment.billplz.callback');
 Route::get('/payment/billplz/redirect', [PaymentController::class, 'redirect'])->name('payment.billplz.redirect');
 // Customer Payment Verification
-Route::post('/customer/payment/check/{orderId}', [PaymentController::class, 'checkStatus'])->whereNumber('orderId')->middleware('throttle:10,1')->name('customer.payment.check');
-Route::post('/customer/payment/cancel/{orderId}', [PaymentController::class, 'cancelOrder'])->whereNumber('orderId')->middleware('throttle:5,1')->name('customer.payment.cancel');
-Route::post('/customer/payment/processCancellation/{orderId}', [PaymentController::class, 'processCancellation'])->whereNumber('orderId')->middleware('throttle:5,1')->name('customer.payment.processCancellation');
-Route::post('/customer/payment/confirmCancellation/{orderId}', [PaymentController::class, 'confirmCancellation'])->whereNumber('orderId')->middleware('throttle:5,1')->name('customer.payment.confirmCancellation');
+Route::middleware('winsoft.role:customer')->group(function () {
+    Route::post('/customer/payment/check/{orderId}', [PaymentController::class, 'checkStatus'])->whereNumber('orderId')->middleware('throttle:10,1')->name('customer.payment.check');
+    Route::post('/customer/payment/cancel/{orderId}', [PaymentController::class, 'cancelOrder'])->whereNumber('orderId')->middleware('throttle:5,1')->name('customer.payment.cancel');
+    Route::post('/customer/payment/processCancellation/{orderId}', [PaymentController::class, 'processCancellation'])->whereNumber('orderId')->middleware('throttle:5,1')->name('customer.payment.processCancellation');
+    Route::post('/customer/payment/confirmCancellation/{orderId}', [PaymentController::class, 'confirmCancellation'])->whereNumber('orderId')->middleware('throttle:5,1')->name('customer.payment.confirmCancellation');
+});
 // Order Payment Verification
-Route::post('/{role}/orderPayment/{id}/verify', [PaymentManagementController::class, 'verify'])->where('role', 'superadmin|staff')->whereNumber('id')->middleware('throttle:10,1')->name('orderPayment.verify');
-Route::get('/{role}/orderPayment/{id}/transactions', [PaymentManagementController::class, 'transactions'])->where('role', 'superadmin|staff')->whereNumber('id')->middleware('throttle:15,1')->name('orderPayment.transactions');
-Route::post('/customer/order/{orderId}/refund', [RefundController::class, 'requestRefund'])->whereNumber('orderId')->middleware('throttle:5,1')->name('customer.refund.request');
-Route::post('/superadmin/orderRefund/{refundId}/review', [RefundController::class, 'reviewRefund'])->whereNumber('refundId')->middleware('throttle:10,1')->name('superadmin.refund.review');
-Route::post('/superadmin/orderRefund/{refundId}/process', [RefundController::class, 'startRefundProcessing'])->whereNumber('refundId')->middleware('throttle:10,1')->name('superadmin.refund.process');
-Route::post('/superadmin/orderRefund/{refundId}/complete', [RefundController::class, 'completeRefund'])->whereNumber('refundId')->middleware('throttle:5,1')->name('superadmin.refund.complete');
+Route::post(
+    '/{role}/orderPayment/{id}/verify',
+    [PaymentManagementController::class, 'verify']
+)
+    ->where('role', 'superadmin|staff')
+    ->whereNumber('id')
+    ->middleware(['winsoft.role:route', 'throttle:10,1'])
+    ->name('orderPayment.verify');
+
+Route::get(
+    '/{role}/orderPayment/{id}/transactions',
+    [PaymentManagementController::class, 'transactions']
+)
+    ->where('role', 'superadmin|staff')
+    ->whereNumber('id')
+    ->middleware(['winsoft.role:route', 'throttle:15,1'])
+    ->name('orderPayment.transactions');
+Route::post(
+    '/customer/order/{orderId}/refund',
+    [RefundController::class, 'requestRefund']
+)
+    ->whereNumber('orderId')
+    ->middleware(['winsoft.role:customer', 'throttle:5,1'])
+    ->name('customer.refund.request');
+
+Route::middleware('winsoft.role:superadmin')->group(function () {
+    Route::post(
+        '/superadmin/orderRefund/{refundId}/review',
+        [RefundController::class, 'reviewRefund']
+    )
+        ->whereNumber('refundId')
+        ->middleware('throttle:10,1')
+        ->name('superadmin.refund.review');
+
+    Route::post(
+        '/superadmin/orderRefund/{refundId}/process',
+        [RefundController::class, 'startRefundProcessing']
+    )
+        ->whereNumber('refundId')
+        ->middleware('throttle:10,1')
+        ->name('superadmin.refund.process');
+
+    Route::post(
+        '/superadmin/orderRefund/{refundId}/complete',
+        [RefundController::class, 'completeRefund']
+    )
+        ->whereNumber('refundId')
+        ->middleware('throttle:5,1')
+        ->name('superadmin.refund.complete');
+});
 // Customer Order Documents
-Route::get('/customer/order/{orderId}/invoice', [OrderDocumentController::class, 'invoice'])->whereNumber('orderId')->middleware('throttle:10,1')->name('customer.order.invoice');
-Route::get('/customer/order/{orderId}/receipt', [OrderDocumentController::class, 'receipt'])->whereNumber('orderId')->middleware('throttle:10,1')->name('customer.order.receipt');
-Route::get('/customer/order/{orderId}/refundReceipt', [OrderDocumentController::class, 'refundReceipt'])->whereNumber('orderId')->middleware('throttle:10,1')->name('customer.order.refundReceipt');
+Route::middleware('winsoft.role:customer')->group(function () {
+    Route::get(
+        '/customer/order/{orderId}/invoice',
+        [OrderDocumentController::class, 'invoice']
+    )
+        ->whereNumber('orderId')
+        ->middleware('throttle:10,1')
+        ->name('customer.order.invoice');
+
+    Route::get(
+        '/customer/order/{orderId}/receipt',
+        [OrderDocumentController::class, 'receipt']
+    )
+        ->whereNumber('orderId')
+        ->middleware('throttle:10,1')
+        ->name('customer.order.receipt');
+
+    Route::get(
+        '/customer/order/{orderId}/refundReceipt',
+        [OrderDocumentController::class, 'refundReceipt']
+    )
+        ->whereNumber('orderId')
+        ->middleware('throttle:10,1')
+        ->name('customer.order.refundReceipt');
+});
