@@ -454,6 +454,7 @@
                                     <div
                                         class="section-item"
                                         data-section-id="{{ $section->section_id }}"
+                                        data-section-type="{{ $section->section_type }}"
                                         data-is-active="{{ $section->is_active ? 'true' : 'false' }}"
                                     >
 
@@ -573,9 +574,24 @@
 
 
                                         <div class="section-preview-label">
-                                            Section ID: {{ $section->section_id }}
-                                            &nbsp;•&nbsp;
-                                            Drag using the handle to reorder
+                                            <div class="inline-edit-footer">
+                                                <span>
+                                                    Section ID: {{ $section->section_id }}
+                                                    &nbsp;•&nbsp;
+                                                    Drag using the handle to reorder
+                                                </span>
+
+                                                @if($section->is_active && in_array($section->section_type, ['hero', 'products', 'categories', 'featured'], true))
+                                                    <div class="inline-edit-actions">
+                                                        <span class="inline-edit-status">
+                                                            <i class="bi bi-pencil"></i> Click text to edit
+                                                        </span>
+                                                        <button type="button" class="btn btn-sm btn-success inline-save-btn" onclick="saveInlineSection(this)" disabled>
+                                                            <i class="bi bi-check-lg"></i> Save Text
+                                                        </button>
+                                                    </div>
+                                                @endif
+                                            </div>
                                         </div>
 
                                     </div>
@@ -628,6 +644,12 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
+    window.addEventListener('beforeunload', function(event) {
+        if(document.querySelector('.inline-modified')) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
+    });
 
     var sectionTypeData = {
 
@@ -713,7 +735,7 @@
     });
 
     $(document).ready(function() {
-
+        initializeInlineEditing();
         /*
         |--------------------------------------------------------------------------
         | Sortable Sections
@@ -786,6 +808,145 @@
     | Edit Section
     |--------------------------------------------------------------------------
     */
+    function initializeInlineEditing() {
+        $('.section-item').each(function() {
+            const card = $(this);
+            const type = card.attr('data-section-type');
+            const preview = card.find('.section-preview');
+
+            if(card.attr('data-is-active') !== 'true') {
+                return;
+            }
+
+            let selectors = {};
+
+            if(type === 'hero') {
+                selectors = {
+                    title: '.section-hero h1',
+                    subtitle: '.section-hero p',
+                    button_text: '.section-hero a.btn'
+                };
+            } else if(['products', 'categories', 'featured'].includes(type)) {
+                selectors = {
+                    heading: 'h2'
+                };
+            }
+
+            $.each(selectors, function(field, selector) {
+                const element = preview.find(selector).first();
+
+                if(!element.length) {
+                    return;
+                }
+
+                element
+                    .attr('contenteditable', 'plaintext-only')
+                    .attr('data-inline-field', field)
+                    .attr('title', 'Click to edit text')
+                    .addClass('inline-editable')
+                    .data('original-value', element.text().trim());
+
+                element.on('keydown', function(event) {
+                    if(event.key === 'Enter') {
+                        event.preventDefault();
+                        this.blur();
+                    }
+                });
+
+                element.on('drop', function(event) {
+                    event.preventDefault();
+                });
+
+                element.on('input', function() {
+                    const changed = $(this).text().trim() !== $(this).data('original-value');
+
+                    $(this).toggleClass('inline-modified', changed);
+
+                    const hasChanges = card.find('.inline-modified').length > 0;
+
+                    card.find('.inline-save-btn').prop('disabled', !hasChanges);
+
+                    card.find('.inline-edit-status')
+                        .toggleClass('is-modified', hasChanges)
+                        .text(hasChanges ? 'Unsaved changes' : 'Click text to edit');
+                });
+            });
+        });
+
+        $('#sections-container').on('click', '.section-preview a', function(event) {
+            event.preventDefault();
+        });
+    }
+
+    function saveInlineSection(button) {
+        const saveButton = $(button);
+        const card = saveButton.closest('.section-item');
+        const sectionId = card.attr('data-section-id');
+        const fields = {};
+
+        card.find('.inline-modified').each(function() {
+            fields[$(this).attr('data-inline-field')] = $(this).text().trim();
+        });
+
+        if(!Object.keys(fields).length) {
+            return;
+        }
+
+        saveButton.prop('disabled', true);
+
+        card.find('.inline-editable').attr('contenteditable', 'false');
+
+        card.find('.inline-edit-status').text('Saving...');
+
+        $.ajax({
+            url: "{{ url('/superadmin/section') }}/" + sectionId + "/inline",
+            method: 'POST',
+            contentType: 'application/json',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+            data: JSON.stringify({
+                fields: fields
+            }),
+
+            success: function(response) {
+                if(response.success) {
+                    $.each(response.fields, function(field, value) {
+                        const element = card.find('[data-inline-field="' + field + '"]');
+
+                        element.text(value)
+                            .data('original-value', value)
+                            .removeClass('inline-modified');
+                    });
+
+                    if(response.fields.heading !== undefined) {
+                        card.find('.section-title-area strong').text(response.fields.heading);
+                    }
+
+                    card.find('.inline-edit-status')
+                        .removeClass('is-modified')
+                        .text('Changes saved');
+
+                    showToast('Section text saved successfully!', 'success');
+                }
+            },
+
+            error: function() {
+                card.find('.inline-edit-status')
+                    .addClass('is-modified')
+                    .text('Unable to save changes');
+
+                showToast('Unable to save. Please check that the text is valid.', 'danger');
+            },
+
+            complete: function() {
+                card.find('.inline-editable').attr('contenteditable', 'plaintext-only');
+
+                saveButton.prop('disabled', card.find('.inline-modified').length === 0);
+            }
+        });
+    }
 
     function editSection(sectionId) {
 
@@ -930,10 +1091,15 @@
                 isActive === 'true'
             ) {
 
-                previewContent +=
-                    $(this)
-                    .find('.section-preview')
-                    .html();
+                const previewClone = $(this).find('.section-preview').clone();
+
+                previewClone.find('[contenteditable]')
+                    .removeAttr('contenteditable')
+                    .removeAttr('data-inline-field')
+                    .removeAttr('title')
+                    .removeClass('inline-editable inline-modified');
+
+                previewContent += previewClone.html();
 
             }
 

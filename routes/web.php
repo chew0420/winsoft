@@ -77,8 +77,6 @@ Route::middleware('winsoft.role:superadmin')->group(function () {
     Route::delete('/superadmin/categoryList/{categoryId}/removeProduct/{productId}', [SuperAdminController::class, 'removeProductFromCategory'])->name('superadmin.removeProductFromCategory');
     Route::post('/superadmin/categoryList/{id}/assignProducts', [SuperAdminController::class, 'assignProductsToCategory'])->name('superadmin.assignProductsToCategory');
     Route::get('/superadmin/pageList', [SuperAdminController::class, 'pageList'])->name('superadmin.pageList');
-    Route::get('/superadmin/webEditor/{id}', [SuperAdminController::class, 'webEditor'])->name('superadmin.webEditor');
-    Route::post('/superadmin/webEditor/saveEdit/{id}', [SuperAdminController::class, 'saveEdit'])->name('superadmin.saveEdit');
     Route::get('/superadmin/serviceRequestList', [SuperAdminController::class, 'serviceRequestList'])->name('superadmin.serviceRequestList');
     Route::post('/superadmin/serviceRequestList/assign/{id}', [SuperAdminController::class, 'assignTechnician']);
     Route::get('/superadmin/orderList', [SuperAdminController::class, 'orderList'])->name('superadmin.orderList');
@@ -86,6 +84,7 @@ Route::middleware('winsoft.role:superadmin')->group(function () {
     Route::get('/superadmin/pageBuilder/{id}', [SuperAdminController::class, 'webEditor'])->name('superadmin.pageBuilder');
     Route::post('/superadmin/page/{pageId}/addSection', [SuperAdminController::class, 'addSection'])->name('superadmin.addSection');
     Route::post('/superadmin/section/{sectionId}/update', [SuperAdminController::class, 'updateSection'])->name('superadmin.updateSection');
+    Route::post('/superadmin/section/{sectionId}/inline', [SuperAdminController::class, 'updateInlineSection'])->whereNumber('sectionId')->name('superadmin.updateInlineSection');
     Route::post('/superadmin/sections/reorder', [SuperAdminController::class, 'reorderSections'])->name('superadmin.reorderSections');
     Route::delete('/superadmin/section/{sectionId}/delete', [SuperAdminController::class, 'deleteSection'])->name('superadmin.deleteSection');
     Route::get('/superadmin/section/{sectionId}/edit', [SuperAdminController::class, 'getSectionEditor'])->name('superadmin.getSectionEditor');

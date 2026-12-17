@@ -696,8 +696,11 @@ class SuperAdminController extends Controller
         if(!session()->has('LoggedSuperadmin')) {
             return redirect('/login');
         }
-        
-        $pages = tbl_website_page::all();
+
+        $pages = tbl_website_page::whereIn('page_name', [
+            'Visitor Home Page',
+            'Customer Home Page'
+        ])->orderBy('page_id')->get();
 
         return view('superadmin.pageListPage.pageListPage', ['pages' => $pages]);
     }
@@ -896,44 +899,26 @@ class SuperAdminController extends Controller
             return redirect('/login');
         }
 
-        $page = tbl_website_page::find($id);
+        $page = tbl_website_page::where('page_id', $id)
+            ->whereIn('page_name', [
+                'Visitor Home Page',
+                'Customer Home Page'
+            ])->first();
 
         if(!$page) {
-            return redirect('/superadmin/pageList')->with('error', 'Page not found');
+            return redirect('/superadmin/pageList')
+                ->with('error', 'This page is not available for editing.');
         }
-        if($page->page_name == 'Visitor Home Page'||$page->page_name == 'Customer Home Page') {
-            $sections = tbl_page_section::where('page_id', $id)
-                ->orderBy('order')
-                ->get();
 
-            return view(
-                'superadmin.pageBuilder.pageBuilder',
-                [
-                    'page' => $page,
-                    'sections' => $sections
-                ]
-            );
-        }else{
-            $filePath = $page->file_path;
-            if(!view()->exists($filePath)) {
-                return redirect('/superadmin/pageList')->with('error', 'View file not found: ' . $filePath);
-            }
-            $view = view($filePath);
-            $fileContents = $view->render();
+        $sections = tbl_page_section::where('page_id', $page->page_id)
+            ->orderBy('order')
+            ->orderBy('section_id')
+            ->get();
 
-            // $originalRelativePath = str_replace('.', '/', trim($filePath));
-            // $absoluteBladePath = resource_path('views/' . $originalRelativePath . '.blade.php');
-            
-            // if(!file_exists($absoluteBladePath)) {
-            //     return redirect('/superadmin/pageList')->with('error', 'Blade file not found: ' . $absoluteBladePath);
-            // }
-
-            // $fileContents = File::get($absoluteBladePath);
-
-            $editableContent = $this->generateEditableHTML($fileContents);
-            return view('superadmin.editPage.editPage', ['editableContent' => $editableContent,'page' => $page]);
-        }
-        
+        return view('superadmin.pageBuilder.pageBuilder', [
+            'page' => $page,
+            'sections' => $sections
+        ]);
     }
 
     public function addSection(Request $request, $pageId){
@@ -1166,6 +1151,73 @@ class SuperAdminController extends Controller
             'success' => true,
             'message' => 'Section updated successfully!'
         ]);
+    }
+
+    public function updateInlineSection(Request $request, $sectionId){
+        if(!session()->has('LoggedSuperadmin')) {
+            abort(403);
+        }
+
+        return DB::transaction(function () use ($request, $sectionId) {
+            $section = tbl_page_section::where('section_id', $sectionId)
+                ->whereHas('page', function ($query) {
+                    $query->whereIn('page_name', [
+                        'Visitor Home Page',
+                        'Customer Home Page'
+                    ]);
+                })
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $allowedFields = match($section->section_type) {
+                'hero' => ['title', 'subtitle', 'button_text'],
+                'products', 'categories', 'featured' => ['heading'],
+                default => [],
+            };
+
+            if(empty($allowedFields)) {
+                return response()->json([
+                    'message' => 'This section does not support inline text editing.'
+                ], 422);
+            }
+
+            $rules = [
+                'fields' => 'required|array:'.implode(',', $allowedFields).'|min:1',
+            ];
+
+            foreach($allowedFields as $field) {
+                $rules['fields.'.$field] = match($field) {
+                    'subtitle' => 'sometimes|nullable|string|max:1000',
+                    'button_text' => 'sometimes|required|string|max:100',
+                    default => 'sometimes|required|string|max:255',
+                };
+            }
+
+            $validated = $request->validate($rules);
+            $content = $section->content ?? [];
+            $savedFields = [];
+
+            foreach($validated['fields'] as $field => $value) {
+                $value = trim($value ?? '');
+
+                if($field === 'heading') {
+                    $section->title = $value;
+                } else {
+                    $content[$field] = $value;
+                }
+
+                $savedFields[$field] = $value;
+            }
+
+            $section->content = $content;
+            $section->save();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Section text updated successfully.',
+                'fields' => $savedFields,
+            ]);
+        });
     }
 
     public function reorderSections(Request $request){

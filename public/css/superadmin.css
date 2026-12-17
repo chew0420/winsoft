@@ -7083,3 +7083,56 @@
     margin-top: 1cqw;
     color: #78716c;
 }
+
+/* Homepage Builder - Inline Text Editing */
+
+.section-preview .inline-editable {
+    cursor: text;
+    outline: 1px dashed transparent;
+    outline-offset: 4px;
+    border-radius: 4px;
+    min-height: 1em;
+    transition: outline-color 0.2s ease, background 0.2s ease;
+}
+
+.section-preview .inline-editable:hover {
+    outline-color: #60a5fa;
+}
+
+.section-preview .inline-editable:focus {
+    outline: 2px dashed #2563eb;
+}
+
+.section-preview .inline-editable.inline-modified {
+    outline-color: #f59e0b;
+}
+
+.inline-edit-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.inline-edit-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.inline-edit-status {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.inline-save-btn {
+    width: auto;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.inline-edit-status.is-modified {
+    color: #d97706;
+    font-weight: 600;
+}

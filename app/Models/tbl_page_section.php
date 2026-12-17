@@ -100,9 +100,7 @@ class tbl_page_section extends Model
 
         $html .= '<div class="container">';
 
-        $html .= '<h2 class="mb-4">'
-            .($this->title ?? 'Shop By Categories').
-            '</h2>';
+        $html .= '<h2 class="mb-4">'.e($this->title ?? 'Shop By Categories').'</h2>';
 
         $html .= '<div class="row">';
 
@@ -161,10 +159,10 @@ class tbl_page_section extends Model
         $html = '<div class="section-wrapper section-hero" data-section-id="'.$this->section_id.'">';
         $html .= '<div class="hero-banner" style="background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url(\''.asset($image).'\'); background-size: cover; background-position: center; padding: 100px 0; text-align: center; color: white;">';
         $html .= '<div class="container">';
-        $html .= '<h1 style="font-size: 48px; margin-bottom: 20px;">'.$title.'</h1>';
-        $html .= '<p style="font-size: 24px; margin-bottom: 30px;">'.$subtitle.'</p>';
+        $html .= '<h1 style="font-size: 48px; margin-bottom: 20px;">'.e($title).'</h1>';
+        $html .= '<p style="font-size: 24px; margin-bottom: 30px;">'.e($subtitle).'</p>';
         if($button_text && $button_url) {
-            $html .= '<a href="'.$button_url.'" class="btn btn-light btn-lg">'.$button_text.'</a>';
+            $html .= '<a href="'.e($this->resolveThemeUrl($button_url, $userType)).'" class="btn btn-light btn-lg">'.e($button_text).'</a>';
         }
         $html .= '</div>';
         $html .= '</div>';
