@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\tbl_user;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 
 class LoginController extends Controller
 {
@@ -15,31 +16,58 @@ class LoginController extends Controller
     }
 
     public function check(Request $request){
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string'
+        $validated = $request->validate([
+            'email' => 'required|email|max:255',
+            'password' => 'required|string|max:255'
         ]);
 
-        $request->session()->flush();
+        $email = trim($validated['email']);
+        $password = $validated['password'];
 
-        $email = $request->input('email');
-        $password = $request->input('password');
+        $throttleKey = 'winsoft-login:'.hash(
+            'sha256',
+            strtolower($email).'|'.$request->ip()
+        );
 
-        $userInfo = DB::table('tbl_user')->where('email', $email)->first();
+        if(RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
 
-        if(!$userInfo || !Hash::check($password, $userInfo->password)) {
-            return redirect()->back()->withInput($request->only('email'))->with('fail', 'Email or Password is Invalid!');
+            return redirect()->back()
+                ->withInput($request->only('email'))
+                ->with('fail', 'Too many login attempts. Please try again in '.$seconds.' seconds.');
         }
 
-        if(in_array($userInfo->role, ['admin', 'staff', 'technician'], true) && $userInfo->status !== 'active') {
-            return redirect()->back()->withInput($request->only('email'))->with('fail', 'Your account has been deactivated. Please contact the administrator.');
+        $userInfo = DB::table('tbl_user')
+            ->where('email', $email)
+            ->first();
+
+        if(!$userInfo || !Hash::check($password, $userInfo->password)) {
+            RateLimiter::hit($throttleKey, 60);
+
+            return redirect()->back()
+                ->withInput($request->only('email'))
+                ->with('fail', 'Email or Password is Invalid!');
         }
 
         if(!in_array($userInfo->role, ['customer', 'admin', 'staff', 'technician'], true)) {
-            return redirect()->back()->with('fail', 'Invalid account role.');
+            RateLimiter::hit($throttleKey, 60);
+
+            return redirect()->back()
+                ->with('fail', 'Invalid account role.');
         }
 
-        $request->session()->regenerate();
+        if($userInfo->status !== 'active') {
+            RateLimiter::hit($throttleKey, 60);
+
+            return redirect()->back()
+                ->withInput($request->only('email'))
+                ->with('fail', 'Your account has been deactivated. Please contact the administrator.');
+        }
+
+        RateLimiter::clear($throttleKey);
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return $this->handleSuccessfulLogin($request, $userInfo, $email);
     }

@@ -21,9 +21,9 @@ use App\Http\Controllers\OrderDocumentController;
 Route::get('/', [PageController::class, 'index'])->name('home');
 Route::get('/mainPage', [PageController::class, 'index']);
 Route::get('/login', [LoginController::class, 'index']);
-Route::post('/login',[LoginController::class,'check']);
+Route::post('/login', [LoginController::class, 'check'])->middleware('throttle:20,1,winsoft-login-route');
 Route::get('/register', [RegisterController::class, 'index']);
-Route::post('/register',[RegisterController::class,'store']);
+Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:5,1,winsoft-register-route');
 Route::get('/logout',[LogoutController::class,'logout']);
 Route::get('/customerHomePage',[HomePageController::class,'index']);
 Route::get('/superadminHomePage',[HomePageController::class,'index']);
@@ -132,72 +132,13 @@ Route::post('/customer/payment/cancel/{orderId}', [PaymentController::class, 'ca
 Route::post('/customer/payment/processCancellation/{orderId}', [PaymentController::class, 'processCancellation'])->whereNumber('orderId')->middleware('throttle:5,1')->name('customer.payment.processCancellation');
 Route::post('/customer/payment/confirmCancellation/{orderId}', [PaymentController::class, 'confirmCancellation'])->whereNumber('orderId')->middleware('throttle:5,1')->name('customer.payment.confirmCancellation');
 // Order Payment Verification
-Route::post(
-    '/{role}/orderPayment/{id}/verify',
-    [PaymentManagementController::class, 'verify']
-)
-    ->where('role', 'superadmin|staff')
-    ->whereNumber('id')
-    ->middleware('throttle:10,1')
-    ->name('orderPayment.verify');
-Route::get(
-    '/{role}/orderPayment/{id}/transactions',
-    [PaymentManagementController::class, 'transactions']
-)
-    ->where('role', 'superadmin|staff')
-    ->whereNumber('id')
-    ->middleware('throttle:15,1')
-    ->name('orderPayment.transactions');
-Route::post(
-    '/customer/order/{orderId}/refund',
-    [RefundController::class, 'requestRefund']
-)
-    ->whereNumber('orderId')
-    ->middleware('throttle:5,1')
-    ->name('customer.refund.request');
-Route::post(
-    '/superadmin/orderRefund/{refundId}/review',
-    [RefundController::class, 'reviewRefund']
-)
-    ->whereNumber('refundId')
-    ->middleware('throttle:10,1')
-    ->name('superadmin.refund.review');
-Route::post(
-    '/superadmin/orderRefund/{refundId}/process',
-    [RefundController::class, 'startRefundProcessing']
-)
-    ->whereNumber('refundId')
-    ->middleware('throttle:10,1')
-    ->name('superadmin.refund.process');
-
-Route::post(
-    '/superadmin/orderRefund/{refundId}/complete',
-    [RefundController::class, 'completeRefund']
-)
-    ->whereNumber('refundId')
-    ->middleware('throttle:5,1')
-    ->name('superadmin.refund.complete');
+Route::post('/{role}/orderPayment/{id}/verify', [PaymentManagementController::class, 'verify'])->where('role', 'superadmin|staff')->whereNumber('id')->middleware('throttle:10,1')->name('orderPayment.verify');
+Route::get('/{role}/orderPayment/{id}/transactions', [PaymentManagementController::class, 'transactions'])->where('role', 'superadmin|staff')->whereNumber('id')->middleware('throttle:15,1')->name('orderPayment.transactions');
+Route::post('/customer/order/{orderId}/refund', [RefundController::class, 'requestRefund'])->whereNumber('orderId')->middleware('throttle:5,1')->name('customer.refund.request');
+Route::post('/superadmin/orderRefund/{refundId}/review', [RefundController::class, 'reviewRefund'])->whereNumber('refundId')->middleware('throttle:10,1')->name('superadmin.refund.review');
+Route::post('/superadmin/orderRefund/{refundId}/process', [RefundController::class, 'startRefundProcessing'])->whereNumber('refundId')->middleware('throttle:10,1')->name('superadmin.refund.process');
+Route::post('/superadmin/orderRefund/{refundId}/complete', [RefundController::class, 'completeRefund'])->whereNumber('refundId')->middleware('throttle:5,1')->name('superadmin.refund.complete');
 // Customer Order Documents
-Route::get(
-    '/customer/order/{orderId}/invoice',
-    [OrderDocumentController::class, 'invoice']
-)
-    ->whereNumber('orderId')
-    ->middleware('throttle:10,1')
-    ->name('customer.order.invoice');
-
-Route::get(
-    '/customer/order/{orderId}/receipt',
-    [OrderDocumentController::class, 'receipt']
-)
-    ->whereNumber('orderId')
-    ->middleware('throttle:10,1')
-    ->name('customer.order.receipt');
-
-Route::get(
-    '/customer/order/{orderId}/refundReceipt',
-    [OrderDocumentController::class, 'refundReceipt']
-)
-    ->whereNumber('orderId')
-    ->middleware('throttle:10,1')
-    ->name('customer.order.refundReceipt');
+Route::get('/customer/order/{orderId}/invoice', [OrderDocumentController::class, 'invoice'])->whereNumber('orderId')->middleware('throttle:10,1')->name('customer.order.invoice');
+Route::get('/customer/order/{orderId}/receipt', [OrderDocumentController::class, 'receipt'])->whereNumber('orderId')->middleware('throttle:10,1')->name('customer.order.receipt');
+Route::get('/customer/order/{orderId}/refundReceipt', [OrderDocumentController::class, 'refundReceipt'])->whereNumber('orderId')->middleware('throttle:10,1')->name('customer.order.refundReceipt');

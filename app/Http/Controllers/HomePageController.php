@@ -294,10 +294,6 @@ class HomePageController extends Controller
             $status = 'all';
         }
 
-        if(!in_array($status, $allowedStatuses, true)) {
-            $status = 'all';
-        }
-
         $paymentMethods = tbl_order::whereNotNull('payment_method')
             ->distinct()
             ->orderBy('payment_method')

@@ -682,9 +682,6 @@ $(document).ready(function() {
 
             error: function(xhr) {
 
-                console.log('STATUS:', xhr.status);
-                console.log('RESPONSE:', xhr.responseText);
-
                 if(
                     xhr.responseJSON &&
                     xhr.responseJSON.errors
