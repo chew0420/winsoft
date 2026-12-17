@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Winsoft Solution</title>
+    <title>Winsoft Solutions</title>
     <link href="/css/staff.css" rel="stylesheet"/>
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -334,12 +334,8 @@
     <div class="om-notice">
         <i class="bi bi-info-circle"></i>
         <div>
-            <strong>Order Processing</strong>
-            <p>
-                Orders must have a verified payment record
-                before fulfilment. Use Verify Payment to
-                synchronize payment information with Billplz.
-            </p>
+            <strong>Automatic Payment Verification</strong>
+            <p>Successful FPX payments are automatically verified through Billplz. Verified orders are ready for fulfilment. Manual payment checks are only needed when payment information has not been synchronized or requires review.</p>
         </div>
     </div>
 </main>
@@ -678,62 +674,61 @@
 
                                 @endif
 
-                                    in_array(
-                                        $payment->gateway_status,
-                                        [
-                                            'creation_unknown',
-                                            'cancellation_verifying',
-                                            'reconciliation_required'
-                                        ],
-                                        true
-                                    )
-                                )
+                                    @php
+                                    $isCurrentGateway = $payment->gateway === 'billplz' &&
+                                        !empty($payment->gateway_bill_id) &&
+                                        $payment->gateway_environment === (config('billplz.sandbox') ? 'sandbox' : 'production');
 
-                                    <div class="alert alert-warning mt-3">
+                                    $isVerifiedPayment = $isCurrentGateway &&
+                                        $payment->status === 'completed' &&
+                                        $payment->gateway_status === 'paid' &&
+                                        $payment->verified_at !== null &&
+                                        $order->payment_status === 'paid' &&
+                                        $order->status !== 'cancelled' &&
+                                        $order->stock_released_at === null &&
+                                        (int) round($payment->amount * 100) === (int) round($order->total_price * 100);
 
-                                        <strong>
-                                            <i class="bi bi-shield-exclamation"></i>
-                                            Payment Requires Review
-                                        </strong>
+                                    $requiresPaymentReview = in_array($payment->gateway_status, [
+                                        'creating',
+                                        'creation_unknown',
+                                        'cancellation_requested',
+                                        'cancellation_verifying',
+                                        'reconciliation_required'
+                                    ], true) || ($payment->status === 'pending' && $payment->gateway_status === 'deleted');
 
-                                        <p class="mb-0 mt-2">
+                                    $canCheckPayment = $isCurrentGateway &&
+                                        (in_array($payment->status, ['pending', 'failed'], true) ||
+                                        ($payment->status === 'expired' && $requiresPaymentReview));
+                                @endphp
 
-                                            The payment status could not be fully
-                                            confirmed. Verify the transaction before
-                                            taking further action.
-
-                                        </p>
-
+                                @if($isVerifiedPayment)
+                                    <div class="alert alert-success mt-3 mb-3">
+                                        <strong><i class="bi bi-shield-check"></i> Payment Verified</strong>
+                                        <p class="mb-0 mt-2">Payment has been successfully verified through Billplz. No additional payment verification is required.</p>
                                     </div>
-
+                                @elseif($requiresPaymentReview || ($payment->status === 'completed' && !$isVerifiedPayment))
+                                    <div class="alert alert-warning mt-3 mb-3">
+                                        <strong><i class="bi bi-shield-exclamation"></i> Payment Requires Review</strong>
+                                        <p class="mb-0 mt-2">This payment requires further reconciliation. Do not proceed with fulfilment until the payment issue has been resolved.</p>
+                                    </div>
+                                @elseif($payment->status === 'refunded')
+                                    <div class="alert alert-info mt-3 mb-3">
+                                        <strong><i class="bi bi-arrow-counterclockwise"></i> Payment Refunded</strong>
+                                        <p class="mb-0 mt-2">This payment has been refunded. No additional payment verification is required.</p>
+                                    </div>
                                 @endif
 
-                                @if(
-                                    $payment->gateway === 'billplz' &&
-                                    $payment->gateway_bill_id &&
-                                    $payment->gateway_environment ===
-                                        (config('billplz.sandbox')
-                                            ? 'sandbox'
-                                            : 'production')
-                                )
-                                    @if($payment->status !== 'refunded')
-                                        <form method="POST"
-                                            action="{{ route(
-                                                'orderPayment.verify',
-                                                [
-                                                    'role' => $paymentRole,
-                                                    'id' => $payment->payment_id
-                                                ]
-                                            ) }}"
-                                            class="mt-3 mb-3">
-                                            @csrf
-                                            <button type="submit"
-                                                    class="pm-outline-btn">
-                                                <i class="bi bi-arrow-repeat"></i>
-                                                Verify Payment
-                                            </button>
-                                        </form>
-                                    @endif
+                                @if($canCheckPayment)
+                                    <form method="POST" action="{{ route('orderPayment.verify', ['role' => $paymentRole, 'id' => $payment->payment_id]) }}" class="mt-3 mb-3">
+                                        @csrf
+                                        <button type="submit" class="pm-outline-btn">
+                                            <i class="bi bi-arrow-repeat"></i>
+                                            {{ $requiresPaymentReview ? 'Verify Payment' : 'Check Payment Status' }}
+                                        </button>
+                                    </form>
+                                @endif
+
+                                @if($isCurrentGateway)
                                     @include('shared.orderPayment.transactionHistory')
                                 @endif
 
