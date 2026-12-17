@@ -14,14 +14,14 @@ class OrderPaymentService
             : 'production';
     }
 
-    public static function reviewStatuses(): array
-    {
+    public static function reviewStatuses(): array {
         return [
             'creating',
             'creation_unknown',
             'cancellation_requested',
             'cancellation_verifying',
-            'reconciliation_required'
+            'reconciliation_required',
+            'verification_failed'
         ];
     }
 

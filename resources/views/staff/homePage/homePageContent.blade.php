@@ -685,13 +685,11 @@
                                         $order->stock_released_at === null &&
                                         (int) round($payment->amount * 100) === (int) round($order->total_price * 100);
 
-                                    $requiresPaymentReview = in_array($payment->gateway_status, [
-                                        'creating',
-                                        'creation_unknown',
-                                        'cancellation_requested',
-                                        'cancellation_verifying',
-                                        'reconciliation_required'
-                                    ], true) || ($payment->status === 'pending' && $payment->gateway_status === 'deleted');
+                                    $requiresPaymentReview = in_array(
+                                        $payment->gateway_status,
+                                        \App\Services\OrderPaymentService::reviewStatuses(),
+                                        true
+                                    ) || ($payment->status === 'pending' && $payment->gateway_status === 'deleted');
 
                                     $canCheckPayment = $isCurrentGateway &&
                                         (in_array($payment->status, ['pending', 'failed'], true) ||

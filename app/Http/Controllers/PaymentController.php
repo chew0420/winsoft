@@ -226,7 +226,38 @@ class PaymentController extends Controller
         }
     }
 
-    public function synchronizePayment(tbl_payment $payment,BillplzService $billplz): tbl_payment {
+    public function synchronizePayment(tbl_payment $payment, BillplzService $billplz): tbl_payment {
+        try {
+            return $this->synchronizePaymentFromGateway($payment, $billplz);
+
+        } catch (\Throwable $e) {
+
+            try {
+                if (
+                    $payment->gateway === 'billplz' &&
+                    $payment->gateway_environment === $billplz->environment() &&
+                    !empty($payment->gateway_bill_id)
+                ) {
+                    tbl_payment::where('payment_id', $payment->payment_id)
+                        ->where('gateway', 'billplz')
+                        ->where('gateway_environment', $payment->gateway_environment)
+                        ->where('gateway_bill_id', $payment->gateway_bill_id)
+                        ->whereIn('status', ['pending', 'failed'])
+                        ->whereIn('gateway_status', ['due', 'unknown', 'verification_failed'])
+                        ->update([
+                            'gateway_status' => 'verification_failed',
+                            'failure_reason' => 'Payment verification failed. Further verification is required.'
+                        ]);
+                }
+            } catch (\Throwable $markError) {
+                report($markError);
+            }
+
+            throw $e;
+        }
+    }
+
+    private function synchronizePaymentFromGateway(tbl_payment $payment, BillplzService $billplz): tbl_payment {
         if (
             $payment->gateway !== 'billplz' ||
             $payment->gateway_environment !== $billplz->environment()
@@ -259,6 +290,21 @@ class PaymentController extends Controller
         ) {
             throw new RuntimeException(
                 'Bill amount mismatch.'
+            );
+        }
+
+        $billPaid = $bill['paid'] ?? null;
+        $billState = $bill['state'] ?? null;
+
+        if (
+            !is_bool($billPaid) ||
+            !in_array($billState, ['due', 'paid', 'deleted'], true) ||
+            ($billPaid && $billState !== 'paid') ||
+            (!$billPaid && $billState === 'paid') ||
+            (!$billPaid && (int) ($bill['paid_amount'] ?? -1) !== 0)
+        ) {
+            throw new RuntimeException(
+                'Unexpected Billplz payment status.'
             );
         }
 
@@ -313,6 +359,10 @@ class PaymentController extends Controller
                 throw new RuntimeException(
                     'Order amount mismatch.'
                 );
+            }
+
+            if ($lockedPayment->gateway_status === 'verification_failed') {
+                $lockedPayment->failure_reason = null;
             }
 
             $cancellationStates = [
