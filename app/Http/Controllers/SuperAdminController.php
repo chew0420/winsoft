@@ -1610,25 +1610,26 @@ class SuperAdminController extends Controller
         $paymentMethod = $request->query('payment_method', 'all');
         $paymentStatus = $request->query('payment_status', 'all');
 
-        $orderStatuses = [
-            'pending',
-            'processing',
-            'shipped',
-            'delivered',
-            'completed',
-            'cancelled'
+        $statusAliases = [
+            'pending' => 'to_pay',
+            'processing' => 'to_ship',
+            'shipped' => 'to_receive',
+            'delivered' => 'to_receive'
         ];
 
-        $allowedStatuses = array_merge(
-            [
-                'all',
-                'to_pay',
-                'to_ship',
-                'to_receive',
-                'payment_review'
-            ],
-            $orderStatuses
-        );
+        $status = is_string($status) ? $status : 'all';
+        $status = $statusAliases[$status] ?? $status;
+
+        $allowedStatuses = [
+            'all',
+            'to_pay',
+            'to_ship',
+            'to_receive',
+            'completed',
+            'cancelled',
+            'refunds',
+            'payment_review'
+        ];
 
         if(!in_array($status, $allowedStatuses, true)) {
             $status = 'all';
@@ -1652,73 +1653,73 @@ class SuperAdminController extends Controller
             $paymentStatus = 'all';
         }
 
-        $counts = [
-            'all' => tbl_order::count(),
+        $applyOrderFilter = function($query, $filter) {
+            switch($filter) {
+                case 'to_pay':
+                    $query->whereIn('payment_status', ['unpaid', 'failed'])
+                        ->where('status', 'pending');
+                    break;
 
-            'to_pay' => tbl_order::whereIn(
-                'payment_status',
-                ['unpaid', 'failed']
-            )
-                ->where('status', 'pending')
-                ->count(),
+                case 'to_ship':
+                    $query->whereIn('status', ['pending', 'processing'])
+                        ->where('payment_status', 'paid')
+                        ->whereNull('stock_released_at')
+                        ->whereNotIn('order_id', OrderPaymentService::reviewOrderIds())
+                        ->whereDoesntHave('refunds', function($refund) {
+                            $refund->whereIn('tbl_refund.status', [
+                                'requested',
+                                'approved',
+                                'processing',
+                                'failed',
+                                'completed'
+                            ]);
+                        });
+                    break;
 
-            'to_ship' => tbl_order::whereIn(
-                'status',
-                ['pending', 'processing']
-            )
-                ->where('payment_status', 'paid')
-                ->count(),
+                case 'to_receive':
+                    $query->whereIn('status', ['shipped', 'delivered']);
+                    break;
 
-            'to_receive' => tbl_order::whereIn(
-                'status',
-                ['shipped', 'delivered']
-            )->count(),
+                case 'completed':
+                    $query->where('status', 'completed');
+                    break;
 
-            'payment_review' => tbl_order::whereIn(
-                'order_id',
-                OrderPaymentService::reviewOrderIds()
-            )->count()
-        ];
+                case 'cancelled':
+                    $query->where('status', 'cancelled');
+                    break;
 
-        foreach($orderStatuses as $orderStatus) {
-            $counts[$orderStatus] = tbl_order::where('status', $orderStatus)->count();
+                case 'refunds':
+                    $query->whereHas('refunds');
+                    break;
+
+                case 'payment_review':
+                    $query->whereIn('order_id', OrderPaymentService::reviewOrderIds());
+                    break;
+
+                case 'all':
+                default:
+                    break;
+            }
+
+            return $query;
+        };
+
+        $counts = [];
+
+        foreach($allowedStatuses as $orderStatus) {
+            $counts[$orderStatus] = $applyOrderFilter(
+                tbl_order::query(),
+                $orderStatus
+            )->count();
         }
 
-        $query = tbl_order::with(['payments', 'refunds.reviewer', 'refunds.completedBy']);
+        $query = tbl_order::with([
+            'payments',
+            'refunds.reviewer',
+            'refunds.completedBy'
+        ]);
 
-        switch($status) {
-            case 'to_pay':
-                $query->whereIn(
-                    'payment_status',
-                    ['unpaid', 'failed']
-                )->where('status', 'pending');
-                break;
-
-            case 'to_ship':
-                $query->whereIn(
-                    'status',
-                    ['pending', 'processing']
-                )->where('payment_status', 'paid');
-                break;
-
-            case 'payment_review':
-                $query->whereIn(
-                    'order_id',
-                    OrderPaymentService::reviewOrderIds()
-                );
-                break;
-
-            case 'to_receive':
-                $query->whereIn('status', ['shipped', 'delivered']);
-                break;
-
-            case 'all':
-                break;
-
-            default:
-                $query->where('status', $status);
-                break;
-        }
+        $applyOrderFilter($query, $status);
 
         if($paymentMethod !== 'all') {
             $query->where('payment_method', $paymentMethod);

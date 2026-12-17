@@ -236,12 +236,9 @@
                 'to_pay' => 'To Pay',
                 'to_ship' => 'To Ship',
                 'to_receive' => 'To Receive',
-                'pending' => 'Pending',
-                'processing' => 'Processing',
-                'shipped' => 'Shipped',
-                'delivered' => 'Delivered',
                 'completed' => 'Completed',
                 'cancelled' => 'Cancelled',
+                'refunds' => 'Refunds',
                 'payment_review' => 'Requires Review'
             ] as $value => $label)
                 <a href="{{ url($baseUrl).'?'.http_build_query(['status' => $value, 'search' => $search, 'payment_method' => $currentPaymentMethod, 'payment_status' => $currentPaymentStatus]) }}" class="om-tab {{ $current_status === $value ? 'active' : '' }}">
