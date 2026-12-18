@@ -1,18 +1,5 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Winsoft Solution</title>
-    <link href="/css/superadmin.css" rel="stylesheet"/>
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-</head>
-<body>
-    <div class="d-flex">
-        <div class="main-content p-4" style="width: 100%; min-width: 0;">
+<div class="d-flex">
+        <main class="main-content pl-page sr-page">
 
             @foreach(['success', 'error'] as $messageType)
                 @if(session()->has($messageType))
@@ -31,10 +18,16 @@
                 </div>
             @endif
 
-            <div class="welcome-banner p-4 mb-4">
-                <h2><i class="bi bi-tools"></i> Service Request Management</h2>
-                <p class="mb-0">Manage repair bookings, technician assignments and service progress.</p>
-            </div>
+            <nav class="pl-breadcrumb" aria-label="Breadcrumb">
+                <a href="{{ url('/superadminHomePage') }}">Dashboard</a><i class="bi bi-chevron-right"></i><span>Service Requests</span>
+            </nav>
+            <section class="pl-banner">
+                <div class="pl-banner-content">
+                    <h1>Service Request Management</h1>
+                    <p>Manage repair bookings, technician assignments and service progress.</p>
+                </div>
+                <div class="pl-banner-icon"><i class="bi bi-tools"></i></div>
+            </section>
 
             @php
                 $statusLabels = [
@@ -56,31 +49,26 @@
                 ];
             @endphp
 
-            {{-- Statistics --}}
-            <div class="row g-3 mb-4">
+            @php
+                $statusIcons = ['all' => 'bi-clipboard-data', 'pending' => 'bi-clock', 'confirmed' => 'bi-person-check', 'in-progress' => 'bi-tools', 'completed' => 'bi-check-circle', 'cancelled' => 'bi-x-circle'];
+            @endphp
+
+            <div class="sr-stats">
                 @foreach($statusLabels as $key => $label)
-                    <div class="col-6 col-md-4 col-xl-2">
-                        <a href="{{ url('/superadmin/serviceRequestList?status='.$key) }}" class="text-decoration-none">
-                            <div class="card h-100 {{ $current_status == $key ? 'border-primary' : '' }}">
-                                <div class="card-body">
-                                    <small class="text-muted">{{ $label }}</small>
-                                    <h3 class="mt-2 mb-0 text-{{ $statusColors[$key] }}">{{ $counts[$key] }}</h3>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
+                    <a href="{{ url('/superadmin/serviceRequestList?status='.$key) }}" class="sr-stat {{ $current_status == $key ? 'sr-stat-active' : '' }}" @if($current_status == $key) aria-current="page" @endif>
+                        <div class="sr-stat-icon sr-tone-{{ $statusColors[$key] }}"><i class="bi {{ $statusIcons[$key] }}"></i></div>
+                        <div><span>{{ $label }}</span><strong>{{ $counts[$key] }}</strong></div>
+                    </a>
                 @endforeach
             </div>
 
-            {{-- Requests Table --}}
-            <div class="card">
-                <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-3 p-3">
-                    <h5 class="mb-0">{{ $statusLabels[$current_status] }}</h5>
-                    <input type="text" class="form-control" id="requestSearch" placeholder="Search service requests..." style="max-width: 260px;">
+            <section class="pl-workspace sr-workspace">
+                <div class="pl-workspace-header">
+                    <div><h2>{{ $statusLabels[$current_status] }}</h2><p>{{ $requests->count() }} service requests</p></div>
+                    <div class="pl-search"><i class="bi bi-search"></i><input type="search" id="requestSearch" placeholder="Search service requests..." aria-label="Search service requests"></div>
                 </div>
-
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
+                    <table class="table sr-table align-middle mb-0">
                         <thead class="table-light">
                             <tr>
                                 <th>ID</th>
@@ -117,10 +105,10 @@
 
                                     <td>
                                         @if($service->service_option == 'walk-in')
-                                            <span class="badge bg-secondary">Walk-in</span><br>
+                                            <span class="sr-pill sr-tone-secondary">Walk-in</span><br>
                                             <small>{{ $service->service_location ?? 'Not specified' }}</small>
                                         @else
-                                            <span class="badge bg-info">On-Site</span><br>
+                                            <span class="sr-pill sr-tone-info">On-Site</span><br>
                                             <small>{{ \Illuminate\Support\Str::limit($service->address ?? '', 35) }}</small>
                                         @endif
                                     </td>
@@ -130,20 +118,20 @@
                                     </td>
 
                                     <td>
-                                        <span class="badge text-bg-{{ $statusColors[$service->status] ?? 'secondary' }}">
+                                        <span class="sr-pill sr-tone-{{ $statusColors[$service->status] ?? 'secondary' }}">
                                             {{ $statusLabels[$service->status] ?? $service->status }}
                                         </span>
                                     </td>
 
                                     <td>
-                                        <div class="d-flex gap-2">
-                                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#requestView{{ $service->request_id }}">
+                                        <div class="sr-actions">
+                                            <button type="button" class="sr-btn sr-btn-outline" data-bs-toggle="modal" data-bs-target="#requestView{{ $service->request_id }}">
                                                 <i class="bi bi-eye"></i> View
                                             </button>
 
                                             @if(in_array($service->status, ['pending', 'confirmed']))
-                                                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#assignModal{{ $service->request_id }}">
-                                                    {{ $service->technician_id ? 'Reassign' : 'Assign' }}
+                                                <button type="button" class="sr-btn sr-btn-primary" data-bs-toggle="modal" data-bs-target="#assignModal{{ $service->request_id }}">
+                                                    <i class="bi bi-person-plus"></i> {{ $service->technician_id ? 'Reassign' : 'Assign' }}
                                                 </button>
                                             @endif
                                         </div>
@@ -164,18 +152,18 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </section>
 
             {{-- Modals --}}
             @foreach($requests as $service)
 
                 {{-- View Details --}}
-                <div class="modal fade" id="requestView{{ $service->request_id }}" tabindex="-1">
+                <div class="modal fade sr-modal" id="requestView{{ $service->request_id }}" tabindex="-1">
                     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
                         <div class="modal-content">
                             <div class="modal-header">
-                                <h5 class="modal-title">Service Request #{{ $service->request_id }}</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                <div class="sr-modal-title"><div class="sr-modal-icon"><i class="bi bi-clipboard-check"></i></div><div><h5 class="modal-title">Service Request #{{ $service->request_id }}</h5><p>Customer, appointment and repair information</p></div></div>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                             </div>
 
                             <div class="modal-body">
@@ -220,7 +208,7 @@
                             </div>
 
                             <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                <button type="button" class="sr-btn sr-btn-outline" data-bs-dismiss="modal">Close</button>
                             </div>
                         </div>
                     </div>
@@ -228,21 +216,27 @@
 
                 {{-- Assign Technician --}}
                 @if(in_array($service->status, ['pending', 'confirmed']))
-                    <div class="modal fade" id="assignModal{{ $service->request_id }}" tabindex="-1">
+                    <div class="modal fade sr-modal" id="assignModal{{ $service->request_id }}" tabindex="-1">
                         <div class="modal-dialog modal-dialog-centered">
                             <div class="modal-content">
                                 <form method="post" action="{{ url('/superadmin/serviceRequestList/assign/'.$service->request_id) }}">
                                     @csrf
 
                                     <div class="modal-header">
-                                        <h5 class="modal-title">Assign Technician #{{ $service->request_id }}</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        <div class="sr-modal-title"><div class="sr-modal-icon"><i class="bi bi-person-check"></i></div><div><h5 class="modal-title">{{ $service->technician_id ? 'Reassign Technician' : 'Assign Technician' }}</h5><p>Service request #{{ $service->request_id }}</p></div></div>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                     </div>
 
                                     <div class="modal-body">
+                                        <div class="sr-assignment-summary">
+                                            <div><span>Customer</span><strong>{{ $service->user->name ?? 'Unknown' }}</strong></div>
+                                            <div><span>Device</span><strong>{{ $service->device_type }} {{ $service->device_brand }} {{ $service->device_model }}</strong></div>
+                                            <div><span>Service</span><strong>{{ $service->service_type ?? '-' }}</strong></div>
+                                            <div><span>Current technician</span><strong>{{ $service->technician->name ?? 'Not Assigned' }}</strong></div>
+                                        </div>
                                         <div class="mb-3">
-                                            <label class="form-label">Select Technician</label>
-                                            <select name="technician_id" class="form-select" required>
+                                            <label class="form-label" for="technician{{ $service->request_id }}">Select Technician</label>
+                                            <select id="technician{{ $service->request_id }}" name="technician_id" class="form-select" required>
                                                 <option value="">Select Technician</option>
                                                 @foreach($technicians as $technician)
                                                     <option value="{{ $technician->user_id }}" {{ $service->technician_id == $technician->user_id ? 'selected' : '' }}>{{ $technician->name }}</option>
@@ -251,18 +245,20 @@
                                         </div>
 
                                         <div class="mb-3">
-                                            <label class="form-label">Quotation (RM)</label>
-                                            <input type="number" name="quotation" class="form-control" min="0" max="99999999.99" step="0.01" value="{{ $service->quotation }}" placeholder="Optional estimated cost">
+                                            <label class="form-label" for="quotation{{ $service->request_id }}">Quotation (RM) <span class="sr-optional">(optional)</span></label>
+                                            <input id="quotation{{ $service->request_id }}" type="number" name="quotation" class="form-control" min="0" max="99999999.99" step="0.01" value="{{ $service->quotation }}" placeholder="Optional estimated cost">
                                         </div>
 
-                                        <div class="alert alert-info mb-0">
-                                            Assigning a technician will confirm this service request.
-                                        </div>
+                                        @if($technicians->isEmpty())
+                                            <div class="sr-notice sr-notice-warning"><i class="bi bi-exclamation-circle"></i><span>No active technicians are available for assignment.</span></div>
+                                        @else
+                                            <div class="sr-notice"><i class="bi bi-info-circle"></i><span>{{ $service->technician_id ? 'The selected technician will replace the current assignment.' : 'Assigning a technician will confirm this service request.' }}</span></div>
+                                        @endif
                                     </div>
 
                                     <div class="modal-footer">
-                                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                                        <button type="submit" class="btn btn-primary">Confirm Assignment</button>
+                                        <button type="button" class="sr-btn sr-btn-outline" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="sr-btn sr-btn-primary" @if($technicians->isEmpty()) disabled @endif><i class="bi bi-check2"></i> {{ $service->technician_id ? 'Confirm Reassignment' : 'Confirm Assignment' }}</button>
                                     </div>
                                 </form>
                             </div>
@@ -271,7 +267,7 @@
                 @endif
 
             @endforeach
-        </div>
+        </main>
     </div>
 
     <script>
@@ -290,5 +286,3 @@
             document.getElementById('noMatchingRequests').style.display = rows.length > 0 && visibleCount === 0 ? '' : 'none';
         });
     </script>
-</body>
-</html>
