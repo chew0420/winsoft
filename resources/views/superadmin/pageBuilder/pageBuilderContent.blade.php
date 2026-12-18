@@ -1,618 +1,277 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Page Builder | {{ $websiteSettings->website_name }}</title>
-    @include('shared.favicon')
-    <link href="/css/superadmin.css" rel="stylesheet"/>
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <style>
-        /* =========================================
-        PAGE BUILDER - SECTION CARD
-        ========================================= */
-
-        .section-item {
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 12px;
-            margin-bottom: 20px;
-            overflow: hidden;
-            position: relative;
-
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
-
-            transition: all 0.25s ease;
-        }
-
-        .section-item:hover {
-            border-color: #cbd5e1;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-        }
-
-
-        /* =========================================
-        SORTING STATE
-        ========================================= */
-
-        .section-item.ui-sortable-helper {
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.18);
-            transform: rotate(0.5deg);
-        }
-
-        .section-placeholder {
-            height: 140px;
-
-            border: 2px dashed #0d6efd;
-            border-radius: 12px;
-
-            background: rgba(13, 110, 253, 0.05);
-
-            margin-bottom: 20px;
-        }
-
-
-        /* =========================================
-        SECTION TOOLBAR
-        ========================================= */
-
-        .section-toolbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            padding: 14px 16px;
-
-            background: #f8fafc;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .section-toolbar-left {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-
-        /* =========================================
-        DRAG HANDLE
-        ========================================= */
-
-        .drag-handle {
-            cursor: grab;
-
-            width: 30px;
-            height: 38px;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            color: #94a3b8;
-
-            font-size: 20px;
-
-            flex-shrink: 0;
-
-            transition: color 0.2s ease;
-        }
-
-        .drag-handle:hover {
-            color: #0d6efd;
-        }
-
-        .drag-handle:active {
-            cursor: grabbing;
-        }
-
-
-        /* =========================================
-        SECTION TYPE ICON
-        ========================================= */
-
-        .section-type-icon {
-            width: 38px;
-            height: 38px;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            flex-shrink: 0;
-
-            border-radius: 8px;
-
-            background: #eef2ff;
-            color: #4f46e5;
-
-            font-size: 18px;
-        }
-
-
-        /* =========================================
-        SECTION TITLE
-        ========================================= */
-
-        .section-title-area {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .section-title-area strong {
-            font-size: 15px;
-            color: #1f2937;
-        }
-
-        .section-type-label {
-            font-size: 12px;
-            color: #6b7280;
-            margin-top: 2px;
-        }
-
-
-        /* =========================================
-        STATUS BADGE
-        ========================================= */
-
-        .badge-status {
-            font-size: 11px;
-            padding: 4px 8px;
-            margin-left: 6px;
-        }
-
-
-        /* =========================================
-        ACTION BUTTONS
-        ========================================= */
-
-        .section-toolbar .actions {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .section-toolbar .actions button {
-            margin: 0;
-        }
-
-
-        /* =========================================
-        SECTION PREVIEW
-        ========================================= */
-
-        .section-preview {
-            padding: 20px;
-
-            background: #ffffff;
-
-            min-height: 120px;
-            max-height: 420px;
-
-            overflow: auto;
-        }
-
-        /*
-        Keep preview images responsive,
-        but do not force a fixed height.
-        */
-        .section-preview img {
-            max-width: 100%;
-        }
-
-
-        /* =========================================
-        PREVIEW FOOTER
-        ========================================= */
-
-        .section-preview-label {
-            padding: 8px 16px;
-
-            background: #f9fafb;
-            border-top: 1px solid #f0f0f0;
-
-            font-size: 12px;
-            color: #94a3b8;
-        }
-
-
-        /* =========================================
-        ADD SECTION SIDEBAR
-        ========================================= */
-
-        .sidebar-form .form-control {
-            margin-bottom: 15px;
-        }
-
-        .section-type-info {
-            display: flex;
-            align-items: flex-start;
-            gap: 12px;
-
-            padding: 14px;
-
-            background: #f8fafc;
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
-        }
-
-        .section-type-info-icon {
-            width: 38px;
-            height: 38px;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            flex-shrink: 0;
-
-            border-radius: 8px;
-
-            background: #eef2ff;
-            color: #4f46e5;
-
-            font-size: 18px;
-        }
-
-        .section-type-info strong {
-            display: block;
-
-            color: #1f2937;
-
-            font-size: 14px;
-
-            margin-bottom: 3px;
-        }
-
-        .section-type-info p {
-            color: #6b7280;
-
-            font-size: 12px;
-            line-height: 1.5;
-        }
-    </style>
-</head>
-<body>
-    <div class="d-flex">
-        <div class="main-content p-4" style="width: 100%;">
-            <div class="welcome-banner p-4 mb-4">
-                <h2><i class="bi bi-pencil"></i> Editing... {{ $page->page_name }}</h2>
+@php
+    $totalSections = $sections->count();
+    $activeSections = $sections->filter(fn($section) => (bool) $section->is_active)->count();
+@endphp
+
+<div class="d-flex">
+    <main class="main-content pl-page pb-page">
+        <nav class="pl-breadcrumb" aria-label="Breadcrumb">
+            <a href="{{ url('/superadminHomePage') }}">Dashboard</a>
+            <i class="bi bi-chevron-right"></i>
+            <a href="{{ url('/superadmin/pageList') }}">Website Pages</a>
+            <i class="bi bi-chevron-right"></i>
+            <span>Page Builder</span>
+        </nav>
+
+        <section class="pl-banner pb-banner">
+            <div class="pl-banner-content">
+                <span>WEBSITE MANAGEMENT</span>
+                <h1>{{ $page->page_name }}</h1>
+                <p>Customize homepage content, arrange sections and preview website templates.</p>
             </div>
-            <div class="container-fluid mt-4">
-                <div class="row">
-                    <!-- Sidebar -->
-                    <div class="col-md-3">
-                        <div class="card sidebar-form">
-                            <div class="card shadow-sm border-0">
-                                <div class="card-body">
+            <div class="pl-banner-icon"><i class="bi bi-layout-text-window-reverse"></i></div>
+        </section>
 
-                                    <div class="mb-4">
-                                        <h5 class="mb-1">
-                                            <i class="bi bi-plus-square me-1"></i>
-                                            Add New Section
-                                        </h5>
+        <div class="pl-stats-grid pb-stats">
+            <div class="pl-stat-card">
+                <div class="pl-stat-icon pl-icon-dark"><i class="bi bi-stack"></i></div>
+                <div><span>Total Sections</span><h3>{{ $totalSections }}</h3></div>
+            </div>
+            <div class="pl-stat-card">
+                <div class="pl-stat-icon pl-icon-blue"><i class="bi bi-eye"></i></div>
+                <div><span>Active Sections</span><h3>{{ $activeSections }}</h3></div>
+            </div>
+            <div class="pl-stat-card">
+                <div class="pl-stat-icon pl-icon-purple"><i class="bi bi-eye-slash"></i></div>
+                <div><span>Hidden Sections</span><h3>{{ $totalSections - $activeSections }}</h3></div>
+            </div>
+        </div>
 
-                                        <p class="text-muted small mb-0">
-                                            Choose a section type and add it to the page.
-                                        </p>
-                                    </div>
+        @if(session('success'))
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                {{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+        @if(session('error'))
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                {{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+        @if($errors->any())
+            <div class="alert alert-danger" role="alert">
+                <ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            </div>
+        @endif
+        <div id="pbNotifications" class="pb-notifications" aria-live="polite"></div>
 
-                                    <form
-                                        method="POST"
-                                        action="{{ url('/superadmin/page/'.$page->page_id.'/addSection') }}"
-                                        class="sidebar-form"
-                                    >
-                                        @csrf
+        <div class="pb-workspace">
+            <aside class="pb-panel pb-add-panel">
+                <div class="pb-panel-heading">
+                    <div class="pb-panel-icon"><i class="bi bi-plus-square"></i></div>
+                    <div><h2>Add Section</h2><p>Build your homepage layout.</p></div>
+                </div>
+                <form method="POST" action="{{ url('/superadmin/page/'.$page->page_id.'/addSection') }}" class="pb-add-form">
+                    @csrf
+                    <input type="hidden" name="page_id" value="{{ $page->page_id }}">
+                    <div class="pb-field">
+                        <label for="sectionTypeSelect">Section Type</label>
+                        <select name="section_type" id="sectionTypeSelect" class="form-select" required>
+                            <option value="">Select Section Type</option>
 
-                                        <input
-                                            type="hidden"
-                                            name="page_id"
-                                            value="{{ $page->page_id }}"
-                                        >
-
-                                        <div class="mb-3">
-
-                                            <label class="form-label fw-semibold">
-                                                Section Type
-                                            </label>
-
-                                            <select
-                                                name="section_type"
-                                                id="sectionTypeSelect"
-                                                class="form-select"
-                                                required
-                                            >
-                                                <option value="">
-                                                    Select Section Type
-                                                </option>
-
-                                                <option value="hero">
-                                                    Hero Banner
-                                                </option>
-
-                                                <option value="products">
-                                                    Products Grid
-                                                </option>
-
-                                                <option value="categories">
-                                                    Categories
-                                                </option>
-
-                                                <option value="banner">
-                                                    Banner
-                                                </option>
-
-                                                <option value="featured">
-                                                    Featured Products
-                                                </option>
-
-                                                <option value="custom_html">
-                                                    Custom HTML
-                                                </option>
-
-                                            </select>
-
-                                        </div>
-
-
-                                        <div
-                                            id="sectionTypeInfo"
-                                            class="section-type-info d-none"
-                                        >
-
-                                            <div class="section-type-info-icon">
-                                                <i
-                                                    id="sectionTypeIcon"
-                                                    class="bi bi-layout-text-window"
-                                                ></i>
-                                            </div>
-
-                                            <div>
-                                                <strong id="sectionTypeName">
-                                                    Section
-                                                </strong>
-
-                                                <p
-                                                    id="sectionTypeDescription"
-                                                    class="mb-0"
-                                                >
-                                                </p>
-                                            </div>
-
-                                        </div>
-
-
-                                        <div class="mb-3 mt-3">
-
-                                            <label class="form-label fw-semibold">
-                                                Section Title
-                                            </label>
-
-                                            <input
-                                                type="text"
-                                                name="title"
-                                                class="form-control"
-                                                placeholder="Optional section title"
-                                            >
-
-                                            <small class="text-muted">
-                                                Used to identify this section inside the builder.
-                                            </small>
-
-                                        </div>
-
-
-                                        <button
-                                            type="submit"
-                                            class="btn btn-primary w-100"
-                                        >
-                                            <i class="bi bi-plus-lg me-1"></i>
-                                            Add Section
-                                        </button>
-
-                                    </form>
-
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="card mt-3">
-                            <div class="card-body">
-                                <h6>Page: <strong>{{ $page->page_name }}</strong></h6>
-                                <p class="text-muted small">Total Sections: <span class="badge bg-primary">{{ $sections->count() }}</span></p>
-                            </div>
-                        </div>
+                            @foreach(\App\Models\tbl_page_section::supportedSectionTypes() as $type => $label)
+                                <option value="{{ $type }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
                     </div>
-                    
-                    <!-- Content Area -->
-                    <div class="col-md-9">
-                        <div class="d-flex justify-content-between align-items-center mb-4">
-                            <h2><i class="bi bi-layout-three-columns"></i> Page Builder</h2>
-                            <div class="d-flex flex-wrap gap-2">
-                                <button type="button" class="btn btn-outline-primary" onclick="previewPage()">
-                                    <i class="bi bi-eye"></i> Draft Preview
-                                </button>
-
-                                <button type="button" class="btn btn-success" onclick="openThemePreview()">
-                                    <i class="bi bi-palette"></i> Theme Preview
-                                </button>
-                            </div>
-                        </div>
-                        
-                        @if(session('success'))
-                            <div class="alert alert-success alert-dismissible fade show">
-                                {{ session('success') }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                            </div>
-                        @endif
-                        
-                        <div id="sections-container">
-                            @if($sections->isEmpty())
-                                <div class="alert alert-info">
-                                    <i class="bi bi-info-circle"></i> No sections added yet. Start building your page by adding sections from the sidebar!
-                                </div>
-                            @else
-                                @foreach($sections as $section)
-                                    <div
-                                        class="section-item"
-                                        data-section-id="{{ $section->section_id }}"
-                                        data-section-type="{{ $section->section_type }}"
-                                        data-is-active="{{ $section->is_active ? 'true' : 'false' }}"
-                                    >
-
-                                        <div class="section-toolbar">
-
-                                            <div class="section-toolbar-left">
-
-                                                <span
-                                                    class="drag-handle"
-                                                    title="Drag to reorder"
-                                                >
-                                                    <i class="bi bi-grip-vertical"></i>
-                                                </span>
-
-                                                @php
-                                                    $sectionIcon = match($section->section_type) {
-                                                        'hero' => 'bi-image',
-                                                        'products' => 'bi-grid',
-                                                        'categories' => 'bi-tags',
-                                                        'banner' => 'bi-card-image',
-                                                        'featured' => 'bi-star',
-                                                        'custom_html' => 'bi-code-slash',
-                                                        default => 'bi-layout-text-window'
-                                                    };
-
-                                                    $sectionLabel = match($section->section_type) {
-                                                        'hero' => 'Hero Banner',
-                                                        'products' => 'Products Grid',
-                                                        'categories' => 'Categories',
-                                                        'banner' => 'Banner',
-                                                        'featured' => 'Featured Products',
-                                                        'custom_html' => 'Custom HTML',
-                                                        default => ucfirst($section->section_type)
-                                                    };
-                                                @endphp
-
-                                                <div class="section-type-icon">
-                                                    <i class="bi {{ $sectionIcon }}"></i>
-                                                </div>
-
-                                                <div class="section-title-area">
-
-                                                    <strong>
-                                                        {{ $section->title ?: $sectionLabel }}
-                                                    </strong>
-
-                                                    <span class="section-type-label">
-                                                        {{ $sectionLabel }}
-                                                    </span>
-
-                                                </div>
-
-                                                @if($section->is_active)
-                                                    <span class="badge bg-success badge-status">
-                                                        Active
-                                                    </span>
-                                                @else
-                                                    <span class="badge bg-secondary badge-status">
-                                                        Hidden
-                                                    </span>
-                                                @endif
-
-                                            </div>
-
-
-                                            <div class="actions">
-
-                                                <button
-                                                    type="button"
-                                                    class="btn btn-sm btn-outline-primary"
-                                                    onclick="editSection({{ $section->section_id }})"
-                                                    title="Edit Section"
-                                                >
-                                                    <i class="bi bi-pencil"></i>
-                                                    Edit
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    class="btn btn-sm btn-outline-secondary"
-                                                    onclick="toggleSection({{ $section->section_id }})"
-                                                    title="{{ $section->is_active ? 'Hide Section' : 'Show Section' }}"
-                                                >
-                                                    <i class="bi {{ $section->is_active ? 'bi-eye' : 'bi-eye-slash' }}"></i>
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    class="btn btn-sm btn-outline-danger"
-                                                    onclick="deleteSection({{ $section->section_id }})"
-                                                    title="Delete Section"
-                                                >
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
-
-                                            </div>
-
-                                        </div>
-
-
-                                        <div class="section-preview">
-
-                                            @if($section->is_active)
-
-                                                {!! $section->render() !!}
-
-                                            @else
-
-                                                <div class="text-center text-muted py-4">
-                                                    <i class="bi bi-eye-slash fs-2 d-block mb-2"></i>
-                                                    This section is currently hidden.
-                                                </div>
-
-                                            @endif
-
-                                        </div>
-
-
-                                        <div class="section-preview-label">
-                                            <div class="inline-edit-footer">
-                                                <span>
-                                                    Section ID: {{ $section->section_id }}
-                                                    &nbsp;•&nbsp;
-                                                    Drag using the handle to reorder
-                                                </span>
-
-                                                @if($section->is_active && in_array($section->section_type, ['hero', 'products', 'categories', 'featured'], true))
-                                                    <div class="inline-edit-actions">
-                                                        <span class="inline-edit-status">
-                                                            <i class="bi bi-pencil"></i> Click text to edit
-                                                        </span>
-                                                        <button type="button" class="btn btn-sm btn-success inline-save-btn" onclick="saveInlineSection(this)" disabled>
-                                                            <i class="bi bi-check-lg"></i> Save Text
-                                                        </button>
-                                                    </div>
-                                                @endif
-                                            </div>
-                                        </div>
-
-                                    </div>
-                                @endforeach
-                            @endif
-                        </div>
+                    <div id="sectionTypeInfo" class="section-type-info d-none">
+                        <div class="section-type-info-icon"><i id="sectionTypeIcon" class="bi bi-layout-text-window"></i></div>
+                        <div><strong id="sectionTypeName">Section</strong><p id="sectionTypeDescription"></p></div>
+                    </div>
+                    <div class="pb-field">
+                        <label for="pbSectionTitle">Section Title <span>(optional)</span></label>
+                        <input id="pbSectionTitle" type="text" name="title" class="form-control" placeholder="e.g. Featured Products">
+                        <small>Identifies the section in the builder.</small>
+                    </div>
+                    <button type="submit" class="pb-btn pb-btn-primary pb-add-button"><i class="bi bi-plus-lg"></i> Add Section</button>
+                </form>
+                <div class="pb-hints">
+                    <h3>Editing tips</h3>
+                    <p><i class="bi bi-grip-vertical"></i><span>Drag a section by its handle to reorder it.</span></p>
+                    <p><i class="bi bi-pencil"></i><span>Click editable text and select Save Text.</span></p>
+                    <p><i class="bi bi-image"></i><span>Use Change Image to replace banner images.</span></p>
+                </div>
+            </aside>
+            <section class="pb-panel pb-board">
+                <div class="pb-board-header">
+                    <div><h2>Page Sections</h2><p>Manage your homepage content and visibility.</p></div>
+                    <div class="pb-board-actions">
+                        <button type="button" class="pb-btn pb-btn-blue" onclick="previewPage()"><i class="bi bi-eye"></i> Draft Preview</button>
+                        <button type="button" class="pb-btn pb-btn-primary" onclick="openThemePreview()"><i class="bi bi-palette"></i> Theme Preview</button>
                     </div>
                 </div>
-            </div>
+            <div id="sections-container">
+                @if($sections->isEmpty())
+                    <div class="pb-empty">
+                        <i class="bi bi-layout-text-window"></i><h3>No sections yet</h3><p>Add a section to start building your homepage.</p>
+                    </div>
+                @else
+                    @foreach($sections as $section)
+                        <div
+                            class="section-item {{ $section->is_active ? '' : 'pb-section-hidden' }}"
+                            data-section-id="{{ $section->section_id }}"
+                            data-section-type="{{ $section->section_type }}"
+                            data-is-active="{{ $section->is_active ? 'true' : 'false' }}"
+                        >
 
+                            <div class="section-toolbar">
+
+                                <div class="section-toolbar-left">
+
+                                    <span
+                                        class="drag-handle"
+                                        title="Drag to reorder"
+                                    >
+                                        <i class="bi bi-grip-vertical"></i>
+                                    </span>
+
+                                    @php
+                                        $sectionIcon = match($section->section_type) {
+                                            'hero' => 'bi-image',
+                                            'products' => 'bi-grid',
+                                            'categories' => 'bi-tags',
+                                            'banner' => 'bi-card-image',
+                                            'featured' => 'bi-star',
+                                            'custom_html' => 'bi-code-slash',
+                                            'services' => 'bi-tools',
+                                            'benefits' => 'bi-shield-check',
+                                            'image_text' => 'bi-layout-split',
+                                            'brands' => 'bi-award',
+                                            'stores' => 'bi-shop',
+                                            'faq' => 'bi-question-circle',
+                                            'cta' => 'bi-megaphone',
+                                            default => 'bi-layout-text-window'
+                                        };
+
+                                        $sectionLabel = \App\Models\tbl_page_section::supportedSectionTypes()[$section->section_type]
+                                            ?? ucfirst($section->section_type);
+                                    @endphp
+
+                                    <div class="section-type-icon">
+                                        <i class="bi {{ $sectionIcon }}"></i>
+                                    </div>
+
+                                    <div class="section-title-area">
+
+                                        <strong>
+                                            {{ $section->title ?: $sectionLabel }}
+                                        </strong>
+
+                                        <span class="section-type-label">
+                                            {{ $sectionLabel }}
+                                        </span>
+
+                                    </div>
+
+                                    @if($section->is_active)
+                                        <span class="badge-status pb-active">
+                                            Active
+                                        </span>
+                                    @else
+                                        <span class="badge-status pb-hidden">
+                                            Hidden
+                                        </span>
+                                    @endif
+
+                                </div>
+
+
+                                <div class="actions">
+
+                                    <button type="button"
+                                        class="pb-btn pb-btn-blue"
+                                        onclick="editSection({{ $section->section_id }})"
+                                        @disabled(array_key_exists($section->section_type, \App\Models\tbl_page_section::additionalSectionTypes()))
+                                        title="Edit Section">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="pb-btn pb-btn-neutral"
+                                        onclick="toggleSection({{ $section->section_id }})"
+                                        title="{{ $section->is_active ? 'Hide Section' : 'Show Section' }}" aria-label="{{ $section->is_active ? 'Hide Section' : 'Show Section' }}"
+                                    >
+                                        <i class="bi {{ $section->is_active ? 'bi-eye' : 'bi-eye-slash' }}"></i>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="pb-btn pb-btn-danger"
+                                        onclick="deleteSection({{ $section->section_id }})"
+                                        title="Delete Section" aria-label="Delete Section"
+                                    >
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="section-preview">
+
+                                @if($section->is_active)
+
+                                    {!! $section->render(
+                                        $page->page_name === 'Customer Home Page' ? 'customer' : 'visitor',
+                                        'classic_tech'
+                                    ) !!}
+
+                                @else
+
+                                    <div class="text-center text-muted py-4">
+                                        <i class="bi bi-eye-slash fs-2 d-block mb-2"></i>
+                                        This section is currently hidden.
+                                    </div>
+
+                                @endif
+
+                            </div>
+
+
+                            <div class="section-preview-label">
+                                <div class="inline-edit-footer">
+                                    <span>
+                                        Section #{{ $section->section_id }}
+                                    </span>
+
+                                    <div class="inline-edit-actions">
+                                        @if($section->is_active && in_array($section->section_type, ['hero', 'banner'], true))
+                                            <input type="file" class="inline-image-input d-none" accept=".jpg,.jpeg,.png,.webp" onchange="uploadInlineImage(this)">
+
+                                            <span class="inline-image-status"></span>
+
+                                            <button type="button" class="pb-btn pb-btn-blue inline-image-btn" onclick="openInlineImagePicker(this)">
+                                                <i class="bi bi-image"></i> Change Image
+                                            </button>
+                                        @endif
+
+                                        @if($section->is_active && in_array($section->section_type, ['hero', 'products', 'categories', 'featured'], true))
+                                            <span class="inline-edit-status">
+                                                <i class="bi bi-pencil"></i> Click text to edit
+                                            </span>
+
+                                            <button type="button" class="pb-btn pb-btn-primary inline-save-btn" onclick="saveInlineSection(this)" disabled>
+                                                <i class="bi bi-check-lg"></i> Save Text
+                                            </button>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    @endforeach
+                @endif
+            </div>
+            </section>
+        </div>
             <!-- Edit Modal -->
             <div class="modal fade" id="editModal" tabindex="-1">
-                <div class="modal-dialog modal-lg">
+                <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="modal-title">Edit Section</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body" id="editModalBody">
                             <!-- Dynamic content -->
@@ -623,11 +282,11 @@
 
             <!-- Preview Modal -->
             <div class="modal fade" id="previewModal" tabindex="-1">
-                <div class="modal-dialog modal-xl">
+                <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="modal-title">Page Preview</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body" id="previewModalBody">
                             <!-- Preview content -->
@@ -638,13 +297,13 @@
 
             <!-- Theme Preview Modal -->
             <div class="modal fade" id="themePreviewModal" tabindex="-1">
-                <div class="modal-dialog modal-xl modal-fullscreen-lg-down">
+                <div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-lg-down">
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="modal-title">
                                 <i class="bi bi-palette"></i> Homepage Theme Preview
                             </h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
 
                         <div class="theme-preview-toolbar">
@@ -683,9 +342,8 @@
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
-
+    </main>
+</div>
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
@@ -697,7 +355,7 @@
 
     <script>
     window.addEventListener('beforeunload', function(event) {
-        if(document.querySelector('.inline-modified')) {
+        if(document.querySelector('.inline-modified, .inline-image-uploading')) {
             event.preventDefault();
             event.returnValue = '';
         }
@@ -743,8 +401,49 @@
         custom_html: {
             name: 'Custom HTML',
             icon: 'bi-code-slash',
-            description:
-                'Add your own custom HTML content to the page.'
+            description: 'Add your own custom HTML content to the page.'
+        },
+
+        services: {
+            name: 'Services Showcase',
+            icon: 'bi-tools',
+            description: 'Display computer repair, technical support and other available services.'
+        },
+
+        benefits: {
+            name: 'Why Choose Us',
+            icon: 'bi-shield-check',
+            description: 'Highlight business advantages, customer support and quality services.'
+        },
+
+        image_text: {
+            name: 'Image & Text',
+            icon: 'bi-layout-split',
+            description: 'Combine an image with descriptive text and an optional call-to-action button.'
+        },
+
+        brands: {
+            name: 'Brand Showcase',
+            icon: 'bi-award',
+            description: 'Display brand logos and introduce available technology brands.'
+        },
+
+        stores: {
+            name: 'Store Showcase',
+            icon: 'bi-shop',
+            description: 'Automatically display active stores from Store Management.'
+        },
+
+        faq: {
+            name: 'FAQ Section',
+            icon: 'bi-question-circle',
+            description: 'Display frequently asked questions in an expandable layout.'
+        },
+
+        cta: {
+            name: 'Call to Action',
+            icon: 'bi-megaphone',
+            description: 'Encourage visitors to explore products, book services or contact the company.'
         }
 
     };
@@ -788,6 +487,7 @@
 
     $(document).ready(function() {
         initializeInlineEditing();
+        initializeInlineImages();
         /*
         |--------------------------------------------------------------------------
         | Sortable Sections
@@ -930,6 +630,177 @@
         });
     }
 
+    function initializeInlineImages() {
+        $('.section-item').each(function() {
+            const card = $(this);
+            const type = card.attr('data-section-type');
+
+            if(card.attr('data-is-active') !== 'true') {
+                return;
+            }
+
+            const input = card.find('.inline-image-input');
+
+            if(!input.length) {
+                return;
+            }
+
+            if(type === 'hero') {
+                const background = card.find('.section-preview .hero-banner').first();
+
+                background.addClass('inline-image-target');
+
+                background.on('click', function(event) {
+                    if($(event.target).closest('.inline-editable, a, button, input').length) {
+                        return;
+                    }
+
+                    if(!input.prop('disabled')) {
+                        input[0].click();
+                    }
+                });
+            }
+
+            if(type === 'banner') {
+                const image = card.find('.section-preview .section-banner img').first();
+
+                image.addClass('inline-image-target');
+
+                image.on('click', function(event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    if(!input.prop('disabled')) {
+                        input[0].click();
+                    }
+                });
+            }
+        });
+    }
+
+    function openInlineImagePicker(button) {
+        const card = $(button).closest('.section-item');
+        const input = card.find('.inline-image-input');
+
+        if(input.length && !input.prop('disabled')) {
+            input[0].click();
+        }
+    }
+
+    function uploadInlineImage(input) {
+        const card = $(input).closest('.section-item');
+        const sectionId = card.attr('data-section-id');
+        const type = card.attr('data-section-type');
+        const button = card.find('.inline-image-btn');
+        const status = card.find('.inline-image-status');
+        const file = input.files[0];
+
+        if(!file) {
+            return;
+        }
+
+        if(file.size > 2 * 1024 * 1024) {
+            showToast('Image size must not exceed 2MB.', 'danger');
+            input.value = '';
+            return;
+        }
+
+        if(!confirm('Replace the current section image?')) {
+            input.value = '';
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('image', file);
+
+        button.prop('disabled', true);
+        $(input).prop('disabled', true);
+
+        card.addClass('inline-image-uploading');
+
+        status
+            .removeClass('text-danger text-success')
+            .text('Uploading...');
+
+        $.ajax({
+            url: "{{ url('/superadmin/section') }}/" + sectionId + "/inline-image",
+            method: 'POST',
+
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+
+            data: formData,
+            processData: false,
+            contentType: false,
+
+            success: function(response) {
+                if(response.success) {
+                    if(type === 'hero') {
+
+                        const carousel = card.find('.section-preview [data-ws-hero]').first();
+
+                        const slides = carousel.find('.ws-hero-slide');
+
+                        function replaceSlideImage(slide) {
+
+                            let image = slide.find('img').first();
+
+                            if(!image.length) {
+
+                                image = $('<img>', {
+                                    alt: '',
+                                    draggable: 'false'
+                                });
+
+                                slide.append(image);
+                            }
+
+                            image.attr('src', response.image_url);
+                        }
+
+                        replaceSlideImage(slides.first());
+
+                        if(Number(carousel.attr('data-count')) > 1) {
+
+                            replaceSlideImage(slides.last());
+                        }
+                    }
+
+                    if(type === 'banner') {
+                        card.find('.section-preview .section-banner img')
+                            .first()
+                            .attr('src', response.image_url);
+                    }
+
+                    status
+                        .addClass('text-success')
+                        .text('Image saved');
+
+                    showToast('Section image updated successfully!', 'success');
+                }
+            },
+
+            error: function() {
+                status
+                    .addClass('text-danger')
+                    .text('Upload failed');
+
+                showToast('Unable to upload image. Please check the image format and size.', 'danger');
+            },
+
+            complete: function() {
+                button.prop('disabled', false);
+                $(input).prop('disabled', false);
+
+                card.removeClass('inline-image-uploading');
+
+                input.value = '';
+            }
+        });
+    }
+
     function saveInlineSection(button) {
         const saveButton = $(button);
         const card = saveButton.closest('.section-item');
@@ -1000,7 +871,397 @@
         });
     }
 
+    function initializeSectionSettings() {
+
+        const form = document.getElementById('sectionForm');
+
+        if(!form) return;
+
+        const type = form.dataset.sectionType;
+        const errorBox = form.querySelector('#sectionSettingsError');
+        const saveButton = form.querySelector('.save-section-btn');
+        const modalElement = document.getElementById('editModal');
+
+        let saving = false;
+        let currentImages = [];
+        let slides = [];
+
+        function showError(message) {
+            errorBox.textContent = message;
+            errorBox.classList.remove('d-none');
+        }
+
+        function clearError() {
+            errorBox.textContent = '';
+            errorBox.classList.add('d-none');
+        }
+
+        // Render Hero Carousel image list
+
+        function renderSlides() {
+
+            const list = form.querySelector('#heroSlides');
+            const template = form.querySelector('#heroSlideTemplate');
+
+            list.replaceChildren();
+
+            slides.forEach((slide, index) => {
+
+                const row =
+                    template.content.firstElementChild.cloneNode(true);
+
+                row.querySelector('img').src = slide.url;
+
+                row.querySelector('[data-slide-label]').textContent =
+                    'Slide ' + (index + 1);
+
+                row.querySelector('[data-slide-description]').textContent =
+                    slide.file
+                        ? slide.file.name
+                        : (index === 0 ? 'Primary image' : 'Existing image');
+
+                const up = row.querySelector('[data-slide-action="up"]');
+                const down = row.querySelector('[data-slide-action="down"]');
+                const remove = row.querySelector('[data-slide-action="remove"]');
+
+                up.disabled = index === 0;
+                down.disabled = index === slides.length - 1;
+
+                up.addEventListener('click', () => {
+
+                    [slides[index - 1], slides[index]] =
+                        [slides[index], slides[index - 1]];
+
+                    renderSlides();
+                });
+
+                down.addEventListener('click', () => {
+
+                    [slides[index + 1], slides[index]] =
+                        [slides[index], slides[index + 1]];
+
+                    renderSlides();
+                });
+
+                remove.addEventListener('click', () => {
+
+                    if(slide.file) {
+                        URL.revokeObjectURL(slide.url);
+                    }
+
+                    slides.splice(index, 1);
+
+                    renderSlides();
+                });
+
+                list.appendChild(row);
+
+            });
+
+            form.querySelector('#heroSlideCount').textContent =
+                slides.length + ' / 6';
+
+            form.querySelector('#heroUploads').disabled =
+                slides.length >= 6;
+
+            saveButton.disabled = slides.length === 0;
+        }
+
+        // Initialize Hero image management
+
+        if(type === 'hero') {
+
+            const existing = Array.from(
+                form.querySelectorAll('[data-existing-path]')
+            );
+
+            currentImages = existing.map(
+                el => el.dataset.existingPath
+            );
+
+            slides = existing.map((el, index) => ({
+                index,
+                url: el.dataset.existingUrl,
+                file: null
+            }));
+
+            const input = form.querySelector('#heroUploads');
+
+            input.addEventListener('change', () => {
+
+                clearError();
+
+                const files = Array.from(input.files);
+
+                if(slides.length + files.length > 6) {
+
+                    showError(
+                        'A carousel can contain a maximum of 6 images.'
+                    );
+
+                    input.value = '';
+
+                    return;
+                }
+
+                if(files.some(file =>
+                    file.size > 2 * 1024 * 1024 ||
+                    !/\.(jpg|jpeg|png|webp)$/i.test(file.name)
+                )) {
+
+                    showError(
+                        'Use JPG, JPEG, PNG or WEBP images up to 2 MB each.'
+                    );
+
+                    input.value = '';
+
+                    return;
+                }
+
+                files.forEach(file => {
+                    slides.push({
+                        file,
+                        url: URL.createObjectURL(file)
+                    });
+                });
+
+                input.value = '';
+
+                renderSlides();
+            });
+
+            renderSlides();
+        }
+
+        // Initialize Featured Products search
+
+        if(type === 'featured') {
+
+            const boxes = Array.from(
+                form.querySelectorAll('[name="product_ids"]')
+            );
+
+            const search =
+                form.querySelector('#featuredProductSearch');
+
+            const updateCount = () => {
+
+                const selected =
+                    boxes.filter(box => box.checked).length;
+
+                form.querySelector('#featuredSelectedCount').textContent =
+                    selected + ' selected';
+
+                saveButton.disabled = selected > 40;
+            };
+
+            boxes.forEach(box => {
+                box.addEventListener('change', updateCount);
+            });
+
+            search.addEventListener('input', () => {
+
+                const query =
+                    search.value.trim().toLowerCase();
+
+                let matches = 0;
+
+                boxes.forEach(box => {
+
+                    const row = box.closest('.se-product');
+
+                    const visible =
+                        row.textContent.toLowerCase().includes(query);
+
+                    row.classList.toggle('d-none', !visible);
+
+                    if(visible) matches++;
+                });
+
+                form.querySelector('#featuredSearchEmpty')
+                    .classList.toggle('d-none', matches > 0 || !query);
+            });
+
+            updateCount();
+        }
+
+        // Prevent closing the modal while saving
+
+        function preventClose(event) {
+            if(saving) event.preventDefault();
+        }
+
+        modalElement.addEventListener('hide.bs.modal', preventClose);
+
+        modalElement.addEventListener('hidden.bs.modal', () => {
+
+            slides.forEach(slide => {
+                if(slide.file) {
+                    URL.revokeObjectURL(slide.url);
+                }
+            });
+
+            modalElement.removeEventListener(
+                'hide.bs.modal',
+                preventClose
+            );
+
+        }, {once: true});
+
+        // Submit Section Settings
+
+        form.addEventListener('submit', async event => {
+
+            event.preventDefault();
+
+            if(saving) return;
+
+            clearError();
+
+            const headers = {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value
+            };
+
+            let body;
+
+            if(type === 'hero') {
+
+                if(slides.length < 1 || slides.length > 6) {
+                    return showError('Choose 1 to 6 images.');
+                }
+
+                body = new FormData();
+
+                currentImages.forEach(path => {
+                    body.append('current_images[]', path);
+                });
+
+                let uploadIndex = 0;
+
+                slides.forEach(slide => {
+
+                    if(slide.file) {
+
+                        body.append('uploads[]', slide.file);
+
+                        body.append(
+                            'slides[]',
+                            'upload:' + uploadIndex++
+                        );
+
+                    } else {
+
+                        body.append(
+                            'slides[]',
+                            'existing:' + slide.index
+                        );
+                    }
+                });
+
+                body.append(
+                    'button_url',
+                    form.elements.button_url.value
+                );
+
+                body.append(
+                    'autoplay',
+                    form.elements.autoplay.checked ? '1' : '0'
+                );
+
+                body.append(
+                    'interval',
+                    String(
+                        Math.round(
+                            Number(form.elements.interval_seconds.value) * 1000
+                        )
+                    )
+                );
+
+            } else {
+
+                const content = {};
+
+                form.querySelectorAll('[data-setting]').forEach(field => {
+
+                    content[field.dataset.setting] = field.value;
+
+                });
+
+                if(type === 'featured') {
+
+                    content.product_ids = Array.from(
+                        form.querySelectorAll('[name="product_ids"]:checked')
+                    ).map(box => box.value);
+
+                    if(content.product_ids.length > 40) {
+                        return showError('Choose up to 40 products.');
+                    }
+                }
+
+                headers['Content-Type'] = 'application/json';
+
+                body = JSON.stringify({content});
+            }
+
+            saving = true;
+
+            const controls = Array.from(
+                form.querySelectorAll('input, textarea, button, select')
+            );
+
+            const priorDisabled =
+                controls.map(control => control.disabled);
+
+            controls.forEach(control => control.disabled = true);
+
+            try {
+
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers,
+                    body,
+                    credentials: 'same-origin'
+                });
+
+                const data =
+                    await response.json().catch(() => ({}));
+
+                if(!response.ok || !data.success) {
+
+                    const message = data.errors
+                        ? Object.values(data.errors).flat().join(' ')
+                        : (data.message || 'Unable to save settings. Please try again.');
+
+                    throw new Error(message);
+                }
+
+                location.reload();
+
+            } catch(error) {
+
+                showError(error.message);
+
+                controls.forEach((control, index) => {
+                    control.disabled = priorDisabled[index];
+                });
+
+                saving = false;
+            }
+        });
+    }
+
     function editSection(sectionId) {
+
+        if(document.querySelector('.inline-modified, .inline-image-uploading')) {
+
+            showToast(
+                'Please save your existing changes before editing section settings.',
+                'danger'
+            );
+
+            return;
+        }
 
         $.ajax({
 
@@ -1012,13 +1273,13 @@
 
                 $('#editModalBody').html(response);
 
-                var modal =
-                    new bootstrap.Modal(
-                        document.getElementById('editModal')
-                    );
+                initializeSectionSettings();
+
+                var modal = bootstrap.Modal.getOrCreateInstance(
+                    document.getElementById('editModal')
+                );
 
                 modal.show();
-
             },
 
             error: function() {
@@ -1027,13 +1288,9 @@
                     'Error loading section editor',
                     'danger'
                 );
-
             }
-
         });
-
     }
-
 
     /*
     |--------------------------------------------------------------------------
@@ -1122,13 +1379,11 @@
 
     }
 
-
     /*
     |--------------------------------------------------------------------------
     | Preview Page
     |--------------------------------------------------------------------------
     */
-
     function previewPage() {
 
         var previewContent = '';
@@ -1144,12 +1399,25 @@
             ) {
 
                 const previewClone = $(this).find('.section-preview').clone();
+                
+                previewClone.find('[data-ws-hero-asset]').remove();
+
+                previewClone.find('.ws-extra-empty').each(function() {
+                    $(this).closest('.ws-extra').remove();
+                });
+
+                previewClone.find('.ws-extra-placeholder').remove();
+
+                previewClone.find('.ws-faq-item').removeAttr('open');
 
                 previewClone.find('[contenteditable]')
                     .removeAttr('contenteditable')
                     .removeAttr('data-inline-field')
                     .removeAttr('title')
                     .removeClass('inline-editable inline-modified');
+                
+                previewClone.find('.inline-image-target')
+                    .removeClass('inline-image-target');
 
                 previewContent += previewClone.html();
 
@@ -1227,38 +1495,15 @@
     */
 
     function showToast(message, type) {
-
-        var alertClass =
-            type === 'success'
-                ? 'alert-success'
-                : 'alert-danger';
-
-        var alert = $(
-
-            '<div class="alert ' +
-            alertClass +
-            ' alert-dismissible fade show" role="alert">' +
-
-            message +
-
-            '<button type="button" ' +
-            'class="btn-close" ' +
-            'data-bs-dismiss="alert"></button>' +
-
-            '</div>'
-
-        );
-
-        $('.container-fluid').prepend(alert);
-
+        const alert = $('<div>', {
+            class: 'alert ' + (type === 'success' ? 'alert-success' : 'alert-danger') + ' alert-dismissible fade show',
+            role: 'alert'
+        });
+        alert.append($('<span>').text(message));
+        alert.append($('<button>', {type: 'button', class: 'btn-close', 'data-bs-dismiss': 'alert', 'aria-label': 'Close'}));
+        $('#pbNotifications').prepend(alert);
         setTimeout(function() {
-
-            alert.alert('close');
-
+            if(alert[0].isConnected) bootstrap.Alert.getOrCreateInstance(alert[0]).close();
         }, 5000);
-
     }
-
     </script>
-</body>
-</html>

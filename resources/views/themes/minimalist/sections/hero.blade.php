@@ -1,7 +1,3 @@
-@php
-    $hasImage = $heroImage && is_file(public_path($heroImage));
-@endphp
-
 <section class="ml-hero" @if($sectionId !== null) data-section-id="{{ $sectionId }}" @endif>
     <div class="ml-hero-content ml-container">
         <span class="ml-eyebrow">THE ESSENTIAL COLLECTION</span>
@@ -13,11 +9,7 @@
         @endif
     </div>
 
-    <div class="ml-hero-image">
-        @if($hasImage)
-            <img src="{{ asset($heroImage) }}" alt="{{ $heroTitle }}">
-        @else
-            <div class="ml-hero-placeholder"><i class="fas fa-laptop"></i></div>
-        @endif
+    <div class="ml-hero-image ws-hero-host-media">
+        @include('shared.heroCarousel', ['carouselVariant' => 'media'])
     </div>
 </section>

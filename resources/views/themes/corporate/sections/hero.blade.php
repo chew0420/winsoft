@@ -1,5 +1,4 @@
 @php
-    $heroImageExists = $heroImage && is_file(public_path($heroImage));
     $serviceUrl = $userType === 'customer' ? '/customer/service' : '/login';
     $shopUrl = $userType === 'customer' ? '/customer/shop' : '/shop';
     $contactUrl = $userType === 'customer' ? '/customer/contactUs' : '/contactUs';
@@ -21,15 +20,8 @@
             </div>
         </div>
 
-        <div class="cp-hero-image">
-            @if($heroImageExists)
-                <img src="{{ asset($heroImage) }}" alt="{{ $heroTitle }}">
-            @else
-                <div class="cp-hero-placeholder">
-                    <i class="fas fa-building"></i>
-                    <i class="fas fa-desktop"></i>
-                </div>
-            @endif
+        <div class="cp-hero-image ws-hero-host-media">
+            @include('shared.heroCarousel', ['carouselVariant' => 'media'])
         </div>
     </div>
 

@@ -956,34 +956,56 @@ class SuperAdminController extends Controller
         ->header('Content-Security-Policy', "sandbox; script-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'");
     }
 
-    public function addSection(Request $request, $pageId){
+    public function addSection(Request $request, $pageId)
+    {
         if(!session()->has('LoggedSuperadmin')) {
             return redirect('/login');
         }
 
-        $request->validate([
-            'section_type' => 'required|in:hero,products,categories,banner,featured,custom_html',
+        $page = tbl_website_page::where('page_id', $pageId)
+            ->whereIn('page_name', [
+                'Visitor Home Page',
+                'Customer Home Page'
+            ])
+            ->firstOrFail();
+
+        $validated = $request->validate([
+            'section_type' => [
+                'required',
+                'string',
+                \Illuminate\Validation\Rule::in(
+                    array_keys(tbl_page_section::supportedSectionTypes())
+                )
+            ],
             'title' => 'nullable|string|max:255',
         ]);
 
-        $maxOrder = tbl_page_section::where('page_id', $pageId)->max('order') ?? 0;
+        $type = $validated['section_type'];
+
+        $maxOrder = tbl_page_section::where('page_id', $page->page_id)
+            ->max('order') ?? 0;
 
         $section = new tbl_page_section();
-        $section->page_id = $pageId;
-        $section->section_type = $request->section_type;
-        $section->title = $request->title;
+        $section->page_id = $page->page_id;
+        $section->section_type = $type;
+        $section->title = $validated['title'] ?? null;
         $section->order = $maxOrder + 1;
         $section->is_active = true;
-        
-        $content = $this->getDefaultContent($request->section_type);
-        $section->content = $content;
+        $section->content = $this->getDefaultContent($type);
         $section->settings = [];
         $section->save();
 
-        return redirect()->back()->with('success', 'Section added successfully!');
+        return redirect()->back()->with(
+            'success',
+            'Section added successfully!'
+        );
     }
 
     private function getDefaultContent($type){
+        if(array_key_exists($type, tbl_page_section::additionalSectionTypes())) {
+            return tbl_page_section::additionalSectionDefaults($type);
+        }
+        
         switch($type) {
             case 'hero':
                 return [
@@ -991,7 +1013,9 @@ class SuperAdminController extends Controller
                     'subtitle' => 'Your Trusted Tech Partner',
                     'image' => 'img/banner.jpg',
                     'button_text' => 'Shop Now',
-                    'button_url' => '/shop'
+                    'button_url' => '/shop',
+                    'autoplay' => true,
+                    'interval' => 5000
                 ];
             case 'products':
                 return ['limit' => 8];
@@ -1014,177 +1038,408 @@ class SuperAdminController extends Controller
         }
     }
 
-    public function updateSection(Request $request, $sectionId){
+    public function updateSection(Request $request, $sectionId)
+    {
         if(!session()->has('LoggedSuperadmin')) {
-            return redirect('/login');
+            abort(403);
         }
 
-        $section = tbl_page_section::find($sectionId);
+        return DB::transaction(function() use ($request, $sectionId) {
 
-        if(!$section) {
-            return response()->json([
-                'error' => 'Section not found'
-            ], 404);
-        }
+            $section = tbl_page_section::where('section_id', $sectionId)
+                ->whereHas('page', function($query) {
+                    $query->whereIn('page_name', [
+                        'Visitor Home Page',
+                        'Customer Home Page'
+                    ]);
+                })
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $request->validate([
-            'section_type' => 'sometimes|in:hero,products,categories,banner,featured,custom_html',
-            'title' => 'nullable|string|max:255',
-            'content' => 'nullable|array',
-            'is_active' => 'sometimes|boolean',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048'
-        ]);
+            $content = $section->content ?? [];
 
-        /*
-        |--------------------------------------------------------------------------
-        | Basic fields
-        |--------------------------------------------------------------------------
-        */
+            switch($section->section_type) {
 
-        if($request->has('section_type')) {
-            $section->section_type = $request->section_type;
-        }
+                case 'products':
 
-        if($request->has('title')) {
-            $section->title = $request->title;
-        }
+                    $validated = $request->validate([
+                        'content' => 'required|array:limit',
+                        'content.limit' => 'required|integer|min:1|max:40'
+                    ]);
 
-        /*
-        |--------------------------------------------------------------------------
-        | Merge old + new content
-        |--------------------------------------------------------------------------
-        */
+                    $content['limit'] =
+                        (int) $validated['content']['limit'];
 
-        $existingContent = $section->content ?? [];
+                    break;
 
-        $newContent = $request->input(
-            'content',
-            []
-        );
+                case 'categories':
 
-        $content = array_merge(
-            $existingContent,
-            $newContent
-        );
+                    $validated = $request->validate([
+                        'content' => 'required|array:limit',
+                        'content.limit' => 'required|integer|min:1|max:20'
+                    ]);
 
-        /*
-        |--------------------------------------------------------------------------
-        | Upload Image
-        |--------------------------------------------------------------------------
-        */
+                    $content['limit'] =
+                        (int) $validated['content']['limit'];
 
-        if($request->hasFile('image')) {
+                    break;
 
-            $image = $request->file('image');
+                case 'featured':
 
-            $extension = strtolower(
-                $image->getClientOriginalExtension()
-            );
+                    $validated = $request->validate([
+                        'content' => 'required|array:product_ids',
+                        'content.product_ids' => 'present|array|max:40',
 
-            $imageName =
-                'section_' .
-                $section->section_id .
-                '_' .
-                date('Ymd_His') .
-                '_' .
-                uniqid() .
-                '.' .
-                $extension;
+                        'content.product_ids.*' => [
+                            'required',
+                            'integer',
+                            'distinct',
+                            \Illuminate\Validation\Rule::exists(
+                                'tbl_product',
+                                'product_id'
+                            )->where('status', 'active')
+                        ]
+                    ]);
 
-            $imageDirectory = public_path('img');
-
-            if(!file_exists($imageDirectory)) {
-                mkdir(
-                    $imageDirectory,
-                    0777,
-                    true
-                );
-            }
-
-            /*
-            |--------------------------------------------------------------------------
-            | Save new image
-            |--------------------------------------------------------------------------
-            */
-
-            $image->move(
-                $imageDirectory,
-                $imageName
-            );
-
-            /*
-            |--------------------------------------------------------------------------
-            | Delete previous Page Builder image
-            |--------------------------------------------------------------------------
-            */
-
-            $oldImage =
-                $existingContent['image'] ?? null;
-
-            if($oldImage) {
-
-                $oldImage =
-                    ltrim(
-                        $oldImage,
-                        '/'
+                    $content['product_ids'] = array_values(
+                        $validated['content']['product_ids']
                     );
 
-                if(
-                    str_starts_with(
-                        $oldImage,
-                        'img/'
-                    )
-                    &&
-                    str_starts_with(
-                        basename($oldImage),
-                        'section_'
-                    )
-                ) {
+                    break;
 
-                    $oldImagePath =
-                        public_path(
-                            $oldImage
+                case 'banner':
+
+                    $validated = $request->validate([
+                        'content' => 'required|array:link,alt',
+                        'content.link' => 'required|string|max:500',
+                        'content.alt' => 'nullable|string|max:255'
+                    ]);
+
+                    $link = trim($validated['content']['link']);
+
+                    $isLocalUrl =
+                        str_starts_with($link, '/') &&
+                        !str_starts_with($link, '//');
+
+                    $isExternalUrl =
+                        filter_var($link, FILTER_VALIDATE_URL) &&
+                        in_array(
+                            strtolower(parse_url($link, PHP_URL_SCHEME) ?? ''),
+                            ['http', 'https'],
+                            true
                         );
 
                     if(
-                        file_exists($oldImagePath)
-                        &&
-                        is_file($oldImagePath)
+                        str_contains($link, '\\') ||
+                        preg_match('/[\x00-\x20\x7F]/', $link) ||
+                        (!$isLocalUrl && !$isExternalUrl && $link !== '#')
                     ) {
-                        unlink($oldImagePath);
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'content.link' => 'Please enter a valid banner URL.'
+                        ]);
                     }
 
+                    $content['link'] = $link;
+
+                    $content['alt'] =
+                        $validated['content']['alt'] ?? '';
+
+                    break;
+
+                case 'custom_html':
+
+                    $validated = $request->validate([
+                        'content' => 'required|array:html',
+                        'content.html' => 'present|nullable|string|max:200000'
+                    ]);
+
+                    $content['html'] =
+                        $validated['content']['html'] ?? '';
+
+                    break;
+
+                case 'hero':
+
+                    return response()->json([
+                        'message' => 'Please use Hero Carousel Settings.'
+                    ], 422);
+
+                default:
+
+                    return response()->json([
+                        'message' => 'Unsupported section type.'
+                    ], 422);
+            }
+
+            $section->content = $content;
+
+            $section->save();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Section settings updated successfully.'
+            ]);
+        });
+    }
+
+    public function updateHeroCarousel(Request $request, $sectionId)
+    {
+        if(!session()->has('LoggedSuperadmin')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'current_images' => 'required|array|min:1|max:6',
+            'current_images.*' => 'required|string|max:255',
+
+            'slides' => 'required|array|min:1|max:6',
+            'slides.*' => [
+                'required',
+                'string',
+                'distinct:strict',
+                'regex:/^(existing|upload):[0-5]$/'
+            ],
+
+            'uploads' => 'sometimes|array|max:6',
+            'uploads.*' => 'required|image|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:2048|dimensions:max_width=6000,max_height=6000',
+
+            'button_url' => 'required|string|max:500',
+            'autoplay' => 'required|boolean',
+            'interval' => 'required|integer|min:3000|max:15000'
+        ]);
+
+        $buttonUrl = trim($validated['button_url']);
+
+        $isLocalUrl =
+            str_starts_with($buttonUrl, '/') &&
+            !str_starts_with($buttonUrl, '//');
+
+        $isExternalUrl =
+            filter_var($buttonUrl, FILTER_VALIDATE_URL) &&
+            in_array(
+                strtolower(parse_url($buttonUrl, PHP_URL_SCHEME) ?? ''),
+                ['http', 'https'],
+                true
+            );
+
+        if(
+            str_contains($buttonUrl, '\\') ||
+            preg_match('/[\x00-\x20\x7F]/', $buttonUrl) ||
+            (!$isLocalUrl && !$isExternalUrl && $buttonUrl !== '#')
+        ) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'button_url' => 'Please enter a valid button URL.'
+            ]);
+        }
+
+        $uploads = array_values($request->file('uploads', []));
+
+        $newImagePaths = [];
+
+        try {
+            return DB::transaction(function() use (
+                $request,
+                $validated,
+                $sectionId,
+                $buttonUrl,
+                $uploads,
+                &$newImagePaths
+            ) {
+                $section = tbl_page_section::where('section_id', $sectionId)
+                    ->where('section_type', 'hero')
+                    ->whereHas('page', function($query) {
+                        $query->whereIn('page_name', [
+                            'Visitor Home Page',
+                            'Customer Home Page'
+                        ]);
+                    })
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $existingImages = $section->heroImages();
+
+                if(array_values($validated['current_images']) !== $existingImages) {
+                    abort(409, 'Banner images have changed. Please refresh the editor.');
+                }
+
+                $images = [];
+                $usedUploads = [];
+
+                foreach($validated['slides'] as $slide) {
+                    [$type, $index] = explode(':', $slide);
+
+                    $index = (int) $index;
+
+                    if($type === 'existing') {
+                        if(!isset($existingImages[$index])) {
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                'slides' => 'Invalid existing banner image.'
+                            ]);
+                        }
+
+                        $images[] = $existingImages[$index];
+
+                        continue;
+                    }
+
+                    if(!isset($uploads[$index])) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'slides' => 'Invalid uploaded banner image.'
+                        ]);
+                    }
+
+                    $image = $uploads[$index];
+
+                    $extension = match($image->getMimeType()) {
+                        'image/jpeg' => 'jpg',
+                        'image/png' => 'png',
+                        'image/webp' => 'webp',
+                        default => null
+                    };
+
+                    if(!$extension) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'uploads' => 'Invalid image format.'
+                        ]);
+                    }
+
+                    $imageName =
+                        'section_'.$section->section_id.'_'.Str::uuid().'.'.$extension;
+
+                    $imagePath = 'img/'.$imageName;
+
+                    File::ensureDirectoryExists(
+                        public_path('img'),
+                        0755
+                    );
+
+                    $newImagePaths[] = $imagePath;
+
+                    $image->move(
+                        public_path('img'),
+                        $imageName
+                    );
+
+                    $images[] = $imagePath;
+
+                    $usedUploads[] = $index;
+                }
+
+                if(count($usedUploads) !== count($uploads)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'uploads' => 'Uploaded images must be included in the slide list.'
+                    ]);
+                }
+
+                $content = $section->content ?? [];
+
+                $content['images'] = array_values($images);
+
+                $content['image'] = $images[0];
+
+                $content['button_url'] = $buttonUrl;
+
+                $content['autoplay'] = $request->boolean('autoplay');
+
+                $content['interval'] = (int) $validated['interval'];
+
+                $section->content = $content;
+
+                $section->save();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Hero carousel updated successfully.',
+                    'images' => $content['images']
+                ]);
+            });
+        } catch(\Throwable $e) {
+            foreach($newImagePaths as $path) {
+                if(File::isFile(public_path($path))) {
+                    File::delete(public_path($path));
                 }
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | Put path into content
-            |--------------------------------------------------------------------------
-            */
+            throw $e;
+        }
+    }
 
-            $content['image'] =
-                'img/' . $imageName;
+    public function updateInlineImage(Request $request, $sectionId){
+        if(!session()->has('LoggedSuperadmin')) {
+            abort(403);
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Save
-        |--------------------------------------------------------------------------
-        */
+        $request->validate([
+            'image' => 'required|image|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:2048|dimensions:max_width=6000,max_height=6000'
+        ]);
 
-        $section->content = $content;
+        $image = $request->file('image');
 
-        if($request->has('is_active')) {
-            $section->is_active =
-                $request->boolean('is_active');
+        $extension = match($image->getMimeType()) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            default => null,
+        };
+
+        if(!$extension) {
+            return response()->json([
+                'message' => 'Invalid image format.'
+            ], 422);
         }
 
-        $section->save();
+        $newImagePath = null;
+
+        try {
+            DB::transaction(function () use ($sectionId, $image, $extension, &$newImagePath) {
+                $section = tbl_page_section::where('section_id', $sectionId)
+                    ->whereIn('section_type', ['hero', 'banner'])
+                    ->where('is_active', true)
+                    ->whereHas('page', function ($query) {
+                        $query->whereIn('page_name', [
+                            'Visitor Home Page',
+                            'Customer Home Page'
+                        ]);
+                    })
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $imageName = 'section_'.$section->section_id.'_'.Str::uuid().'.'.$extension;
+                $newImagePath = 'img/'.$imageName;
+
+                File::ensureDirectoryExists(public_path('img'), 0755);
+
+                $image->move(public_path('img'), $imageName);
+
+                $content = $section->content ?? [];
+
+                if($section->section_type === 'hero') {
+                    $images = $section->heroImages();
+
+                    $images[0] = $newImagePath;
+
+                    $content['images'] = array_values(array_unique($images));
+                    $content['image'] = $newImagePath;
+                } else {
+                    $content['image'] = $newImagePath;
+                }
+
+                $section->content = $content;
+                $section->save();
+            });
+        } catch(\Throwable $e) {
+            if($newImagePath && File::isFile(public_path($newImagePath))) {
+                File::delete(public_path($newImagePath));
+            }
+
+            throw $e;
+        }
 
         return response()->json([
             'success' => true,
-            'message' => 'Section updated successfully!'
+            'message' => 'Section image updated successfully.',
+            'image_path' => $newImagePath,
+            'image_url' => asset($newImagePath)
         ]);
     }
 
@@ -1284,18 +1539,45 @@ class SuperAdminController extends Controller
         return response()->json(['error' => 'Section not found'], 404);
     }
 
-    public function getSectionEditor($sectionId){
+    public function getSectionEditor($sectionId)
+    {
         if(!session()->has('LoggedSuperadmin')) {
-            return redirect('/login');
+            abort(403);
         }
 
-        $section = tbl_page_section::find($sectionId);
-        if(!$section) {
-            return response()->json(['error' => 'Section not found'], 404);
+        $section = tbl_page_section::where('section_id', $sectionId)
+            ->whereHas('page', function($query) {
+                $query->whereIn('page_name', [
+                    'Visitor Home Page',
+                    'Customer Home Page'
+                ]);
+            })
+            ->firstOrFail();
+        
+        if(array_key_exists(
+            $section->section_type,
+            tbl_page_section::additionalSectionTypes()
+        )) {
+            return response()->json([
+                'message' => 'Section settings are not available yet.'
+            ], 422);
+        }
+
+        $products = collect();
+
+        if($section->section_type === 'featured') {
+            $products = tbl_product::where('status', 'active')
+                ->orderBy('name')
+                ->get([
+                    'product_id',
+                    'name',
+                    'price'
+                ]);
         }
 
         return view('superadmin.pageBuilder.partials.section_editor', [
-            'section' => $section
+            'section' => $section,
+            'products' => $products
         ]);
     }
 

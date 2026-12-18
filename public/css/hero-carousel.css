@@ -1,0 +1,77 @@
+/* Winsoft Hero carousel: shared by Classic, Corporate and Minimalist */
+.ws-hero-host-bg { position: relative !important; isolation: isolate; overflow: hidden; background: #172538; }
+.ws-hero-host-bg > .ctb-container { position: relative; z-index: 2; pointer-events: none; }
+.ws-hero-host-bg .ctb-hero-content { pointer-events: auto; }
+.ws-hero-host-media { position: relative !important; isolation: isolate; overflow: hidden; min-height: 280px; }
+.ws-hero-carousel { position: absolute; inset: 0; overflow: hidden; background: #334155; }
+.ws-hero-track { display: flex; width: 100%; height: 100%; transform: translate3d(0,0,0); }
+.ws-hero-slide { position: relative; flex: 0 0 100%; height: 100%; min-width: 0; overflow: hidden; background: #334155; }
+.ws-hero-carousel .ws-hero-slide img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; display: block; object-fit: cover; padding: 0; margin: 0; border-radius: 0; user-select: none; }
+.ws-hero-background::after { position: absolute; inset: 0; content: ""; background: linear-gradient(90deg,rgba(10,19,32,.78),rgba(10,19,32,.40) 60%,rgba(10,19,32,.20)); pointer-events: none; z-index: 1; }
+.ws-hero-controls { display: none; position: absolute; z-index: 3; bottom: 14px; right: 16px; align-items: center; gap: 6px; padding: 5px; background: #172538c9; border: 1px solid #ffffff30; border-radius: 8px; }
+.ws-hero-carousel.is-enhanced .ws-hero-controls { display: flex; }
+.ws-hero-control, .ws-hero-dot { -webkit-appearance: none; appearance: none; padding: 0; margin: 0; border: 0; color: #fff; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.ws-hero-control { width: 32px; height: 32px; border-radius: 5px; font-size: 25px; line-height: 1; }
+.ws-hero-toggle { font-size: 17px; }
+.ws-hero-control:hover { background: #ffffff26; }
+.ws-hero-dots { display: flex; align-items: center; }
+.ws-hero-dot { width: 24px; height: 28px; }
+.ws-hero-dot::before { content: ""; display: block; width: 8px; height: 8px; background: #ffffff80; border-radius: 99px; }
+.ws-hero-dot[aria-current="true"]::before { background: #fff; width: 13px; }
+.ws-hero-control:focus-visible,.ws-hero-dot:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ws-hero-carousel.is-enhanced .ws-hero-track { animation: none !important; transition: transform 460ms ease; }
+.ws-hero-carousel.is-enhanced .ws-hero-track.ws-no-transition { transition: none; }
+/* Builder editing view must remain static so Replace Image targets slide 1. */
+.section-preview .ws-hero-carousel .ws-hero-track { animation: none !important; transform: translate3d(0,0,0) !important; }
+.section-preview .ws-hero-carousel .ws-hero-controls { display: none !important; }
+/* CSS-only autoplay: also works in sandboxed, script-disabled theme preview. */
+.ws-hero-carousel[data-autoplay="1"][data-count="2"]:not(.is-enhanced) .ws-hero-track { animation: ws-hero-2 var(--ws-cycle) linear infinite; }
+@keyframes ws-hero-2 {
+    0.00000%, 43.00000% { transform: translate3d(0%,0,0); }
+    50.00000%, 93.00000% { transform: translate3d(-100%,0,0); }
+    100% { transform: translate3d(-200%,0,0); }
+}
+.ws-hero-carousel[data-autoplay="1"][data-count="3"]:not(.is-enhanced) .ws-hero-track { animation: ws-hero-3 var(--ws-cycle) linear infinite; }
+@keyframes ws-hero-3 {
+    0.00000%, 28.66667% { transform: translate3d(0%,0,0); }
+    33.33333%, 62.00000% { transform: translate3d(-100%,0,0); }
+    66.66667%, 95.33333% { transform: translate3d(-200%,0,0); }
+    100% { transform: translate3d(-300%,0,0); }
+}
+.ws-hero-carousel[data-autoplay="1"][data-count="4"]:not(.is-enhanced) .ws-hero-track { animation: ws-hero-4 var(--ws-cycle) linear infinite; }
+@keyframes ws-hero-4 {
+    0.00000%, 21.50000% { transform: translate3d(0%,0,0); }
+    25.00000%, 46.50000% { transform: translate3d(-100%,0,0); }
+    50.00000%, 71.50000% { transform: translate3d(-200%,0,0); }
+    75.00000%, 96.50000% { transform: translate3d(-300%,0,0); }
+    100% { transform: translate3d(-400%,0,0); }
+}
+.ws-hero-carousel[data-autoplay="1"][data-count="5"]:not(.is-enhanced) .ws-hero-track { animation: ws-hero-5 var(--ws-cycle) linear infinite; }
+@keyframes ws-hero-5 {
+    0.00000%, 17.20000% { transform: translate3d(0%,0,0); }
+    20.00000%, 37.20000% { transform: translate3d(-100%,0,0); }
+    40.00000%, 57.20000% { transform: translate3d(-200%,0,0); }
+    60.00000%, 77.20000% { transform: translate3d(-300%,0,0); }
+    80.00000%, 97.20000% { transform: translate3d(-400%,0,0); }
+    100% { transform: translate3d(-500%,0,0); }
+}
+.ws-hero-carousel[data-autoplay="1"][data-count="6"]:not(.is-enhanced) .ws-hero-track { animation: ws-hero-6 var(--ws-cycle) linear infinite; }
+@keyframes ws-hero-6 {
+    0.00000%, 14.33333% { transform: translate3d(0%,0,0); }
+    16.66667%, 31.00000% { transform: translate3d(-100%,0,0); }
+    33.33333%, 47.66667% { transform: translate3d(-200%,0,0); }
+    50.00000%, 64.33333% { transform: translate3d(-300%,0,0); }
+    66.66667%, 81.00000% { transform: translate3d(-400%,0,0); }
+    83.33333%, 97.66667% { transform: translate3d(-500%,0,0); }
+    100% { transform: translate3d(-600%,0,0); }
+}
+
+@media (max-width: 600px) {
+    .ws-hero-controls { right: 10px; bottom: 10px; gap: 3px; }
+    .ws-hero-control { width: 30px; height: 30px; }
+    .ws-hero-dot { width: 20px; }
+    .ws-hero-host-bg > .ctb-container { padding-bottom: 45px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ws-hero-carousel .ws-hero-track { animation: none !important; transition: none !important; }
+}
