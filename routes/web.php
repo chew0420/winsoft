@@ -85,6 +85,7 @@ Route::middleware('winsoft.role:superadmin')->group(function () {
     Route::get('/superadmin/pageBuilder/{id}/preview/{theme}', [SuperAdminController::class, 'previewHomepage'])->whereNumber('id')->where('theme', 'classic_tech|corporate|minimalist')->name('superadmin.previewHomepage');
     Route::post('/superadmin/page/{pageId}/addSection', [SuperAdminController::class, 'addSection'])->name('superadmin.addSection');
     Route::post('/superadmin/section/{sectionId}/update', [SuperAdminController::class, 'updateSection'])->name('superadmin.updateSection');
+    Route::post('/superadmin/section/{sectionId}/additional-settings', [SuperAdminController::class, 'updateAdditionalSettings'])->whereNumber('sectionId')->name('superadmin.updateAdditionalSettings');
     Route::post('/superadmin/section/{sectionId}/inline', [SuperAdminController::class, 'updateInlineSection'])->whereNumber('sectionId')->name('superadmin.updateInlineSection');
     Route::post('/superadmin/section/{sectionId}/inline-image', [SuperAdminController::class, 'updateInlineImage'])->whereNumber('sectionId')->name('superadmin.updateInlineImage');
     Route::post('/superadmin/section/{sectionId}/hero-carousel', [SuperAdminController::class, 'updateHeroCarousel'])->whereNumber('sectionId')->name('superadmin.updateHeroCarousel');

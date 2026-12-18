@@ -1182,6 +1182,516 @@ class SuperAdminController extends Controller
         });
     }
 
+    private function additionalSettingsRules(string $type): array
+    {
+        $rules = match($type) {
+            'services' => [
+                'settings' => 'required|array:items',
+                'settings.items' => 'present|array|list|max:12',
+                'settings.items.*' => 'required|array:id,button_url,remove_image',
+                'settings.items.*.button_url' => 'required|string|max:500',
+                'settings.items.*.remove_image' => 'required|boolean',
+            ],
+
+            'benefits' => [
+                'settings' => 'required|array:items',
+                'settings.items' => 'present|array|list|max:12',
+                'settings.items.*' => 'required|array:id,icon',
+                'settings.items.*.icon' => 'required|in:box,headset,shield,chat,truck,tools,check,clock',
+            ],
+
+            'brands' => [
+                'settings' => 'required|array:items',
+                'settings.items' => 'present|array|list|max:12',
+                'settings.items.*' => 'required|array:id,link,remove_image',
+                'settings.items.*.link' => 'nullable|string|max:500',
+                'settings.items.*.remove_image' => 'required|boolean',
+            ],
+
+            'faq' => [
+                'settings' => 'required|array:items',
+                'settings.items' => 'present|array|list|max:12',
+                'settings.items.*' => 'required|array:id',
+            ],
+
+            'image_text' => [
+                'settings' => 'required|array:image_position,image_alt,button_url,remove_image',
+                'settings.image_position' => 'required|in:left,right',
+                'settings.image_alt' => 'nullable|string|max:255',
+                'settings.button_url' => 'required|string|max:500',
+                'settings.remove_image' => 'required|boolean',
+            ],
+
+            'stores' => [
+                'settings' => 'required|array:show_all,store_ids,limit',
+                'settings.show_all' => 'required|boolean',
+                'settings.store_ids' => 'present|array|list|max:12',
+                'settings.store_ids.*' => [
+                    'required',
+                    'integer',
+                    'distinct',
+                    \Illuminate\Validation\Rule::exists(
+                        'tbl_store',
+                        'store_id'
+                    )->where('status', 'active')
+                ],
+                'settings.limit' => 'required|integer|min:1|max:12',
+            ],
+
+            'cta' => [
+                'settings' => 'required|array:background_style,button_url,secondary_button_url,remove_image',
+                'settings.background_style' => 'required|in:primary,dark,light',
+                'settings.button_url' => 'required|string|max:500',
+                'settings.secondary_button_url' => 'required|string|max:500',
+                'settings.remove_image' => 'required|boolean',
+            ],
+
+            default => throw new \InvalidArgumentException('Unsupported section type.'),
+        };
+
+        if(in_array($type, ['services', 'benefits', 'brands', 'faq'], true)) {
+            $rules['settings.items.*.id'] =
+                'present|nullable|string|max:100|regex:/^[a-zA-Z0-9_-]+$/';
+        }
+
+        return $rules;
+    }
+
+    private function validateAdditionalSectionUrl(
+        ?string $url,
+        bool $optional = false
+    ): ?string {
+        $url = trim($url ?? '');
+
+        if($optional && $url === '') {
+            return null;
+        }
+
+        $isLocalUrl =
+            str_starts_with($url, '/') &&
+            !str_starts_with($url, '//');
+
+        $isExternalUrl =
+            filter_var($url, FILTER_VALIDATE_URL) &&
+            in_array(
+                strtolower(parse_url($url, PHP_URL_SCHEME) ?? ''),
+                ['http', 'https'],
+                true
+            );
+
+        if(
+            str_contains($url, '\\') ||
+            preg_match('/[\x00-\x20\x7F]/', $url) ||
+            (!$isLocalUrl && !$isExternalUrl && $url !== '#')
+        ) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'settings' => 'Please enter a valid URL.'
+            ]);
+        }
+
+        return $url;
+    }
+
+    private function uploadAdditionalSectionImage(
+        \Illuminate\Http\UploadedFile $image,
+        int $sectionId,
+        array &$newImagePaths
+    ): string {
+        $extension = match($image->getMimeType()) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            default => null,
+        };
+
+        if(!$extension) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'image' => 'Unsupported image format.'
+            ]);
+        }
+
+        $directory = 'img/sections';
+
+        File::ensureDirectoryExists(
+            public_path($directory),
+            0755
+        );
+
+        $fileName =
+            'section_'.$sectionId.'_'.Str::uuid().'.'.$extension;
+
+        $path = $directory.'/'.$fileName;
+
+        $newImagePaths[] = $path;
+
+        $image->move(
+            public_path($directory),
+            $fileName
+        );
+
+        return $path;
+    }
+
+    private function applyAdditionalImageSettings(
+        ?string $existingImage,
+        bool $removeImage,
+        ?\Illuminate\Http\UploadedFile $upload,
+        int $sectionId,
+        array &$newImagePaths
+    ): ?string {
+        if($removeImage && $upload) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'image' => 'An image cannot be removed and replaced at the same time.'
+            ]);
+        }
+
+        if($upload) {
+            return $this->uploadAdditionalSectionImage(
+                $upload,
+                $sectionId,
+                $newImagePaths
+            );
+        }
+
+        if($removeImage) {
+            return null;
+        }
+
+        return $existingImage;
+    }
+
+    private function updateAdditionalItems(
+        tbl_page_section $section,
+        array $content,
+        array $settings,
+        array $uploads,
+        array &$newImagePaths
+    ): array {
+        $type = $section->section_type;
+
+        $existingItems = [];
+
+        foreach(($content['items'] ?? []) as $item) {
+
+            $itemId = $item['id'] ?? null;
+
+            if(!is_string($itemId) || $itemId === '') {
+                continue;
+            }
+
+            if(isset($existingItems[$itemId])) {
+                abort(409, 'Duplicate existing item ID detected.');
+            }
+
+            $existingItems[$itemId] = $item;
+        }
+
+        foreach($uploads as $index => $upload) {
+
+            if(
+                !in_array($type, ['services', 'brands'], true) ||
+                !array_key_exists($index, $settings['items'])
+            ) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'item_images' => 'Invalid item image upload.'
+                ]);
+            }
+        }
+
+        $items = [];
+        $usedIds = [];
+
+        foreach($settings['items'] as $index => $row) {
+
+            $itemId = $row['id'] ?? null;
+
+            if($itemId !== null) {
+
+                if(
+                    !isset($existingItems[$itemId]) ||
+                    isset($usedIds[$itemId])
+                ) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'settings' => 'Invalid or duplicate item ID.'
+                    ]);
+                }
+
+                $item = $existingItems[$itemId];
+
+                $usedIds[$itemId] = true;
+
+            } else {
+
+                $item = tbl_page_section::newAdditionalItem($type);
+            }
+
+            switch($type) {
+
+                case 'services':
+
+                    $item['button_url'] =
+                        $this->validateAdditionalSectionUrl(
+                            $row['button_url']
+                        );
+
+                    $item['image'] =
+                        $this->applyAdditionalImageSettings(
+                            $item['image'] ?? null,
+                            (bool) $row['remove_image'],
+                            $uploads[$index] ?? null,
+                            $section->section_id,
+                            $newImagePaths
+                        );
+
+                    break;
+
+                case 'benefits':
+
+                    $item['icon'] = $row['icon'];
+
+                    break;
+
+                case 'brands':
+
+                    $item['link'] =
+                        $this->validateAdditionalSectionUrl(
+                            $row['link'] ?? null,
+                            true
+                        );
+
+                    $item['image'] =
+                        $this->applyAdditionalImageSettings(
+                            $item['image'] ?? null,
+                            (bool) $row['remove_image'],
+                            $uploads[$index] ?? null,
+                            $section->section_id,
+                            $newImagePaths
+                        );
+
+                    break;
+
+                case 'faq':
+
+                    break;
+            }
+
+            $items[] = $item;
+        }
+
+        return $items;
+    }
+
+    public function updateAdditionalSettings(
+        Request $request,
+        $sectionId
+    ) {
+        if(!session()->has('LoggedSuperadmin')) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'revision' => 'required|string|regex:/^[a-f0-9]{64}$/',
+            'settings' => 'required|string|json|max:30000',
+
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:2048|dimensions:max_width=6000,max_height=6000',
+
+            'item_images' => 'sometimes|array|max:12',
+
+            'item_images.*' => 'required|image|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:2048|dimensions:max_width=6000,max_height=6000',
+        ]);
+
+        $settings = json_decode(
+            $validated['settings'],
+            true
+        );
+
+        $newImagePaths = [];
+
+        try {
+
+            return DB::transaction(function() use (
+                $request,
+                $sectionId,
+                $validated,
+                $settings,
+                &$newImagePaths
+            ) {
+
+                $section = tbl_page_section::where(
+                    'section_id',
+                    $sectionId
+                )
+                    ->whereIn(
+                        'section_type',
+                        array_keys(
+                            tbl_page_section::additionalSectionTypes()
+                        )
+                    )
+                    ->whereHas('page', function($query) {
+                        $query->whereIn('page_name', [
+                            'Visitor Home Page',
+                            'Customer Home Page'
+                        ]);
+                    })
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if(!hash_equals(
+                    $section->additionalSettingsRevision(),
+                    $validated['revision']
+                )) {
+                    abort(
+                        409,
+                        'Section content has changed. Please reopen the editor.'
+                    );
+                }
+
+                $type = $section->section_type;
+
+                $validatedSettings =
+                    \Illuminate\Support\Facades\Validator::make(
+                        ['settings' => $settings],
+                        $this->additionalSettingsRules($type)
+                    )->validate();
+
+                $settings = $validatedSettings['settings'];
+
+                $content = array_replace(
+                    tbl_page_section::additionalSectionDefaults($type),
+                    $section->content ?? []
+                );
+
+                $image = $request->file('image');
+                $itemImages = $request->file('item_images', []);
+
+                if(
+                    $image &&
+                    !in_array($type, ['image_text', 'cta'], true)
+                ) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'image' => 'This section does not support a single image upload.'
+                    ]);
+                }
+
+                if(
+                    !empty($itemImages) &&
+                    !in_array($type, ['services', 'brands'], true)
+                ) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'item_images' => 'This section does not support item image uploads.'
+                    ]);
+                }
+
+                switch($type) {
+
+                    case 'services':
+                    case 'benefits':
+                    case 'brands':
+                    case 'faq':
+
+                        $content['items'] =
+                            $this->updateAdditionalItems(
+                                $section,
+                                $content,
+                                $settings,
+                                $itemImages,
+                                $newImagePaths
+                            );
+
+                        break;
+
+                    case 'image_text':
+
+                        $content['image_position'] =
+                            $settings['image_position'];
+
+                        $content['image_alt'] =
+                            $settings['image_alt'] ?? '';
+
+                        $content['button_url'] =
+                            $this->validateAdditionalSectionUrl(
+                                $settings['button_url']
+                            );
+
+                        $content['image'] =
+                            $this->applyAdditionalImageSettings(
+                                $content['image'] ?? null,
+                                (bool) $settings['remove_image'],
+                                $image,
+                                $section->section_id,
+                                $newImagePaths
+                            );
+
+                        break;
+
+                    case 'stores':
+
+                        $content['show_all'] =
+                            (bool) $settings['show_all'];
+
+                        $content['store_ids'] =
+                            $content['show_all']
+                                ? []
+                                : array_values(
+                                    array_map('intval', $settings['store_ids'])
+                                );
+
+                        $content['limit'] =
+                            (int) $settings['limit'];
+
+                        break;
+
+                    case 'cta':
+
+                        $content['background_style'] =
+                            $settings['background_style'];
+
+                        $content['button_url'] =
+                            $this->validateAdditionalSectionUrl(
+                                $settings['button_url']
+                            );
+
+                        $content['secondary_button_url'] =
+                            $this->validateAdditionalSectionUrl(
+                                $settings['secondary_button_url']
+                            );
+
+                        $content['image'] =
+                            $this->applyAdditionalImageSettings(
+                                $content['image'] ?? null,
+                                (bool) $settings['remove_image'],
+                                $image,
+                                $section->section_id,
+                                $newImagePaths
+                            );
+
+                        break;
+                }
+
+                $section->content = $content;
+
+                $section->save();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Section settings updated successfully.',
+                    'revision' => $section->additionalSettingsRevision(),
+                ]);
+            });
+
+        } catch(\Throwable $e) {
+
+            foreach($newImagePaths as $path) {
+
+                if(File::isFile(public_path($path))) {
+                    File::delete(public_path($path));
+                }
+            }
+
+            throw $e;
+        }
+    }
+
     public function updateHeroCarousel(Request $request, $sectionId)
     {
         if(!session()->has('LoggedSuperadmin')) {
@@ -1459,6 +1969,13 @@ class SuperAdminController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if(array_key_exists(
+                $section->section_type,
+                tbl_page_section::additionalSectionTypes()
+            )) {
+                return $this->updateAdditionalInlineSection($request, $section);
+            }
+
             $allowedFields = match($section->section_type) {
                 'hero' => ['title', 'subtitle', 'button_text'],
                 'products', 'categories', 'featured' => ['heading'],
@@ -1510,6 +2027,162 @@ class SuperAdminController extends Controller
         });
     }
 
+    private function updateAdditionalInlineSection(
+        Request $request,
+        tbl_page_section $section
+    ) {
+        if(!$section->is_active) {
+            return response()->json([
+                'message' => 'Hidden sections cannot be edited.'
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'fields' => 'required|array|min:1|max:100',
+        ]);
+
+        $type = $section->section_type;
+
+        $content = array_replace(
+            tbl_page_section::additionalSectionDefaults($type),
+            $section->content ?? []
+        );
+
+        $allowedFields = match($type) {
+            'services', 'benefits', 'brands', 'stores', 'faq' => [
+                'heading' => 255,
+                'subtitle' => 1000,
+            ],
+
+            'image_text' => [
+                'heading' => 255,
+                'description' => 2000,
+                'button_text' => 100,
+            ],
+
+            'cta' => [
+                'heading' => 255,
+                'description' => 2000,
+                'button_text' => 100,
+                'secondary_button_text' => 100,
+            ],
+
+            default => [],
+        };
+
+        $itemFields = match($type) {
+            'services' => [
+                'title' => 255,
+                'description' => 1000,
+                'button_text' => 100,
+            ],
+
+            'benefits' => [
+                'title' => 255,
+                'description' => 1000,
+            ],
+
+            'brands' => [
+                'name' => 150,
+            ],
+
+            'faq' => [
+                'question' => 255,
+                'answer' => 2000,
+            ],
+
+            default => [],
+        };
+
+        $itemTargets = [];
+        $seenIds = [];
+
+        foreach(($content['items'] ?? []) as $index => $item) {
+
+            $itemId = $item['id'] ?? null;
+
+            if(
+                !is_string($itemId) ||
+                !preg_match('/^[a-zA-Z0-9_-]{1,100}$/', $itemId)
+            ) {
+                continue;
+            }
+
+            if(isset($seenIds[$itemId])) {
+                return response()->json([
+                    'message' => 'Duplicate item ID detected.'
+                ], 422);
+            }
+
+            $seenIds[$itemId] = true;
+
+            foreach($itemFields as $fieldName => $maxLength) {
+                $field = 'items.'.$itemId.'.'.$fieldName;
+
+                $allowedFields[$field] = $maxLength;
+
+                $itemTargets[$field] = [
+                    'index' => $index,
+                    'key' => $fieldName,
+                ];
+            }
+        }
+
+        $savedFields = [];
+
+        foreach($validated['fields'] as $field => $value) {
+
+            if(!is_string($field) || !array_key_exists($field, $allowedFields)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'fields' => ['An unsupported field was submitted.']
+                ]);
+            }
+
+            if(!is_string($value)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'fields' => ['All editable values must be text.']
+                ]);
+            }
+
+            $value = trim($value);
+
+            if(
+                $value === '' ||
+                mb_strlen($value) > $allowedFields[$field]
+            ) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'fields' => ['The text is empty or exceeds the allowed length.']
+                ]);
+            }
+
+            if($field === 'heading') {
+
+                $section->title = $value;
+
+            } elseif(isset($itemTargets[$field])) {
+
+                $target = $itemTargets[$field];
+
+                $content['items'][$target['index']][$target['key']] = $value;
+
+            } else {
+
+                $content[$field] = $value;
+            }
+
+            $savedFields[$field] = $value;
+        }
+
+        $section->content = $content;
+        $section->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Section text updated successfully.',
+            'fields' => $savedFields,
+        ]);
+    }
+
     public function reorderSections(Request $request){
         if(!session()->has('LoggedSuperadmin')) {
             return redirect('/login');
@@ -1558,9 +2231,28 @@ class SuperAdminController extends Controller
             $section->section_type,
             tbl_page_section::additionalSectionTypes()
         )) {
-            return response()->json([
-                'message' => 'Section settings are not available yet.'
-            ], 422);
+
+            $stores = collect();
+
+            if($section->section_type === 'stores') {
+                $stores = tbl_store::where('status', 'active')
+                    ->orderBy('display_order')
+                    ->orderBy('store_id')
+                    ->get([
+                        'store_id',
+                        'store_name',
+                        'city',
+                        'state'
+                    ]);
+            }
+
+            return view(
+                'superadmin.pageBuilder.partials.additional_section_editor',
+                [
+                    'section' => $section,
+                    'stores' => $stores,
+                ]
+            );
         }
 
         $products = collect();

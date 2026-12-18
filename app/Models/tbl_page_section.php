@@ -44,6 +44,55 @@ class tbl_page_section extends Model
         ], self::additionalSectionTypes());
     }
 
+    public static function newAdditionalItem(string $type): array
+    {
+        $id = (string) \Illuminate\Support\Str::uuid();
+
+        return match($type) {
+            'services' => [
+                'id' => $id,
+                'title' => 'New Service',
+                'description' => 'Enter your service description.',
+                'image' => null,
+                'button_text' => 'Book Service',
+                'button_url' => '/service',
+            ],
+
+            'benefits' => [
+                'id' => $id,
+                'title' => 'New Benefit',
+                'description' => 'Enter your benefit description.',
+                'icon' => 'check',
+            ],
+
+            'brands' => [
+                'id' => $id,
+                'name' => 'New Brand',
+                'image' => null,
+                'link' => null,
+            ],
+
+            'faq' => [
+                'id' => $id,
+                'question' => 'New Question',
+                'answer' => 'Enter your answer here.',
+            ],
+
+            default => throw new \InvalidArgumentException('Unsupported section type.'),
+        };
+    }
+
+    public function additionalSettingsRevision(): string
+    {
+        return hash(
+            'sha256',
+            json_encode(
+                $this->content ?? [],
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            )
+        );
+    }
+
     public static function additionalSectionDefaults(string $type): array
     {
         return match($type) {

@@ -180,7 +180,6 @@
                                     <button type="button"
                                         class="pb-btn pb-btn-blue"
                                         onclick="editSection({{ $section->section_id }})"
-                                        @disabled(array_key_exists($section->section_type, \App\Models\tbl_page_section::additionalSectionTypes()))
                                         title="Edit Section">
                                         <i class="bi bi-pencil"></i> Edit
                                     </button>
@@ -246,7 +245,10 @@
                                             </button>
                                         @endif
 
-                                        @if($section->is_active && in_array($section->section_type, ['hero', 'products', 'categories', 'featured'], true))
+                                        @if($section->is_active && (
+                                            in_array($section->section_type, ['hero', 'products', 'categories', 'featured'], true) ||
+                                            array_key_exists($section->section_type, \App\Models\tbl_page_section::additionalSectionTypes())
+                                        ))
                                             <span class="inline-edit-status">
                                                 <i class="bi bi-pencil"></i> Click text to edit
                                             </span>
@@ -561,7 +563,9 @@
     |--------------------------------------------------------------------------
     */
     function initializeInlineEditing() {
+
         $('.section-item').each(function() {
+
             const card = $(this);
             const type = card.attr('data-section-type');
             const preview = card.find('.section-preview');
@@ -570,24 +574,9 @@
                 return;
             }
 
-            let selectors = {};
+            const makeEditable = function(element, field) {
 
-            if(type === 'hero') {
-                selectors = {
-                    title: '.section-hero h1',
-                    subtitle: '.section-hero p',
-                    button_text: '.section-hero a.btn'
-                };
-            } else if(['products', 'categories', 'featured'].includes(type)) {
-                selectors = {
-                    heading: 'h2'
-                };
-            }
-
-            $.each(selectors, function(field, selector) {
-                const element = preview.find(selector).first();
-
-                if(!element.length) {
+                if(!element.length || element.hasClass('inline-editable')) {
                     return;
                 }
 
@@ -599,6 +588,7 @@
                     .data('original-value', element.text().trim());
 
                 element.on('keydown', function(event) {
+
                     if(event.key === 'Enter') {
                         event.preventDefault();
                         this.blur();
@@ -609,25 +599,86 @@
                     event.preventDefault();
                 });
 
+                element.on('click', function(event) {
+
+                    if($(this).closest('summary').length) {
+                        event.preventDefault();
+                    }
+                });
+
                 element.on('input', function() {
-                    const changed = $(this).text().trim() !== $(this).data('original-value');
+
+                    const changed =
+                        $(this).text().trim() !== $(this).data('original-value');
 
                     $(this).toggleClass('inline-modified', changed);
 
-                    const hasChanges = card.find('.inline-modified').length > 0;
+                    const hasChanges =
+                        card.find('.inline-modified').length > 0;
 
-                    card.find('.inline-save-btn').prop('disabled', !hasChanges);
+                    card.find('.inline-save-btn')
+                        .prop('disabled', !hasChanges);
 
                     card.find('.inline-edit-status')
                         .toggleClass('is-modified', hasChanges)
-                        .text(hasChanges ? 'Unsaved changes' : 'Click text to edit');
+                        .text(hasChanges
+                            ? 'Unsaved changes'
+                            : 'Click text to edit'
+                        );
                 });
+            };
+
+            let selectors = {};
+
+            if(type === 'hero') {
+                selectors = {
+                    title: '.section-hero h1',
+                    subtitle: '.section-hero p',
+                    button_text: '.section-hero a.btn'
+                };
+
+            } else if(['products', 'categories', 'featured'].includes(type)) {
+
+                selectors = {
+                    heading: 'h2'
+                };
+            }
+
+            $.each(selectors, function(field, selector) {
+
+                makeEditable(
+                    preview.find(selector).first(),
+                    field
+                );
             });
+
+            if([
+                'services',
+                'benefits',
+                'image_text',
+                'brands',
+                'stores',
+                'faq',
+                'cta'
+            ].includes(type)) {
+
+                preview.find('[data-ws-section-field]').each(function() {
+
+                    const element = $(this);
+
+                    makeEditable(
+                        element,
+                        element.attr('data-ws-section-field')
+                    );
+                });
+            }
         });
 
-        $('#sections-container').on('click', '.section-preview a', function(event) {
-            event.preventDefault();
-        });
+        $('#sections-container')
+            .off('click.winsoftInlineLink', '.section-preview a')
+            .on('click.winsoftInlineLink', '.section-preview a', function(event) {
+                event.preventDefault();
+            });
     }
 
     function initializeInlineImages() {
@@ -841,6 +892,27 @@
                         element.text(value)
                             .data('original-value', value)
                             .removeClass('inline-modified');
+
+                        if(/^items\.[a-zA-Z0-9_-]+\.name$/.test(field)) {
+
+                            const brandCard = element.closest('.ws-brand-card');
+                            const brandMedia = brandCard.find('.ws-brand-media');
+
+                            brandMedia.find('img').attr('alt', value);
+
+                            brandMedia.find('span').text(value);
+
+                            if(brandMedia.is('a')) {
+                                brandMedia.attr('aria-label', value);
+                            }
+                        }
+
+                        if(/^items\.[a-zA-Z0-9_-]+\.title$/.test(field)) {
+
+                            element.closest('.ws-service-card')
+                                .find('.ws-service-image')
+                                .attr('alt', value);
+                        }
                     });
 
                     if(response.fields.heading !== undefined) {
@@ -871,7 +943,430 @@
         });
     }
 
+    function initializeAdditionalSectionSettings(form) {
+
+        const type = form.dataset.sectionType;
+        const list = form.querySelector('[data-item-list]');
+        const modal = document.getElementById('editModal');
+        const errorBox = form.querySelector('[data-settings-error]');
+        const storeOptions = form.querySelector('[data-store-options]');
+
+        let saving = false;
+
+        function showError(message) {
+            errorBox.textContent = message;
+            errorBox.classList.remove('d-none');
+        }
+
+        function clearError() {
+            errorBox.textContent = '';
+            errorBox.classList.add('d-none');
+        }
+
+        function rows() {
+            return list ? Array.from(list.children) : [];
+        }
+
+        function updateRows() {
+
+            if(!list) return;
+
+            const items = rows();
+
+            form.querySelector('[data-item-count]').textContent =
+                items.length + ' / 12';
+
+            form.querySelector('[data-add-item]').disabled =
+                items.length >= 12;
+
+            form.querySelector('[data-empty-items]').hidden =
+                items.length !== 0;
+
+            items.forEach((row, index) => {
+
+                row.querySelector('[data-item-number]').textContent =
+                    index + 1;
+
+                row.querySelector('[data-item-action="up"]').disabled =
+                    index === 0;
+
+                row.querySelector('[data-item-action="down"]').disabled =
+                    index === items.length - 1;
+            });
+        }
+
+        function releasePreview(area) {
+
+            if(area.dataset.objectUrl) {
+                URL.revokeObjectURL(area.dataset.objectUrl);
+                delete area.dataset.objectUrl;
+            }
+        }
+
+        function updateImage(area) {
+
+            releasePreview(area);
+
+            const file = area.querySelector('[data-image-file]').files[0];
+            const removed = area.querySelector('[data-remove-image]').checked;
+            const preview = area.querySelector('[data-image-preview]');
+            const placeholder = area.querySelector('[data-image-placeholder]');
+
+            let url = removed ? '' : area.dataset.existingUrl;
+
+            if(file && !removed) {
+
+                url = URL.createObjectURL(file);
+
+                area.dataset.objectUrl = url;
+            }
+
+            preview.hidden = !url;
+            placeholder.hidden = !!url;
+
+            if(url) {
+                preview.src = url;
+            } else {
+                preview.removeAttribute('src');
+            }
+
+            area.querySelector('[data-image-status]').textContent =
+                file
+                    ? file.name
+                    : (
+                        removed
+                            ? 'Image will be removed'
+                            : 'JPG, PNG or WEBP · Max 2 MB'
+                    );
+        }
+
+        function updateStores() {
+
+            if(!storeOptions) return;
+
+            const showAll =
+                form.querySelector('[data-setting="show_all"]').checked;
+
+            storeOptions.hidden = showAll;
+
+            form.querySelector('[data-store-count]').textContent =
+                form.querySelectorAll('[data-store-id]:checked').length +
+                ' selected';
+        }
+
+        form.addEventListener('click', function(event) {
+
+            const button = event.target.closest('button');
+
+            if(!button || saving) return;
+
+            if(button.hasAttribute('data-add-item')) {
+
+                if(rows().length >= 12) return;
+
+                const template =
+                    form.querySelector('[data-item-template]');
+
+                list.appendChild(
+                    template.content.cloneNode(true)
+                );
+
+                updateRows();
+
+                return;
+            }
+
+            const action = button.dataset.itemAction;
+
+            if(!action) return;
+
+            const row = button.closest('[data-item-row]');
+
+            if(action === 'up' && row.previousElementSibling) {
+
+                list.insertBefore(
+                    row,
+                    row.previousElementSibling
+                );
+            }
+
+            if(action === 'down' && row.nextElementSibling) {
+
+                list.insertBefore(
+                    row.nextElementSibling,
+                    row
+                );
+            }
+
+            if(action === 'remove') {
+
+                if(!confirm(
+                    'Remove this item? Changes are saved only after Save Settings.'
+                )) {
+                    return;
+                }
+
+                row.querySelectorAll('[data-image-area]')
+                    .forEach(releasePreview);
+
+                row.remove();
+            }
+
+            updateRows();
+        });
+
+        form.addEventListener('change', function(event) {
+
+            const field = event.target;
+
+            if(field.matches('[data-image-file]')) {
+
+                clearError();
+
+                const area = field.closest('[data-image-area]');
+                const file = field.files[0];
+
+                if(file) {
+
+                    const validType =
+                        /\.(jpe?g|png|webp)$/i.test(file.name) &&
+                        (
+                            !file.type ||
+                            ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
+                        );
+
+                    if(!validType || file.size > 2 * 1024 * 1024) {
+
+                        field.value = '';
+
+                        showError(
+                            'Choose a JPG, PNG or WEBP image no larger than 2 MB.'
+                        );
+
+                    } else {
+
+                        area.querySelector('[data-remove-image]')
+                            .checked = false;
+                    }
+                }
+
+                updateImage(area);
+            }
+
+            if(field.matches('[data-remove-image]')) {
+
+                const area = field.closest('[data-image-area]');
+
+                if(field.checked) {
+                    area.querySelector('[data-image-file]').value = '';
+                }
+
+                updateImage(area);
+            }
+
+            if(field.matches('[data-setting="show_all"], [data-store-id]')) {
+                updateStores();
+            }
+        });
+
+        form.querySelector('[data-store-search]')
+            ?.addEventListener('input', function() {
+
+                const term = this.value.trim().toLowerCase();
+
+                form.querySelectorAll('[data-store-row]').forEach(row => {
+
+                    row.hidden =
+                        !row.textContent.toLowerCase().includes(term);
+                });
+            });
+
+        form.addEventListener('submit', async function(event) {
+
+            event.preventDefault();
+
+            if(saving) return;
+
+            clearError();
+
+            const settings = {};
+            const body = new FormData();
+
+            body.append(
+                'revision',
+                form.elements.revision.value
+            );
+
+            if(list) {
+
+                settings.items = rows().map((row, index) => {
+
+                    const item = {
+                        id: row.dataset.itemId || null
+                    };
+
+                    row.querySelectorAll('[data-item-setting]')
+                        .forEach(field => {
+
+                            item[field.dataset.itemSetting] =
+                                field.value.trim();
+                        });
+
+                    const imageArea =
+                        row.querySelector('[data-image-area]');
+
+                    if(imageArea) {
+
+                        item.remove_image =
+                            imageArea.querySelector('[data-remove-image]').checked;
+
+                        const file =
+                            imageArea.querySelector('[data-image-file]').files[0];
+
+                        if(file) {
+                            body.append(
+                                'item_images[' + index + ']',
+                                file
+                            );
+                        }
+                    }
+
+                    return item;
+                });
+
+            } else {
+
+                form.querySelectorAll('[data-setting]')
+                    .forEach(field => {
+
+                        settings[field.dataset.setting] =
+                            field.type === 'checkbox'
+                                ? field.checked
+                                : field.type === 'number'
+                                    ? Number(field.value)
+                                    : field.value.trim();
+                    });
+
+                if(type === 'stores') {
+
+                    settings.store_ids =
+                        settings.show_all
+                            ? []
+                            : Array.from(
+                                form.querySelectorAll('[data-store-id]:checked')
+                            ).map(field => Number(field.value));
+
+                    if(settings.store_ids.length > 12) {
+                        return showError('Choose up to 12 stores.');
+                    }
+                }
+
+                const imageArea =
+                    form.querySelector('[data-image-area]');
+
+                if(imageArea) {
+
+                    settings.remove_image =
+                        imageArea.querySelector('[data-remove-image]').checked;
+
+                    const file =
+                        imageArea.querySelector('[data-image-file]').files[0];
+
+                    if(file) {
+                        body.append('image', file);
+                    }
+                }
+            }
+
+            body.append(
+                'settings',
+                JSON.stringify(settings)
+            );
+
+            saving = true;
+
+            const controls = Array.from(
+                form.querySelectorAll('input, select, button')
+            );
+
+            const priorDisabled =
+                controls.map(control => control.disabled);
+
+            controls.forEach(control => control.disabled = true);
+
+            try {
+
+                const response = await fetch(form.action, {
+
+                    method: 'POST',
+
+                    headers: {
+                        'X-CSRF-TOKEN': form.elements._token.value,
+                        'Accept': 'application/json'
+                    },
+
+                    credentials: 'same-origin',
+
+                    body
+                });
+
+                const data =
+                    await response.json().catch(() => ({}));
+
+                if(!response.ok || !data.success) {
+
+                    throw new Error(
+                        data.errors
+                            ? Object.values(data.errors).flat().join(' ')
+                            : (data.message || 'Unable to save settings.')
+                    );
+                }
+
+                location.reload();
+
+            } catch(error) {
+
+                showError(error.message);
+
+                controls.forEach((control, index) => {
+                    control.disabled = priorDisabled[index];
+                });
+
+                saving = false;
+            }
+        });
+
+        function preventClose(event) {
+
+            if(saving) {
+                event.preventDefault();
+            }
+        }
+
+        modal.addEventListener('hide.bs.modal', preventClose);
+
+        modal.addEventListener('hidden.bs.modal', function() {
+
+            form.querySelectorAll('[data-image-area]')
+                .forEach(releasePreview);
+
+            modal.removeEventListener('hide.bs.modal', preventClose);
+
+        }, {once: true});
+
+        updateRows();
+        updateStores();
+    }
+
     function initializeSectionSettings() {
+
+        const additionalForm =
+            document.getElementById('additionalSectionForm');
+
+        if(additionalForm) {
+            initializeAdditionalSectionSettings(additionalForm);
+            return;
+        }
 
         const form = document.getElementById('sectionForm');
 
@@ -1399,7 +1894,7 @@
             ) {
 
                 const previewClone = $(this).find('.section-preview').clone();
-                
+
                 previewClone.find('[data-ws-hero-asset]').remove();
 
                 previewClone.find('.ws-extra-empty').each(function() {
