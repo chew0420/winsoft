@@ -921,6 +921,41 @@ class SuperAdminController extends Controller
         ]);
     }
 
+    public function previewHomepage($id, $theme){
+        if(!session()->has('LoggedSuperadmin')) {
+            abort(403);
+        }
+
+        if(!in_array($theme, ['classic_tech', 'corporate', 'minimalist'], true)) {
+            abort(404);
+        }
+
+        $page = tbl_website_page::where('page_id', $id)
+            ->whereIn('page_name', [
+                'Visitor Home Page',
+                'Customer Home Page'
+            ])
+            ->firstOrFail();
+
+        $userType = $page->page_name === 'Customer Home Page'
+            ? 'customer'
+            : 'visitor';
+
+        $sections = tbl_page_section::where('page_id', $page->page_id)
+            ->where('is_active', true)
+            ->orderBy('order')
+            ->orderBy('section_id')
+            ->get();
+
+        return response()->view('superadmin.pageBuilder.themePreview', [
+            'page' => $page,
+            'sections' => $sections,
+            'theme' => $theme,
+            'userType' => $userType
+        ])->header('Cache-Control', 'no-store, private')
+        ->header('Content-Security-Policy', "sandbox; script-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'");
+    }
+
     public function addSection(Request $request, $pageId){
         if(!session()->has('LoggedSuperadmin')) {
             return redirect('/login');

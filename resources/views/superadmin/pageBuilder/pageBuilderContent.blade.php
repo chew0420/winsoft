@@ -430,9 +430,13 @@
                     <div class="col-md-9">
                         <div class="d-flex justify-content-between align-items-center mb-4">
                             <h2><i class="bi bi-layout-three-columns"></i> Page Builder</h2>
-                            <div>
-                                <button class="btn btn-success" onclick="previewPage()">
-                                    <i class="bi bi-eye"></i> Preview
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-outline-primary" onclick="previewPage()">
+                                    <i class="bi bi-eye"></i> Draft Preview
+                                </button>
+
+                                <button type="button" class="btn btn-success" onclick="openThemePreview()">
+                                    <i class="bi bi-palette"></i> Theme Preview
                                 </button>
                             </div>
                         </div>
@@ -627,6 +631,54 @@
                         </div>
                         <div class="modal-body" id="previewModalBody">
                             <!-- Preview content -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Theme Preview Modal -->
+            <div class="modal fade" id="themePreviewModal" tabindex="-1">
+                <div class="modal-dialog modal-xl modal-fullscreen-lg-down">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-palette"></i> Homepage Theme Preview
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <div class="theme-preview-toolbar">
+                            <div>
+                                <label for="previewTheme">Website Template</label>
+                                <select id="previewTheme" class="form-select" onchange="loadThemePreview()">
+                                    <option value="classic_tech">Classic Tech</option>
+                                    <option value="corporate">Corporate Professional</option>
+                                    <option value="minimalist">Premium Minimalist</option>
+                                </select>
+                            </div>
+
+                            <div class="theme-preview-devices">
+                                <button type="button" class="btn btn-outline-primary active" id="desktopPreviewBtn" onclick="setPreviewDevice('desktop')">
+                                    <i class="bi bi-display"></i> Desktop
+                                </button>
+
+                                <button type="button" class="btn btn-outline-primary" id="mobilePreviewBtn" onclick="setPreviewDevice('mobile')">
+                                    <i class="bi bi-phone"></i> Mobile
+                                </button>
+
+                                <button type="button" class="btn btn-outline-secondary" onclick="loadThemePreview()">
+                                    <i class="bi bi-arrow-clockwise"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="theme-preview-notice">
+                            <i class="bi bi-info-circle"></i>
+                            Previewing saved homepage content. The active website template will not be changed.
+                        </div>
+
+                        <div class="theme-preview-stage">
+                            <iframe id="themePreviewFrame" title="Homepage theme preview" sandbox class="theme-preview-frame"></iframe>
                         </div>
                     </div>
                 </div>
@@ -1127,6 +1179,46 @@
 
     }
 
+    function openThemePreview() {
+        setPreviewDevice('desktop');
+
+        loadThemePreview();
+
+        bootstrap.Modal.getOrCreateInstance(
+            document.getElementById('themePreviewModal')
+        ).show();
+    }
+
+    function loadThemePreview() {
+        const theme = document.getElementById('previewTheme').value;
+
+        const allowedThemes = [
+            'classic_tech',
+            'corporate',
+            'minimalist'
+        ];
+
+        if(!allowedThemes.includes(theme)) {
+            return;
+        }
+
+        const baseUrl = "{{ url('/superadmin/pageBuilder/'.$page->page_id.'/preview') }}";
+
+        document.getElementById('themePreviewFrame').src =
+            baseUrl + '/' + theme + '?t=' + Date.now();
+    }
+
+    function setPreviewDevice(device) {
+        const frame = document.getElementById('themePreviewFrame');
+
+        frame.classList.toggle('mobile-preview', device === 'mobile');
+
+        document.getElementById('desktopPreviewBtn')
+            .classList.toggle('active', device === 'desktop');
+
+        document.getElementById('mobilePreviewBtn')
+            .classList.toggle('active', device === 'mobile');
+    }
 
     /*
     |--------------------------------------------------------------------------

@@ -82,6 +82,7 @@ Route::middleware('winsoft.role:superadmin')->group(function () {
     Route::get('/superadmin/orderList', [SuperAdminController::class, 'orderList'])->name('superadmin.orderList');
     Route::post('/superadmin/orderList/updateOrderStatus/{id}', [SuperAdminController::class, 'updateOrderStatus'])->name('superadmin.updateOrderStatus');
     Route::get('/superadmin/pageBuilder/{id}', [SuperAdminController::class, 'webEditor'])->name('superadmin.pageBuilder');
+    Route::get('/superadmin/pageBuilder/{id}/preview/{theme}', [SuperAdminController::class, 'previewHomepage'])->whereNumber('id')->where('theme', 'classic_tech|corporate|minimalist')->name('superadmin.previewHomepage');
     Route::post('/superadmin/page/{pageId}/addSection', [SuperAdminController::class, 'addSection'])->name('superadmin.addSection');
     Route::post('/superadmin/section/{sectionId}/update', [SuperAdminController::class, 'updateSection'])->name('superadmin.updateSection');
     Route::post('/superadmin/section/{sectionId}/inline', [SuperAdminController::class, 'updateInlineSection'])->whereNumber('sectionId')->name('superadmin.updateInlineSection');
