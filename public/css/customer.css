@@ -3689,17 +3689,34 @@ td {
     font-weight: 750;
 }
 
-.cart-remove-button {
+button.cart-remove-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    margin: 0;
+    padding: 7px 14px;
+    background: transparent;
     color: #dc2626;
-
+    border: 1px solid #fecaca;
+    border-radius: 6px;
     font-size: 12px;
     font-weight: 600;
-
+    line-height: 1.5;
+    cursor: pointer;
     text-decoration: none;
+    transition: all 0.2s ease;
 }
 
-.cart-remove-button:hover {
-    text-decoration: underline;
+button.cart-remove-button:hover {
+    background: #fef2f2;
+    border-color: #dc2626;
+    color: #b91c1c;
+}
+
+button.cart-remove-button:focus-visible {
+    outline: 2px solid #dc2626;
+    outline-offset: 2px;
 }
 
 
