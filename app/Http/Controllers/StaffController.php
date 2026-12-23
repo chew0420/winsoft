@@ -7,6 +7,8 @@ use App\Models\tbl_order;
 use App\Models\tbl_product;
 use App\Models\tbl_category;
 use App\Models\tbl_refund;
+use App\Services\SecureImageUploadService;
+use App\Services\SecureImageDeletionService;
 
 class StaffController extends Controller
 {
@@ -221,7 +223,7 @@ class StaffController extends Controller
             'min_stock_level' => 'required|integer|min:0',
             'category_id' => 'nullable|exists:tbl_category,category_id',
             'status' => 'required|in:active,inactive',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|extensions:jpg,jpeg,png,webp,gif|max:2048|dimensions:max_width=6000,max_height=6000'
+            'image' => 'nullable|'.SecureImageUploadService::PRODUCT_RULES
         ]);
 
         if(!empty($validated['category_id']) && !tbl_category::where('category_id', $validated['category_id'])->where('status', 'active')->exists()) {
@@ -241,22 +243,16 @@ class StaffController extends Controller
 
         try {
             if($request->hasFile('image')) {
-                $image = $request->file('image');
-                $imageName = 'product_'.\Illuminate\Support\Str::uuid().'.'.$image->extension();
-
-                \Illuminate\Support\Facades\File::ensureDirectoryExists(public_path('img/products'));
-
-                $image->move(public_path('img/products'), $imageName);
-
-                $newImagePath = 'img/products/'.$imageName;
+                $newImagePath = app(SecureImageUploadService::class)->storeProductImage($request->file('image'));
                 $product->image = $newImagePath;
             }
 
             $product->save();
 
         } catch(\Throwable $e) {
-            if($newImagePath && file_exists(public_path($newImagePath))) {
-                unlink(public_path($newImagePath));
+            if($newImagePath) {
+                app(SecureImageDeletionService::class)
+                    ->deleteIfUnreferenced($newImagePath);
             }
 
             report($e);
@@ -323,7 +319,7 @@ class StaffController extends Controller
             'min_stock_level' => 'required|integer|min:0',
             'category_id' => 'nullable|exists:tbl_category,category_id',
             'status' => 'required|in:active,inactive',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|extensions:jpg,jpeg,png,webp,gif|max:2048|dimensions:max_width=6000,max_height=6000'
+            'image' => 'nullable|'.SecureImageUploadService::PRODUCT_RULES
         ]);
 
         $categoryId = $validated['category_id'] ?? null;
@@ -345,22 +341,16 @@ class StaffController extends Controller
 
         try {
             if($request->hasFile('image')) {
-                $image = $request->file('image');
-                $imageName = 'product_'.\Illuminate\Support\Str::uuid().'.'.$image->extension();
-
-                \Illuminate\Support\Facades\File::ensureDirectoryExists(public_path('img/products'));
-
-                $image->move(public_path('img/products'), $imageName);
-
-                $newImagePath = 'img/products/'.$imageName;
+                $newImagePath = app(SecureImageUploadService::class)->storeProductImage($request->file('image'));
                 $product->image = $newImagePath;
             }
 
             $product->save();
 
         } catch(\Throwable $e) {
-            if($newImagePath && file_exists(public_path($newImagePath))) {
-                unlink(public_path($newImagePath));
+            if($newImagePath) {
+                app(SecureImageDeletionService::class)
+                    ->deleteIfUnreferenced($newImagePath);
             }
 
             report($e);
@@ -368,10 +358,9 @@ class StaffController extends Controller
             return back()->withInput()->with('error', 'Unable to update product. Please try again.');
         }
 
-        if($newImagePath && $oldImage && preg_match('/^img\/products\/product_[a-f0-9-]{36}\.(jpg|jpeg|png|webp|gif)$/', $oldImage)) {
-            if(!tbl_product::where('image', $oldImage)->exists() && is_file(public_path($oldImage))) {
-                \Illuminate\Support\Facades\File::delete(public_path($oldImage));
-            }
+        if($newImagePath && $oldImage) {
+            app(SecureImageDeletionService::class)
+                ->deleteIfUnreferenced($oldImage);
         }
 
         return redirect('/staff/productList')->with('success', 'Product updated successfully.');

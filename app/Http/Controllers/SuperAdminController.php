@@ -18,6 +18,8 @@ use Illuminate\Support\Str;
 use App\Models\tbl_store;
 use App\Services\OrderPaymentService;
 use App\Models\tbl_refund;
+use App\Services\SecureImageUploadService;
+use App\Services\SecureImageDeletionService;
 
 class SuperAdminController extends Controller
 {
@@ -306,7 +308,7 @@ class SuperAdminController extends Controller
             'min_stock_level' => 'required|integer|min:0',
             'category_id' => 'nullable|exists:tbl_category,category_id',
             'status' => 'required|in:active,inactive',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|extensions:jpg,jpeg,png,webp,gif|max:2048|dimensions:max_width=6000,max_height=6000'
+            'image' => 'nullable|'.SecureImageUploadService::PRODUCT_RULES
         ]);
 
         if(!empty($validated['category_id']) && !tbl_category::where('category_id', $validated['category_id'])->where('status', 'active')->exists()) {
@@ -326,22 +328,16 @@ class SuperAdminController extends Controller
 
         try {
             if($request->hasFile('image')) {
-                $image = $request->file('image');
-                $imageName = 'product_'.\Illuminate\Support\Str::uuid().'.'.$image->extension();
-
-                \Illuminate\Support\Facades\File::ensureDirectoryExists(public_path('img/products'));
-
-                $image->move(public_path('img/products'), $imageName);
-
-                $newImagePath = 'img/products/'.$imageName;
+                $newImagePath = app(SecureImageUploadService::class)->storeProductImage($request->file('image'));
                 $product->image = $newImagePath;
             }
 
             $product->save();
 
         } catch(\Throwable $e) {
-            if($newImagePath && file_exists(public_path($newImagePath))) {
-                unlink(public_path($newImagePath));
+            if($newImagePath) {
+                app(SecureImageDeletionService::class)
+                    ->deleteIfUnreferenced($newImagePath);
             }
 
             report($e);
@@ -408,7 +404,7 @@ class SuperAdminController extends Controller
             'min_stock_level' => 'required|integer|min:0',
             'category_id' => 'nullable|exists:tbl_category,category_id',
             'status' => 'required|in:active,inactive',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|extensions:jpg,jpeg,png,webp,gif|max:2048|dimensions:max_width=6000,max_height=6000'
+            'image' => 'nullable|'.SecureImageUploadService::PRODUCT_RULES
         ]);
 
         $categoryId = $validated['category_id'] ?? null;
@@ -430,22 +426,16 @@ class SuperAdminController extends Controller
 
         try {
             if($request->hasFile('image')) {
-                $image = $request->file('image');
-                $imageName = 'product_'.\Illuminate\Support\Str::uuid().'.'.$image->extension();
-
-                \Illuminate\Support\Facades\File::ensureDirectoryExists(public_path('img/products'));
-
-                $image->move(public_path('img/products'), $imageName);
-
-                $newImagePath = 'img/products/'.$imageName;
+                $newImagePath = app(SecureImageUploadService::class)->storeProductImage($request->file('image'));
                 $product->image = $newImagePath;
             }
 
             $product->save();
 
         } catch(\Throwable $e) {
-            if($newImagePath && file_exists(public_path($newImagePath))) {
-                unlink(public_path($newImagePath));
+            if($newImagePath) {
+                app(SecureImageDeletionService::class)
+                    ->deleteIfUnreferenced($newImagePath);
             }
 
             report($e);
@@ -453,10 +443,9 @@ class SuperAdminController extends Controller
             return back()->withInput()->with('error', 'Unable to update product. Please try again.');
         }
 
-        if($newImagePath && $oldImage && preg_match('/^img\/products\/product_[a-f0-9-]{36}\.(jpg|jpeg|png|webp|gif)$/', $oldImage)) {
-            if(!tbl_product::where('image', $oldImage)->exists() && is_file(public_path($oldImage))) {
-                \Illuminate\Support\Facades\File::delete(public_path($oldImage));
-            }
+        if($newImagePath && $oldImage) {
+            app(SecureImageDeletionService::class)
+                ->deleteIfUnreferenced($oldImage);
         }
 
         return redirect('/superadmin/productList')->with('success', 'Product updated successfully.');
@@ -746,24 +735,25 @@ class SuperAdminController extends Controller
 
         if($type === 'website_logo') {
             $request->validate([
-                'website_logo' => 'required|image|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:2048|dimensions:max_width=4096,max_height=4096'
+                'website_logo' => 'required|'.SecureImageUploadService::LOGO_RULES
             ]);
         } else {
             $request->validate([
-                'favicon' => 'required|image|mimes:png|extensions:png|max:1024|dimensions:min_width=16,min_height=16,max_width=512,max_height=512,ratio=1/1'
+                'favicon' => 'required|'.SecureImageUploadService::FAVICON_RULES
             ]);
         }
 
         $image = $request->file($type);
-        $directory = public_path('img/branding');
-
-        File::ensureDirectoryExists($directory);
-
-        $filename = $type.'_'.Str::uuid().'.'.$image->extension();
-        $newPath = 'img/branding/'.$filename;
+        $newPath = null;
 
         try {
-            $image->move($directory, $filename);
+            $imageService = app(SecureImageUploadService::class);
+
+            if($type === 'website_logo') {
+                $newPath = $imageService->storeLogo($image);
+            } else {
+                $newPath = $imageService->storeFavicon($image);
+            }
 
             $oldPath = DB::transaction(function() use ($type, $newPath) {
                 $settings = tbl_website_setting::where('setting_id', 1)->lockForUpdate()->firstOrFail();
@@ -821,21 +811,8 @@ class SuperAdminController extends Controller
     }
 
     private function deleteOldBrandingImage($path){
-        if(!$path) {
-            return;
-        }
-
-        if(!preg_match('/^img\/branding\/(website_logo|favicon)_[a-f0-9-]{36}\.(jpg|jpeg|png|webp)$/i', $path)) {
-            return;
-        }
-
-        $isUsed = tbl_website_setting::where('website_logo', $path)
-            ->orWhere('favicon', $path)
-            ->exists();
-
-        if(!$isUsed && File::isFile(public_path($path))) {
-            File::delete(public_path($path));
-        }
+        app(SecureImageDeletionService::class)
+            ->deleteIfUnreferenced($path);
     }
 
     public function updateFooterSettings(Request $request){
@@ -1297,39 +1274,12 @@ class SuperAdminController extends Controller
         int $sectionId,
         array &$newImagePaths
     ): string {
-        $extension = match($image->getMimeType()) {
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            default => null,
-        };
-
-        if(!$extension) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'image' => 'Unsupported image format.'
-            ]);
-        }
-
-        $directory = 'img/sections';
-
-        File::ensureDirectoryExists(
-            public_path($directory),
-            0755
-        );
-
-        $fileName =
-            'section_'.$sectionId.'_'.Str::uuid().'.'.$extension;
-
-        $path = $directory.'/'.$fileName;
-
-        $newImagePaths[] = $path;
-
-        $image->move(
-            public_path($directory),
-            $fileName
-        );
-
-        return $path;
+        return app(SecureImageUploadService::class)
+            ->storeAdditionalSectionImage(
+                $image,
+                $sectionId,
+                $newImagePaths
+            );
     }
 
     private function applyAdditionalImageSettings(
@@ -1493,11 +1443,11 @@ class SuperAdminController extends Controller
             'revision' => 'required|string|regex:/^[a-f0-9]{64}$/',
             'settings' => 'required|string|json|max:30000',
 
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:2048|dimensions:max_width=6000,max_height=6000',
+            'image' => 'nullable|'.SecureImageUploadService::SECTION_RULES,
 
             'item_images' => 'sometimes|array|max:12',
 
-            'item_images.*' => 'required|image|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:2048|dimensions:max_width=6000,max_height=6000',
+            'item_images.*' => 'required|'.SecureImageUploadService::SECTION_RULES,
         ]);
 
         $settings = json_decode(
@@ -1556,9 +1506,11 @@ class SuperAdminController extends Controller
 
                 $settings = $validatedSettings['settings'];
 
+                $oldContent = $section->content ?? [];
+
                 $content = array_replace(
                     tbl_page_section::additionalSectionDefaults($type),
-                    $section->content ?? []
+                    $oldContent
                 );
 
                 $image = $request->file('image');
@@ -1672,6 +1624,13 @@ class SuperAdminController extends Controller
 
                 $section->save();
 
+                app(SecureImageDeletionService::class)
+                    ->scheduleSectionCleanup(
+                        $section->section_id,
+                        $oldContent,
+                        $content
+                    );
+
                 return response()->json([
                     'success' => true,
                     'message' => 'Section settings updated successfully.',
@@ -1682,10 +1641,8 @@ class SuperAdminController extends Controller
         } catch(\Throwable $e) {
 
             foreach($newImagePaths as $path) {
-
-                if(File::isFile(public_path($path))) {
-                    File::delete(public_path($path));
-                }
+                app(SecureImageDeletionService::class)
+                    ->deleteIfUnreferenced($path);
             }
 
             throw $e;
@@ -1711,7 +1668,7 @@ class SuperAdminController extends Controller
             ],
 
             'uploads' => 'sometimes|array|max:6',
-            'uploads.*' => 'required|image|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:2048|dimensions:max_width=6000,max_height=6000',
+            'uploads.*' => 'required|'.SecureImageUploadService::SECTION_RULES,
 
             'button_url' => 'required|string|max:500',
             'autoplay' => 'required|boolean',
@@ -1798,37 +1755,12 @@ class SuperAdminController extends Controller
                         ]);
                     }
 
-                    $image = $uploads[$index];
-
-                    $extension = match($image->getMimeType()) {
-                        'image/jpeg' => 'jpg',
-                        'image/png' => 'png',
-                        'image/webp' => 'webp',
-                        default => null
-                    };
-
-                    if(!$extension) {
-                        throw \Illuminate\Validation\ValidationException::withMessages([
-                            'uploads' => 'Invalid image format.'
-                        ]);
-                    }
-
-                    $imageName =
-                        'section_'.$section->section_id.'_'.Str::uuid().'.'.$extension;
-
-                    $imagePath = 'img/'.$imageName;
-
-                    File::ensureDirectoryExists(
-                        public_path('img'),
-                        0755
-                    );
-
-                    $newImagePaths[] = $imagePath;
-
-                    $image->move(
-                        public_path('img'),
-                        $imageName
-                    );
+                    $imagePath = app(SecureImageUploadService::class)
+                        ->storeHeroBannerImage(
+                            $uploads[$index],
+                            $section->section_id,
+                            $newImagePaths
+                        );
 
                     $images[] = $imagePath;
 
@@ -1841,7 +1773,9 @@ class SuperAdminController extends Controller
                     ]);
                 }
 
-                $content = $section->content ?? [];
+                $oldContent = $section->content ?? [];
+
+                $content = $oldContent;
 
                 $content['images'] = array_values($images);
 
@@ -1857,6 +1791,13 @@ class SuperAdminController extends Controller
 
                 $section->save();
 
+                app(SecureImageDeletionService::class)
+                    ->scheduleSectionCleanup(
+                        $section->section_id,
+                        $oldContent,
+                        $content
+                    );
+
                 return response()->json([
                     'success' => true,
                     'message' => 'Hero carousel updated successfully.',
@@ -1865,9 +1806,8 @@ class SuperAdminController extends Controller
             });
         } catch(\Throwable $e) {
             foreach($newImagePaths as $path) {
-                if(File::isFile(public_path($path))) {
-                    File::delete(public_path($path));
-                }
+                app(SecureImageDeletionService::class)
+                    ->deleteIfUnreferenced($path);
             }
 
             throw $e;
@@ -1880,28 +1820,16 @@ class SuperAdminController extends Controller
         }
 
         $request->validate([
-            'image' => 'required|image|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:2048|dimensions:max_width=6000,max_height=6000'
+            'image' => 'required|'.SecureImageUploadService::SECTION_RULES
         ]);
 
         $image = $request->file('image');
 
-        $extension = match($image->getMimeType()) {
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            default => null,
-        };
-
-        if(!$extension) {
-            return response()->json([
-                'message' => 'Invalid image format.'
-            ], 422);
-        }
-
         $newImagePath = null;
+        $newImagePaths = [];
 
         try {
-            DB::transaction(function () use ($sectionId, $image, $extension, &$newImagePath) {
+            DB::transaction(function () use ($sectionId, $image, &$newImagePath, &$newImagePaths) {
                 $section = tbl_page_section::where('section_id', $sectionId)
                     ->whereIn('section_type', ['hero', 'banner'])
                     ->where('is_active', true)
@@ -1914,14 +1842,16 @@ class SuperAdminController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                $imageName = 'section_'.$section->section_id.'_'.Str::uuid().'.'.$extension;
-                $newImagePath = 'img/'.$imageName;
+                $newImagePath = app(SecureImageUploadService::class)
+                    ->storeHeroBannerImage(
+                        $image,
+                        $section->section_id,
+                        $newImagePaths
+                    );
 
-                File::ensureDirectoryExists(public_path('img'), 0755);
+                $oldContent = $section->content ?? [];
 
-                $image->move(public_path('img'), $imageName);
-
-                $content = $section->content ?? [];
+                $content = $oldContent;
 
                 if($section->section_type === 'hero') {
                     $images = $section->heroImages();
@@ -1936,10 +1866,17 @@ class SuperAdminController extends Controller
 
                 $section->content = $content;
                 $section->save();
+                app(SecureImageDeletionService::class)
+                    ->scheduleSectionCleanup(
+                        $section->section_id,
+                        $oldContent,
+                        $content
+                    );
             });
         } catch(\Throwable $e) {
-            if($newImagePath && File::isFile(public_path($newImagePath))) {
-                File::delete(public_path($newImagePath));
+            foreach($newImagePaths as $path) {
+                app(SecureImageDeletionService::class)
+                    ->deleteIfUnreferenced($path);
             }
 
             throw $e;
@@ -2203,13 +2140,37 @@ class SuperAdminController extends Controller
             return redirect('/login');
         }
 
-        $section = tbl_page_section::find($sectionId);
-        if($section) {
-            $section->delete();
-            return response()->json(['success' => 'Section deleted successfully!']);
-        }
+        return DB::transaction(function() use ($sectionId) {
+            $section = tbl_page_section::where('section_id', $sectionId)
+                ->whereHas('page', function($query) {
+                    $query->whereIn('page_name', [
+                        'Visitor Home Page',
+                        'Customer Home Page'
+                    ]);
+                })
+                ->lockForUpdate()
+                ->first();
 
-        return response()->json(['error' => 'Section not found'], 404);
+            if(!$section) {
+                return response()->json([
+                    'error' => 'Section not found'
+                ], 404);
+            }
+
+            $oldContent = $section->content ?? [];
+
+            $section->delete();
+
+            app(SecureImageDeletionService::class)
+                ->scheduleSectionCleanup(
+                    (int) $sectionId,
+                    $oldContent
+                );
+
+            return response()->json([
+                'success' => 'Section deleted successfully!'
+            ]);
+        });
     }
 
     public function getSectionEditor($sectionId)
@@ -2802,7 +2763,7 @@ class SuperAdminController extends Controller
         $validated = $request->validate([
             'store_name' => 'required|string|max:150',
             'store_type' => 'required|in:headquarters,branch',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:5120|dimensions:max_width=6000,max_height=6000',
+            'image' => 'nullable|'.SecureImageUploadService::STORE_RULES,
             'address' => 'required|string|max:1000',
             'city' => 'required|string|max:100',
             'state' => 'required|string|max:100',
@@ -2916,27 +2877,12 @@ class SuperAdminController extends Controller
     }
 
     private function uploadStoreImage($image){
-        $directory = public_path('img/stores');
-
-        File::ensureDirectoryExists($directory);
-
-        $filename = 'store_'.Str::uuid().'.'.$image->extension();
-
-        $image->move($directory, $filename);
-
-        return 'img/stores/'.$filename;
+        return app(SecureImageUploadService::class)->storeLocationImage($image);
     }
 
     private function deleteStoreImage($path){
-        if(!$path) return;
-
-        if(!preg_match('/^img\/stores\/store_[a-f0-9-]{36}\.(jpg|jpeg|png|webp)$/i', $path)) {
-            return;
-        }
-
-        if(!tbl_store::where('image', $path)->exists() && File::isFile(public_path($path))) {
-            File::delete(public_path($path));
-        }
+        app(SecureImageDeletionService::class)
+            ->deleteIfUnreferenced($path);
     }
 
     private function canManageStaff(){
