@@ -69,7 +69,17 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return $this->handleSuccessfulLogin($request, $userInfo, $email);
+        // Bind the session to the authenticated user's ID.
+        $request->session()->put(
+            'LoggedUserId',
+            (int) $userInfo->user_id
+        );
+
+        return $this->handleSuccessfulLogin(
+            $request,
+            $userInfo,
+            $email
+        );
     }
 
     private function clearSession($request)

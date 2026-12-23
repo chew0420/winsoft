@@ -50,7 +50,26 @@ class RequireRole
 
         $settings = $roles[$role];
 
-        $user = tbl_user::where('email', $request->session()->get($settings['session']))
+        // Retrieve the authenticated account's immutable ID.
+        $userId = $request->session()->get('LoggedUserId');
+
+        if (!is_int($userId) || $userId <= 0) {
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect('/login')->with(
+                'fail',
+                'Your session has expired. Please log in again.'
+            );
+        }
+
+        // Verify that the session still belongs to the same account.
+        $user = tbl_user::where('user_id', $userId)
+            ->where(
+                'email',
+                $request->session()->get($settings['session'])
+            )
             ->where('role', $settings['database'])
             ->where('status', 'active')
             ->first();

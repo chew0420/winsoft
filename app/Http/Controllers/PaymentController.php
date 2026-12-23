@@ -81,11 +81,10 @@ class PaymentController extends Controller
             );
         }
 
-        $customer = tbl_user::where(
-            'email',
-            session('LoggedCustomer')
-        )
+        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedCustomer'))
             ->where('role', 'customer')
+            ->where('status', 'active')
             ->first();
 
         if (!$customer) {
@@ -159,11 +158,10 @@ class PaymentController extends Controller
             return redirect('/login');
         }
 
-        $customer = tbl_user::where(
-            'email',
-            session('LoggedCustomer')
-        )
+        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedCustomer'))
             ->where('role', 'customer')
+            ->where('status', 'active')
             ->first();
 
         if (!$customer) {
@@ -477,15 +475,19 @@ class PaymentController extends Controller
             return redirect('/login');
         }
 
-        $customer = tbl_user::where(
-            'email',
-            session('LoggedCustomer')
-        )
+        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedCustomer'))
             ->where('role', 'customer')
+            ->where('status', 'active')
             ->first();
 
         if (!$customer) {
             return redirect('/login');
+        }
+
+        // Sandbox only
+        if ($billplz->environment() !== 'sandbox') {
+            abort(503, 'Live cancellation is not enabled.');
         }
 
         $order = tbl_order::where('order_id', $orderId)
@@ -597,10 +599,8 @@ class PaymentController extends Controller
             return redirect('/login');
         }
 
-        $customer = tbl_user::where(
-            'email',
-            session('LoggedCustomer')
-        )
+        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedCustomer'))
             ->where('role', 'customer')
             ->where('status', 'active')
             ->first();
@@ -948,10 +948,8 @@ class PaymentController extends Controller
             return redirect('/login');
         }
 
-        $customer = tbl_user::where(
-            'email',
-            session('LoggedCustomer')
-        )
+        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedCustomer'))
             ->where('role', 'customer')
             ->where('status', 'active')
             ->first();

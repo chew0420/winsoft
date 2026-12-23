@@ -136,7 +136,9 @@ Route::prefix('{role}/customerMessages')->where(['role' => 'staff|superadmin'])-
 });
 // Billplz Payment Gateway
 Route::post('/payment/billplz/callback', [PaymentController::class, 'callback'])->name('payment.billplz.callback');
-Route::get('/payment/billplz/redirect', [PaymentController::class, 'redirect'])->name('payment.billplz.redirect');
+Route::get('/payment/billplz/redirect', [PaymentController::class, 'redirect'])
+    ->middleware('winsoft.role:customer')
+    ->name('payment.billplz.redirect');
 // Customer Payment Verification
 Route::middleware('winsoft.role:customer')->group(function () {
     Route::post('/customer/payment/check/{orderId}', [PaymentController::class, 'checkStatus'])->whereNumber('orderId')->middleware('throttle:10,1')->name('customer.payment.check');

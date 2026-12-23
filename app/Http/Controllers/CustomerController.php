@@ -412,43 +412,76 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function addToCart(Request $request){
-        if(!session()->has('LoggedCustomer')) {
-            return redirect('/login')->with('error', 'Please login to add items to cart');
+    public function addToCart(Request $request)
+    {
+        $customerId = session('LoggedUserId');
+
+        if (!is_int($customerId) || $customerId <= 0) {
+            return redirect('/login')->with(
+                'error',
+                'Please login to add items to cart.'
+            );
         }
 
-        $customerEmail = session()->get('LoggedCustomer');
-        $customer = tbl_user::where('email', $customerEmail)->first();
-
-        $request->validate([
-            'product_id' => 'required',
-            'quantity' => 'required|integer|min:1'
+        $validated = $request->validate([
+            'product_id' => 'required|integer|min:1',
+            'quantity' => 'required|integer|min:1|max:2147483647',
         ]);
 
-        $product = tbl_product::find($request->product_id);
+        $product = tbl_product::where(
+            'product_id',
+            $validated['product_id']
+        )
+            ->where('status', 'active')
+            ->first();
 
-        if(!$product) {
-            return redirect()->back()->with('error', 'Product not found');
+        if (!$product) {
+            return redirect()->back()->with(
+                'error',
+                'This product is no longer available.'
+            );
         }
 
-        if($product->stock_quantity < $request->quantity) {
-            return redirect()->back()->with('error', 'Not enough stock available');
+        $cartItem = tbl_cart::where('user_id', $customerId)
+            ->where('product_id', $product->product_id)
+            ->first();
+
+        $currentQuantity = $cartItem
+            ? (int) $cartItem->quantity
+            : 0;
+
+        $requestedQuantity = (int) $validated['quantity'];
+
+        $newQuantity = $currentQuantity + $requestedQuantity;
+
+        // Check the total cart quantity, not only the new quantity.
+        if ($newQuantity > $product->stock_quantity) {
+            return redirect()->back()->with(
+                'error',
+                'Total cart quantity exceeds available stock.'
+            );
         }
 
-        $cartItem = tbl_cart::where('user_id', $customer->user_id)->where('product_id', $request->product_id)->first();
+        if ($cartItem) {
 
-        if($cartItem){
-            $cartItem->quantity += $request->quantity;
+            $cartItem->quantity = $newQuantity;
             $cartItem->save();
-        }else{
+
+        } else {
+
             $cart = new tbl_cart();
-            $cart->user_id = $customer->user_id;
+
+            $cart->user_id = $customerId;
             $cart->product_id = $product->product_id;
-            $cart->quantity = $request->quantity;
+            $cart->quantity = $requestedQuantity;
+
             $cart->save();
         }
 
-        return redirect()->back()->with('success', 'Product added to cart!');
+        return redirect()->back()->with(
+            'success',
+            'Product added to cart!'
+        );
     }
 
     public function viewCart(){
@@ -477,20 +510,62 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function updateCart(Request $request){
-        $cart = tbl_cart::find($request->cart_id);
-        if($cart) {
-            $cart->quantity = $request->quantity;
-            $cart->save();
-            
-            $subtotal = $cart->product->price * $cart->quantity;
+    public function updateCart(Request $request)
+    {
+        $customerId = session('LoggedUserId');
+
+        if (!is_int($customerId) || $customerId <= 0) {
             return response()->json([
-                'success' => true,
-                'subtotal' => number_format($subtotal, 2)
-            ]);
+                'success' => false,
+                'error' => 'Please log in again.'
+            ], 401);
         }
-        
-        return response()->json(['error' => 'Cart item not found'], 404);
+
+        $validated = $request->validate([
+            'cart_id' => 'required|integer|min:1',
+            'quantity' => 'required|integer|min:1|max:2147483647',
+        ]);
+
+        // Only retrieve cart items owned by the current customer.
+        $cart = tbl_cart::where('cart_id', $validated['cart_id'])
+            ->where('user_id', $customerId)
+            ->with('product')
+            ->first();
+
+        if (!$cart) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Cart item not found.'
+            ], 404);
+        }
+
+        $product = $cart->product;
+
+        if (!$product || $product->status !== 'active') {
+            return response()->json([
+                'success' => false,
+                'error' => 'This product is no longer available.'
+            ], 422);
+        }
+
+        $quantity = (int) $validated['quantity'];
+
+        if ($quantity > $product->stock_quantity) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Requested quantity exceeds available stock.'
+            ], 422);
+        }
+
+        $cart->quantity = $quantity;
+        $cart->save();
+
+        $subtotal = $product->price * $cart->quantity;
+
+        return response()->json([
+            'success' => true,
+            'subtotal' => number_format($subtotal, 2)
+        ]);
     }
 
     public function removeFromCart($id){
@@ -523,10 +598,11 @@ class CustomerController extends Controller
             return redirect('/login');
         }
 
-        $customer = tbl_user::where(
-            'email',
-            session('LoggedCustomer')
-        )->where('role', 'customer')->first();
+        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->where('status', 'active')
+            ->first();
 
         if (!$customer) {
             return redirect('/login');
@@ -616,10 +692,11 @@ class CustomerController extends Controller
             return redirect('/login');
         }
 
-        $customer = tbl_user::where(
-            'email',
-            session('LoggedCustomer')
-        )->where('role', 'customer')->first();
+        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->where('status', 'active')
+            ->first();
 
         if (!$customer) {
             return redirect('/login');
@@ -671,10 +748,19 @@ class CustomerController extends Controller
                 $selectedIds,
                 $billplz
             ) {
-                // Serialize checkouts for this customer
-                tbl_user::where('user_id', $customer->user_id)
+                // Serialize checkouts and revalidate customer identity
+                $lockedCustomer = tbl_user::where('user_id', $customer->user_id)
+                    ->where('email', $customer->email)
+                    ->where('role', 'customer')
+                    ->where('status', 'active')
                     ->lockForUpdate()
-                    ->firstOrFail();
+                    ->first();
+
+                if (!$lockedCustomer) {
+                    throw ValidationException::withMessages([
+                        'checkout' => 'Your account is no longer available. Please log in again.'
+                    ]);
+                }
 
                 // Prevent duplicate checkout
                 $existingOrder = tbl_order::where(
@@ -947,9 +1033,17 @@ class CustomerController extends Controller
 
         $request->validate([
             'name' => 'required|string|max:100',
-            'email' => 'required|email|unique:tbl_user,email,' . $customer->user_id . ',user_id',
+            'email' => 'required|email|max:255|unique:tbl_user,email,' . $customer->user_id . ',user_id',
             'phone_number' => 'nullable|string|max:20',
             'address' => 'nullable|string'
+        ], [
+            'name.required' => 'Please enter your full name.',
+            'name.max' => 'Full name must not exceed 100 characters.',
+            'email.required' => 'Please enter your email address.',
+            'email.email' => 'Please enter a valid email address.',
+            'email.unique' => 'This email address is already registered. Please use a different email address.',
+            'email.max' => 'Email address must not exceed 255 characters.',
+            'phone_number.max' => 'Phone number must not exceed 20 characters.',
         ]);
 
         $isExist = tbl_user::where('email', $request->email)->where('user_id', '!=', $customer->user_id)->first();
@@ -974,8 +1068,15 @@ class CustomerController extends Controller
             return redirect('/login');
         }
 
-        $customerEmail = session()->get('LoggedCustomer');
-        $customer = tbl_user::where('email', $customerEmail)->first();
+        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->where('status', 'active')
+            ->first();
+
+        if (!$customer) {
+            return redirect('/login');
+        }
 
         $status = $request->get('status', 'all');
 
@@ -1029,12 +1130,14 @@ class CustomerController extends Controller
         }
 
         $validated = $request->validate([
-            'order_id' => 'required|integer',
+            'order_id' => 'required|integer|min:1',
             'action' => 'required|in:received'
         ]);
 
-        $customer = tbl_user::where('email', session()->get('LoggedCustomer'))
+        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedCustomer'))
             ->where('role', 'customer')
+            ->where('status', 'active')
             ->first();
 
         if(!$customer) {

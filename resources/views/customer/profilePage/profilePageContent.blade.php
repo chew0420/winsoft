@@ -12,32 +12,25 @@
      FLASH MESSAGE
 ===================================================== --}}
 
-@if(session()->has('success'))
+@if($errors->any())
 
-    <div class="profile-toast profile-toast-success">
+    <div class="profile-toast profile-toast-error" role="alert">
+        <span class="profile-toast-icon">!</span>
+        <span>{{ $errors->first() }}</span>
+    </div>
 
-        <span class="profile-toast-icon">
-            ✓
-        </span>
+@elseif(session()->has('success'))
 
-        <span>
-            {{ session()->get('success') }}
-        </span>
-
+    <div class="profile-toast profile-toast-success" role="status">
+        <span class="profile-toast-icon">✓</span>
+        <span>{{ session()->get('success') }}</span>
     </div>
 
 @elseif(session()->has('error'))
 
-    <div class="profile-toast profile-toast-error">
-
-        <span class="profile-toast-icon">
-            !
-        </span>
-
-        <span>
-            {{ session()->get('error') }}
-        </span>
-
+    <div class="profile-toast profile-toast-error" role="alert">
+        <span class="profile-toast-icon">!</span>
+        <span>{{ session()->get('error') }}</span>
     </div>
 
 @endif
@@ -53,7 +46,7 @@
         @endif
         {{-- =====================================================
              PAGE HEADER
-        ===================================================== --}}=
+        ===================================================== --}}
         <div class="account-page-header">
             <div>
                 @if($activeTheme === 'minimalist')
@@ -410,9 +403,23 @@
                                     <input
                                         type="email"
                                         name="email"
-                                        value="{{ $customer->email }}"
+                                        value="{{ is_string(old('email')) ? old('email') : $customer->email }}"
+                                        @error('email')
+                                            aria-invalid="true"
+                                            aria-describedby="profile-email-error"
+                                            style="border-color: #dc2626;"
+                                        @enderror
                                         required
                                     >
+
+                                    @error('email')
+                                        <small
+                                            id="profile-email-error"
+                                            style="display: block; color: #dc2626; font-size: 13px; margin-top: 6px;"
+                                        >
+                                            {{ $message }}
+                                        </small>
+                                    @enderror
 
                                 </div>
 
@@ -538,7 +545,9 @@
 
     }
 
-
+    @if($errors->any())
+        showEditForm();
+    @endif
 
     setTimeout(
         function() {
