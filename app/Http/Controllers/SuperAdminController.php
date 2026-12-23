@@ -306,7 +306,7 @@ class SuperAdminController extends Controller
             'min_stock_level' => 'required|integer|min:0',
             'category_id' => 'nullable|exists:tbl_category,category_id',
             'status' => 'required|in:active,inactive',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048'
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|extensions:jpg,jpeg,png,webp,gif|max:2048|dimensions:max_width=6000,max_height=6000'
         ]);
 
         if(!empty($validated['category_id']) && !tbl_category::where('category_id', $validated['category_id'])->where('status', 'active')->exists()) {
@@ -408,7 +408,7 @@ class SuperAdminController extends Controller
             'min_stock_level' => 'required|integer|min:0',
             'category_id' => 'nullable|exists:tbl_category,category_id',
             'status' => 'required|in:active,inactive',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048'
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|extensions:jpg,jpeg,png,webp,gif|max:2048|dimensions:max_width=6000,max_height=6000'
         ]);
 
         $categoryId = $validated['category_id'] ?? null;
@@ -746,11 +746,11 @@ class SuperAdminController extends Controller
 
         if($type === 'website_logo') {
             $request->validate([
-                'website_logo' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:max_width=4096,max_height=4096'
+                'website_logo' => 'required|image|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:2048|dimensions:max_width=4096,max_height=4096'
             ]);
         } else {
             $request->validate([
-                'favicon' => 'required|image|mimes:png|max:1024|dimensions:min_width=16,min_height=16,max_width=512,max_height=512,ratio=1/1'
+                'favicon' => 'required|image|mimes:png|extensions:png|max:1024|dimensions:min_width=16,min_height=16,max_width=512,max_height=512,ratio=1/1'
             ]);
         }
 
@@ -3025,7 +3025,7 @@ class SuperAdminController extends Controller
         $validated = $request->validate([
             'store_name' => 'required|string|max:150',
             'store_type' => 'required|in:headquarters,branch',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:max_width=6000,max_height=6000',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|extensions:jpg,jpeg,png,webp|max:5120|dimensions:max_width=6000,max_height=6000',
             'address' => 'required|string|max:1000',
             'city' => 'required|string|max:100',
             'state' => 'required|string|max:100',

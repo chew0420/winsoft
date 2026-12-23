@@ -221,7 +221,7 @@ class StaffController extends Controller
             'min_stock_level' => 'required|integer|min:0',
             'category_id' => 'nullable|exists:tbl_category,category_id',
             'status' => 'required|in:active,inactive',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048'
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|extensions:jpg,jpeg,png,webp,gif|max:2048|dimensions:max_width=6000,max_height=6000'
         ]);
 
         if(!empty($validated['category_id']) && !tbl_category::where('category_id', $validated['category_id'])->where('status', 'active')->exists()) {
@@ -323,7 +323,7 @@ class StaffController extends Controller
             'min_stock_level' => 'required|integer|min:0',
             'category_id' => 'nullable|exists:tbl_category,category_id',
             'status' => 'required|in:active,inactive',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:2048'
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|extensions:jpg,jpeg,png,webp,gif|max:2048|dimensions:max_width=6000,max_height=6000'
         ]);
 
         $categoryId = $validated['category_id'] ?? null;
