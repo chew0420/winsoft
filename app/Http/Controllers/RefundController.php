@@ -24,10 +24,18 @@ class RefundController extends Controller
             return redirect('/login');
         }
 
+        $customerId = session('LoggedUserId');
+
+        abort_unless(
+            is_int($customerId) && $customerId > 0,
+            403
+        );
+
         $customer = tbl_user::where(
-            'email',
-            session('LoggedCustomer')
+            'user_id',
+            $customerId
         )
+            ->where('email', session('LoggedCustomer'))
             ->where('role', 'customer')
             ->where('status', 'active')
             ->first();
@@ -158,16 +166,25 @@ class RefundController extends Controller
             );
     }
 
-    private function authorizeSuperadmin(){
+    private function authorizeSuperadmin()
+    {
         abort_unless(
             session()->has('LoggedSuperadmin'),
             403
         );
 
+        $adminId = session('LoggedUserId');
+
+        abort_unless(
+            is_int($adminId) && $adminId > 0,
+            403
+        );
+
         $admin = tbl_user::where(
-            'email',
-            session('LoggedSuperadmin')
+            'user_id',
+            $adminId
         )
+            ->where('email', session('LoggedSuperadmin'))
             ->where('role', 'admin')
             ->where('status', 'active')
             ->first();
@@ -226,10 +243,8 @@ class RefundController extends Controller
                 'refund_id',
                 $refundId
             )
-                ->where(
-                    'payment_id',
-                    $payment->payment_id
-                )
+                ->where('payment_id', $payment->payment_id)
+                ->where('requested_by', $order->user_id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -367,6 +382,7 @@ class RefundController extends Controller
                 $refundId
             )
                 ->where('payment_id', $payment->payment_id)
+                ->where('requested_by', $order->user_id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -555,6 +571,7 @@ class RefundController extends Controller
                 $refundId
             )
                 ->where('payment_id', $payment->payment_id)
+                ->where('requested_by', $order->user_id)
                 ->lockForUpdate()
                 ->firstOrFail();
 

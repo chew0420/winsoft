@@ -130,7 +130,11 @@ class CustomerController extends Controller
             return redirect('/login');
         }
 
-        $customer = tbl_user::where('email', session()->get('LoggedCustomer'))->first();
+        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->where('status', 'active')
+            ->first();
 
         if(!$customer) {
             return redirect('/login');
@@ -154,7 +158,11 @@ class CustomerController extends Controller
             return redirect('/login');
         }
 
-        $customer = tbl_user::where('email', session()->get('LoggedCustomer'))->first();
+        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->where('status', 'active')
+            ->first();
 
         if(!$customer) {
             return redirect('/login');
@@ -256,10 +264,30 @@ class CustomerController extends Controller
             return redirect('/login');
         }
 
-        $customerEmail = session()->get('LoggedCustomer');
-        $customer = tbl_user::where('email', $customerEmail)->first();
+        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->where('status', 'active')
+            ->first();
 
-        $status = $request->get('status', 'all');
+        if(!$customer) {
+            return redirect('/login');
+        }
+
+        $status = $request->query('status', 'all');
+
+        $allowedStatuses = [
+            'all',
+            'pending',
+            'confirmed',
+            'in-progress',
+            'completed',
+            'cancelled'
+        ];
+
+        if(!in_array($status, $allowedStatuses, true)) {
+            $status = 'all';
+        }
 
         $query = tbl_service_request::where('customer_id', $customer->user_id)->with('technician');
 
@@ -290,7 +318,11 @@ class CustomerController extends Controller
             return redirect('/login');
         }
 
-        $customer = tbl_user::where('email', session()->get('LoggedCustomer'))->first();
+        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->where('status', 'active')
+            ->first();
 
         if(!$customer) {
             return redirect('/login');
@@ -305,10 +337,16 @@ class CustomerController extends Controller
             ]);
 
         if(!$updated) {
-            return redirect()->back()->with('error', 'This service request cannot be cancelled.');
+            return redirect()->back()->with(
+                'error',
+                'This service request cannot be cancelled.'
+            );
         }
 
-        return redirect()->back()->with('success', 'Service request cancelled successfully.');
+        return redirect()->back()->with(
+            'success',
+            'Service request cancelled successfully.'
+        );
     }
 
     public function contactUs(){

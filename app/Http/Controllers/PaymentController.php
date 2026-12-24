@@ -539,6 +539,7 @@ class PaymentController extends Controller
                     'order_id',
                     $order->order_id
                 )
+                    ->where('user_id', $order->user_id)
                     ->lockForUpdate()
                     ->firstOrFail();
 
@@ -546,6 +547,10 @@ class PaymentController extends Controller
                     'payment_id',
                     $payment->payment_id
                 )
+                    ->where('order_id', $lockedOrder->order_id)
+                    ->where('gateway', 'billplz')
+                    ->where('gateway_environment', $payment->gateway_environment)
+                    ->where('gateway_bill_id', $payment->gateway_bill_id)
                     ->lockForUpdate()
                     ->firstOrFail();
 
@@ -652,6 +657,7 @@ class PaymentController extends Controller
                     'order_id',
                     $order->order_id
                 )
+                    ->where('user_id', $order->user_id)
                     ->lockForUpdate()
                     ->firstOrFail();
 
@@ -659,6 +665,10 @@ class PaymentController extends Controller
                     'payment_id',
                     $payment->payment_id
                 )
+                    ->where('order_id', $lockedOrder->order_id)
+                    ->where('gateway', 'billplz')
+                    ->where('gateway_environment', $payment->gateway_environment)
+                    ->where('gateway_bill_id', $payment->gateway_bill_id)
                     ->lockForUpdate()
                     ->firstOrFail();
 
@@ -752,6 +762,7 @@ class PaymentController extends Controller
                     'order_id',
                     $order->order_id
                 )
+                    ->where('user_id', $order->user_id)
                     ->lockForUpdate()
                     ->firstOrFail();
 
@@ -759,6 +770,10 @@ class PaymentController extends Controller
                     'payment_id',
                     $payment->payment_id
                 )
+                    ->where('order_id', $lockedOrder->order_id)
+                    ->where('gateway', 'billplz')
+                    ->where('gateway_environment', $payment->gateway_environment)
+                    ->where('gateway_bill_id', $payment->gateway_bill_id)
                     ->lockForUpdate()
                     ->firstOrFail();
 

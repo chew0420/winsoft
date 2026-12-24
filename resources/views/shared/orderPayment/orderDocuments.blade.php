@@ -73,6 +73,7 @@
             'payment_id',
             $documentPayment?->payment_id
         )
+        ->where('requested_by', $order->user_id)
         ->where('status', 'completed');
 
     $documentRefund =

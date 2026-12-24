@@ -33,7 +33,8 @@ class HomePageController extends Controller
         } else if(session()->has('LoggedTechnician')){
             $technicianSession = session()->get('LoggedTechnician');
 
-            $technician = tbl_user::where('email', $technicianSession)
+            $technician = tbl_user::where('user_id', session('LoggedUserId'))
+                ->where('email', $technicianSession)
                 ->where('role', 'technician')
                 ->where('status', 'active')
                 ->first();
@@ -73,7 +74,8 @@ class HomePageController extends Controller
     private function superadminDashboard(Request $request){
         $adminSession = session()->get('LoggedSuperadmin');
 
-        $admin = tbl_user::where('email', $adminSession)
+        $admin = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', $adminSession)
             ->where('role', 'admin')
             ->where('status', 'active')
             ->first();

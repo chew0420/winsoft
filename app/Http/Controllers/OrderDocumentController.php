@@ -15,10 +15,18 @@ class OrderDocumentController extends Controller
             403
         );
 
+        $customerId = session('LoggedUserId');
+
+        abort_unless(
+            is_int($customerId) && $customerId > 0,
+            403
+        );
+
         $customer = tbl_user::where(
-            'email',
-            session('LoggedCustomer')
+            'user_id',
+            $customerId
         )
+            ->where('email', session('LoggedCustomer'))
             ->where('role', 'customer')
             ->where('status', 'active')
             ->first();
@@ -219,6 +227,7 @@ class OrderDocumentController extends Controller
 
         $refunds = $order->refunds
             ->where('payment_id', $payment->payment_id)
+            ->where('requested_by', $order->user_id)
             ->where('status', 'completed');
 
         abort_unless(

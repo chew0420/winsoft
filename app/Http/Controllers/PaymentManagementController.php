@@ -31,10 +31,15 @@ class PaymentManagementController extends Controller
             403
         );
 
-        $employee = tbl_user::where(
-            'email',
-            session($config['session'])
-        )
+        $employeeId = session('LoggedUserId');
+
+        abort_unless(
+            is_int($employeeId) && $employeeId > 0,
+            403
+        );
+
+        $employee = tbl_user::where('user_id', $employeeId)
+            ->where('email', session($config['session']))
             ->where('role', $config['database_role'])
             ->where('status', 'active')
             ->first();

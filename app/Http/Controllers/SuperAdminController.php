@@ -2317,7 +2317,7 @@ class SuperAdminController extends Controller
     }
 
     public function serviceRequestList(Request $request){
-        if(!session()->has('LoggedSuperadmin')) {
+        if(!$this->canManageStaff()) {
             return redirect('/login');
         }
 
@@ -2355,7 +2355,7 @@ class SuperAdminController extends Controller
     }
 
     public function assignTechnician(Request $request, $id){
-        if(!session()->has('LoggedSuperadmin')) {
+        if(!$this->canManageStaff()) {
             return redirect('/login');
         }
 
@@ -2364,24 +2364,44 @@ class SuperAdminController extends Controller
             'quotation' => 'nullable|numeric|min:0|max:99999999.99'
         ]);
 
-        $technician = tbl_user::where('user_id', $validated['technician_id'])
-            ->where('role', 'technician')
-            ->where('status', 'active')
-            ->first();
+        return DB::transaction(function() use ($validated, $id) {
 
-        if(!$technician) {
-            return redirect()->back()->with('error', 'Invalid technician selected.');
-        }
+            $technician = tbl_user::where(
+                    'user_id',
+                    $validated['technician_id']
+                )
+                ->where('role', 'technician')
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
 
-        return \Illuminate\Support\Facades\DB::transaction(function() use ($validated, $technician, $id) {
-            $serviceRequest = tbl_service_request::where('request_id', $id)->lockForUpdate()->first();
-
-            if(!$serviceRequest) {
-                return redirect()->back()->with('error', 'Service request not found.');
+            if(!$technician) {
+                return redirect()->back()->with(
+                    'error',
+                    'Invalid technician selected.'
+                );
             }
 
-            if(!in_array($serviceRequest->status, ['pending', 'confirmed'])) {
-                return redirect()->back()->with('error', 'This service request cannot be reassigned.');
+            $serviceRequest = tbl_service_request::where('request_id', $id)
+                ->lockForUpdate()
+                ->first();
+
+            if(!$serviceRequest) {
+                return redirect()->back()->with(
+                    'error',
+                    'Service request not found.'
+                );
+            }
+
+            if(!in_array(
+                $serviceRequest->status,
+                ['pending', 'confirmed'],
+                true
+            )) {
+                return redirect()->back()->with(
+                    'error',
+                    'This service request cannot be reassigned.'
+                );
             }
 
             $serviceRequest->technician_id = $technician->user_id;
@@ -2391,9 +2411,13 @@ class SuperAdminController extends Controller
             }
 
             $serviceRequest->status = 'confirmed';
+
             $serviceRequest->save();
 
-            return redirect()->back()->with('success', 'Technician assigned successfully!');
+            return redirect()->back()->with(
+                'success',
+                'Technician assigned successfully!'
+            );
         });
     }
 
@@ -2890,7 +2914,8 @@ class SuperAdminController extends Controller
             return false;
         }
 
-        return tbl_user::where('email', session()->get('LoggedSuperadmin'))
+        return tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedSuperadmin'))
             ->where('role', 'admin')
             ->where('status', 'active')
             ->exists();

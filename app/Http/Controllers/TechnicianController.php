@@ -14,7 +14,8 @@ class TechnicianController extends Controller
             return redirect('/login');
         }
 
-        $technician = tbl_user::where('email', session()->get('LoggedTechnician'))
+        $technician = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedTechnician'))
             ->where('role', 'technician')
             ->where('status', 'active')
             ->first();
@@ -82,7 +83,8 @@ class TechnicianController extends Controller
             return redirect('/login');
         }
 
-        $technician = tbl_user::where('email', session()->get('LoggedTechnician'))
+        $technician = tbl_user::where('user_id', session('LoggedUserId'))
+            ->where('email', session('LoggedTechnician'))
             ->where('role', 'technician')
             ->where('status', 'active')
             ->first();
