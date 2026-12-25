@@ -7,6 +7,7 @@ use App\Models\tbl_user;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use App\Rules\BcryptPassword;
 
 class LoginController extends Controller
 {
@@ -17,8 +18,22 @@ class LoginController extends Controller
 
     public function check(Request $request){
         $validated = $request->validate([
-            'email' => 'required|email|max:255',
-            'password' => 'required|string|max:255'
+
+            'email' => [
+                'bail',
+                'required',
+                'string',
+                'email',
+                'max:100'
+            ],
+
+            'password' => [
+                'bail',
+                'required',
+                'string',
+                new BcryptPassword()
+            ]
+
         ]);
 
         $email = trim($validated['email']);

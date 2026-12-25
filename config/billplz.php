@@ -18,6 +18,10 @@ return [
 
     'payment_method' => 'fpx',
 
+    'min_amount_sen' => 100,
+
+    'max_amount_sen' => 3000000,
+
     'payment_expiry_minutes' => (int) env('BILLPLZ_PAYMENT_EXPIRY_MINUTES', 30),
 
     'callback_url' => env('BILLPLZ_CALLBACK_URL'),

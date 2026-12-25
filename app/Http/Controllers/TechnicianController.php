@@ -10,6 +10,19 @@ use App\Models\tbl_user;
 class TechnicianController extends Controller
 {
     public function updateStatus(Request $request, $id){
+        abort_unless(
+            filter_var(
+                $id,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+
         if(!session()->has('LoggedTechnician')) {
             return redirect('/login');
         }
@@ -25,10 +38,42 @@ class TechnicianController extends Controller
         }
 
         $validated = $request->validate([
-            'status' => 'required|in:confirmed,in-progress,completed',
-            'technician_notes' => 'required|string|max:2000',
-            'quotation' => 'nullable|numeric|min:0|max:99999999.99',
-            'final_price' => 'nullable|required_if:status,completed|numeric|min:0|max:99999999.99'
+
+            'status' => [
+                'bail',
+                'required',
+                'string',
+                'in:confirmed,in-progress,completed'
+            ],
+
+            'technician_notes' => [
+                'bail',
+                'required',
+                'string',
+                'max:2000',
+                'regex:/[^\s\p{Z}\p{C}]/u',
+                'not_regex:/\x00/'
+            ],
+
+            'quotation' => [
+                'bail',
+                'nullable',
+                'numeric',
+                'decimal:0,2',
+                'min:0',
+                'max:99999999.99'
+            ],
+
+            'final_price' => [
+                'exclude_unless:status,completed',
+                'bail',
+                'required',
+                'numeric',
+                'decimal:0,2',
+                'min:0',
+                'max:99999999.99'
+            ]
+
         ]);
 
         return DB::transaction(function() use ($validated, $technician, $id) {
@@ -57,9 +102,20 @@ class TechnicianController extends Controller
             $statusText = ucwords(str_replace('-', ' ', $status));
             $newNote = '['.$currentDate.'] '.$statusText.': '.$validated['technician_notes'];
 
-            $job->technician_notes = $job->technician_notes
+            $combinedNotes = $job->technician_notes
                 ? $job->technician_notes."\n".$newNote
                 : $newNote;
+
+            if (strlen($combinedNotes) > 65535) {
+
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'technician_notes' =>
+                        'The repair note history has reached its storage limit. Please contact the administrator.'
+                ]);
+
+            }
+
+            $job->technician_notes = $combinedNotes;
 
             $job->status = $status;
 

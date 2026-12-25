@@ -54,14 +54,14 @@
                 <div class="ws-card-body ws-form-grid">
                     <div class="ws-form-group">
                         <label for="storeName">Store Name <span>*</span></label>
-                        <input type="text" name="store_name" id="storeName" class="form-control" value="{{ old('store_name', $store->store_name) }}" maxlength="150" required>
+                        <input type="text" name="store_name" id="storeName" class="form-control" value="{{ $oldScalar('store_name', $store->store_name) }}" maxlength="150" required>
                     </div>
 
                     <div class="ws-form-group">
                         <label for="storeType">Store Type <span>*</span></label>
                         <select name="store_type" id="storeType" class="form-select" required>
-                            <option value="headquarters" @selected(old('store_type', $store->store_type) === 'headquarters')>Headquarters</option>
-                            <option value="branch" @selected(old('store_type', $store->store_type) === 'branch')>Branch</option>
+                            <option value="headquarters" @selected($oldScalar('store_type', $store->store_type) === 'headquarters')>Headquarters</option>
+                            <option value="branch" @selected($oldScalar('store_type', $store->store_type) === 'branch')>Branch</option>
                         </select>
                     </div>
 
@@ -94,37 +94,37 @@
                 <div class="ws-card-body ws-form-grid">
                     <div class="ws-form-group ws-full-width">
                         <label for="storeAddress">Full Address <span>*</span></label>
-                        <textarea name="address" id="storeAddress" class="form-control" rows="3" maxlength="1000" required>{{ old('address', $store->address) }}</textarea>
+                        <textarea name="address" id="storeAddress" class="form-control" rows="3" maxlength="1000" required>{{ $oldScalar('address', $store->address) }}</textarea>
                     </div>
 
                     <div class="ws-form-group">
                         <label for="storeCity">City <span>*</span></label>
-                        <input type="text" name="city" id="storeCity" class="form-control" value="{{ old('city', $store->city) }}" maxlength="100" required>
+                        <input type="text" name="city" id="storeCity" class="form-control" value="{{ $oldScalar('city', $store->city) }}" maxlength="100" required>
                     </div>
 
                     <div class="ws-form-group">
                         <label for="storeState">State <span>*</span></label>
-                        <input type="text" name="state" id="storeState" class="form-control" value="{{ old('state', $store->state) }}" maxlength="100" required>
+                        <input type="text" name="state" id="storeState" class="form-control" value="{{ $oldScalar('state', $store->state) }}" maxlength="100" required>
                     </div>
 
                     <div class="ws-form-group">
                         <label for="storePostcode">Postcode <span>*</span></label>
-                        <input type="text" name="postcode" id="storePostcode" class="form-control" value="{{ old('postcode', $store->postcode) }}" maxlength="5" pattern="[0-9]{5}" inputmode="numeric" required>
+                        <input type="text" name="postcode" id="storePostcode" class="form-control" value="{{ $oldScalar('postcode', $store->postcode) }}" maxlength="5" pattern="[0-9]{5}" inputmode="numeric" required>
                     </div>
 
                     <div class="ws-form-group">
                         <label for="storePhone">Phone Number</label>
-                        <input type="tel" name="phone_number" id="storePhone" class="form-control" value="{{ old('phone_number', $store->phone_number) }}" maxlength="30">
+                        <input type="tel" name="phone_number" id="storePhone" class="form-control" value="{{ $oldScalar('phone_number', $store->phone_number) }}" maxlength="30">
                     </div>
 
                     <div class="ws-form-group ws-full-width">
                         <label for="storeEmail">Email Address</label>
-                        <input type="email" name="email" id="storeEmail" class="form-control" value="{{ old('email', $store->email) }}" maxlength="255">
+                        <input type="email" name="email" id="storeEmail" class="form-control" value="{{ $oldScalar('email', $store->email) }}" maxlength="255">
                     </div>
 
                     <div class="ws-form-group ws-full-width">
                         <label for="storeMap">Google Maps Link</label>
-                        <input type="url" name="map_url" id="storeMap" class="form-control" value="{{ old('map_url', $store->map_url) }}" maxlength="500" placeholder="https://maps.app.goo.gl/...">
+                        <input type="url" name="map_url" id="storeMap" class="form-control" value="{{ $oldScalar('map_url', $store->map_url) }}" maxlength="500" placeholder="https://maps.app.goo.gl/...">
                         <small>Leave empty to generate a Google Maps search link from the store address.</small>
                     </div>
                 </div>
@@ -160,12 +160,12 @@
 
                     <div class="ws-form-group">
                         <label for="openingTime">Opening Time <span>*</span></label>
-                        <input type="time" name="opening_time" id="openingTime" class="form-control" value="{{ old('opening_time', substr($store->opening_time ?? '09:15', 0, 5)) }}" required>
+                        <input type="time" name="opening_time" id="openingTime" class="form-control" value="{{ $oldScalar('opening_time', substr($store->opening_time ?? '09:15', 0, 5)) }}" required>
                     </div>
 
                     <div class="ws-form-group">
                         <label for="closingTime">Closing Time <span>*</span></label>
-                        <input type="time" name="closing_time" id="closingTime" class="form-control" value="{{ old('closing_time', substr($store->closing_time ?? '18:00', 0, 5)) }}" required>
+                        <input type="time" name="closing_time" id="closingTime" class="form-control" value="{{ $oldScalar('closing_time', substr($store->closing_time ?? '18:00', 0, 5)) }}" required>
                     </div>
 
                     <div class="ws-tip ws-full-width">
@@ -194,7 +194,7 @@
                         </div>
                         <div class="form-check form-switch ws-switch">
                             <input type="hidden" name="accept_service_booking" value="0">
-                            <input type="checkbox" name="accept_service_booking" id="acceptBooking" value="1" class="form-check-input" @checked(old('accept_service_booking', $store->accept_service_booking))>
+                            <input type="checkbox" name="accept_service_booking" id="acceptBooking" value="1" class="form-check-input" @checked($oldScalar('accept_service_booking', $store->accept_service_booking))>
                         </div>
                     </div>
 
@@ -202,15 +202,15 @@
                         <div class="ws-form-group">
                             <label for="storeStatus">Store Status</label>
                             <select name="status" id="storeStatus" class="form-select" required>
-                                <option value="active" @selected(old('status', $store->status) === 'active')>Active</option>
-                                <option value="inactive" @selected(old('status', $store->status) === 'inactive')>Inactive</option>
+                                <option value="active" @selected($oldScalar('status', $store->status) === 'active')>Active</option>
+                                <option value="inactive" @selected($oldScalar('status', $store->status) === 'inactive')>Inactive</option>
                             </select>
                             <small>Inactive stores are hidden from connected public pages and new bookings.</small>
                         </div>
 
                         <div class="ws-form-group">
                             <label for="displayOrder">Display Order</label>
-                            <input type="number" name="display_order" id="displayOrder" class="form-control" value="{{ old('display_order', $store->display_order) }}" min="0" max="999999" required>
+                            <input type="number" name="display_order" id="displayOrder" class="form-control" value="{{ $oldScalar('display_order', $store->display_order) }}" min="0" max="999999" required>
                             <small>Stores with lower numbers appear first.</small>
                         </div>
                     </div>

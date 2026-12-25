@@ -145,7 +145,10 @@
         <div class="editor-field">
             <label for="sectionCustomHtml">Custom HTML</label>
             <textarea id="sectionCustomHtml" data-setting="html" class="form-control editor-code" rows="12" maxlength="200000" spellcheck="false">{{ $content['html'] ?? '' }}</textarea>
-            <small class="editor-help">Only enter trusted HTML that you intend to publish.</small>
+            <small class="editor-help">
+                Supported HTML and safe styling are allowed.
+                Scripts and unsupported elements are automatically removed.
+            </small>
         </div>
     @else
         <div class="alert alert-warning">This section type is not supported.</div>

@@ -16,9 +16,16 @@ use App\Services\BillplzService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 class CustomerController extends Controller
 {
+    private const MAX_CART_QUANTITY = 1000000;
+    private const MAX_CHECKOUT_ITEMS = 100;
+    private const MAX_ORDER_SEN = 9999999999;
+    private const SHIPPING_SEN = 1000;
+    private const CHECKOUT_LIFETIME_SECONDS = 1800;
     //
     public function shop(Request $request){
         if(!session()->has('LoggedCustomer')) {
@@ -168,25 +175,139 @@ class CustomerController extends Controller
             return redirect('/login');
         }
 
-        $today = now('Asia/Kuala_Lumpur')->format('Y-m-d');
+        $bookingNow = now('Asia/Kuala_Lumpur');
+
+        $today = $bookingNow->format('Y-m-d');
+
+        $maxBookingDate = $bookingNow
+            ->copy()
+            ->addDays(365)
+            ->format('Y-m-d');
 
         $validated = $request->validate([
-            'service_type' => 'required|string|max:50',
-            'service_option' => 'required|in:walk-in,door-to-door',
-            'device_type' => 'required|string|max:50',
-            'device_brand' => 'required|string|max:50',
-            'device_model' => 'nullable|string|max:100',
-            'problem_description' => 'required|string|max:2000',
-            'store_id' => 'exclude_unless:service_option,walk-in|required|integer|exists:tbl_store,store_id',
-            'address' => 'exclude_unless:service_option,door-to-door|required|string|max:500',
-            'preferred_date' => 'required|date_format:Y-m-d|after_or_equal:'.$today,
-            'preferred_time' => ['required', 'date_format:H:i', 'regex:/^(?:[01][0-9]|2[0-3]):(?:00|30)$/']
+
+            'service_type' => [
+                'bail',
+                'required',
+                'string',
+                'max:50',
+                \Illuminate\Validation\Rule::in([
+                    'Diagnosis & Repair',
+                    'Hardware Repair / Upgrade',
+                    'Software / System Support',
+                    'Data Recovery',
+                    'Network / Wi-Fi Support',
+                    'Business IT Support',
+                    'Other Technical Support'
+                ])
+            ],
+
+            'service_option' => [
+                'bail',
+                'required',
+                'string',
+                'in:walk-in,door-to-door'
+            ],
+
+            'device_type' => [
+                'bail',
+                'required',
+                'string',
+                'max:50',
+                \Illuminate\Validation\Rule::in([
+                    'Desktop Computer',
+                    'Laptop',
+                    'Smartphone',
+                    'Tablet',
+                    'Printer',
+                    'Monitor',
+                    'Server',
+                    'Network Device',
+                    'Other Electronic Device'
+                ])
+            ],
+
+            'device_brand' => [
+                'bail',
+                'required',
+                'string',
+                'max:50',
+                \Illuminate\Validation\Rule::in([
+                    'Apple',
+                    'Acer',
+                    'ASUS',
+                    'Dell',
+                    'HP',
+                    'Lenovo',
+                    'MSI',
+                    'Samsung',
+                    'Huawei',
+                    'Others'
+                ])
+            ],
+
+            'device_model' => [
+                'bail',
+                'nullable',
+                'string',
+                'max:100',
+                'regex:/[^\s\p{Z}\p{C}]/u',
+                'not_regex:/\x00/'
+            ],
+
+            'problem_description' => [
+                'bail',
+                'required',
+                'string',
+                'max:2000',
+                'regex:/[^\s\p{Z}\p{C}]/u',
+                'not_regex:/\x00/'
+            ],
+
+            'store_id' => [
+                'exclude_unless:service_option,walk-in',
+                'bail',
+                'required',
+                'integer',
+                'min:1',
+                'max:'.PHP_INT_MAX,
+                'regex:/\A[1-9][0-9]*\z/',
+                'exists:tbl_store,store_id'
+            ],
+
+            'address' => [
+                'exclude_unless:service_option,door-to-door',
+                'bail',
+                'required',
+                'string',
+                'max:500',
+                'regex:/[^\s\p{Z}\p{C}]/u',
+                'not_regex:/\x00/'
+            ],
+
+            'preferred_date' => [
+                'bail',
+                'required',
+                'string',
+                'date_format:Y-m-d',
+                'after_or_equal:'.$today,
+                'before_or_equal:'.$maxBookingDate
+            ],
+
+            'preferred_time' => [
+                'bail',
+                'required',
+                'string',
+                'date_format:H:i',
+                'regex:/\A(?:[01][0-9]|2[0-3]):(?:00|30)\z/'
+            ]
+
         ]);
 
         $store = null;
 
         $appointment = \Carbon\Carbon::createFromFormat(
-            'Y-m-d H:i',
+            '!Y-m-d H:i',
             $validated['preferred_date'].' '.$validated['preferred_time'],
             'Asia/Kuala_Lumpur'
         );
@@ -197,7 +318,44 @@ class CustomerController extends Controller
             ]);
         }
 
+        $lockedCustomer = tbl_user::where(
+            'user_id',
+            $customer->user_id
+        )
+            ->where('email', session('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->where('status', 'active')
+            ->lockForUpdate()
+            ->first();
+
+        abort_unless($lockedCustomer, 403);
+
+        if (
+            $appointment->lessThanOrEqualTo(
+                now('Asia/Kuala_Lumpur')
+            )
+        ) {
+
+            throw ValidationException::withMessages([
+                'preferred_time' =>
+                    'Please select a future appointment time.'
+            ]);
+
+        }
+
         return \Illuminate\Support\Facades\DB::transaction(function() use ($validated, $customer, $appointment) {
+            $lockedCustomer = tbl_user::where(
+                'user_id',
+                $customer->user_id
+            )
+                ->where('email', session('LoggedCustomer'))
+                ->where('role', 'customer')
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($lockedCustomer, 403);
+            
             $store = null;
 
             if($validated['service_option'] === 'walk-in') {
@@ -231,8 +389,43 @@ class CustomerController extends Controller
                 }
             }
 
+            $duplicateRequest = tbl_service_request::where(
+                'customer_id',
+                $lockedCustomer->user_id
+            )
+                ->where('service_type', $validated['service_type'])
+                ->where('service_option', $validated['service_option'])
+                ->where('device_type', $validated['device_type'])
+                ->where('device_brand', $validated['device_brand'])
+                ->where('device_model', $validated['device_model'] ?? null)
+                ->where('problem_description', $validated['problem_description'])
+                ->where('preferred_date', $validated['preferred_date'])
+                ->where('preferred_time', $validated['preferred_time'])
+                ->where('store_id', $store?->store_id)
+                ->where(
+                    'address',
+                    $store ? null : $validated['address']
+                )
+                ->whereIn('status', [
+                    'pending',
+                    'confirmed',
+                    'in-progress'
+                ])
+                ->where('created_at', '>=', now()->subMinute())
+                ->lockForUpdate()
+                ->first(['request_id']);
+
+            if ($duplicateRequest) {
+
+                throw ValidationException::withMessages([
+                    'booking' =>
+                        'An identical service request has just been submitted. Please check My Service Requests before submitting again.'
+                ]);
+
+            }
+
             $service = new tbl_service_request();
-            $service->customer_id = $customer->user_id;
+            $service->customer_id = $lockedCustomer->user_id;
             $service->service_type = $validated['service_type'];
             $service->service_option = $validated['service_option'];
             $service->device_type = $validated['device_type'];
@@ -285,7 +478,10 @@ class CustomerController extends Controller
             'cancelled'
         ];
 
-        if(!in_array($status, $allowedStatuses, true)) {
+        if (
+            !is_string($status) ||
+            !in_array($status, $allowedStatuses, true)
+        ) {
             $status = 'all';
         }
 
@@ -314,6 +510,19 @@ class CustomerController extends Controller
     }
 
     public function cancelServiceRequest($id){
+        abort_unless(
+            filter_var(
+                $id,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+
         if(!session()->has('LoggedCustomer')) {
             return redirect('/login');
         }
@@ -450,76 +659,135 @@ class CustomerController extends Controller
         ]);
     }
 
+    private function lockCartCustomer(int $customerId)
+    {
+        return tbl_user::where('user_id', $customerId)
+            ->where('email', session('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->where('status', 'active')
+            ->lockForUpdate()
+            ->first();
+    }
+
     public function addToCart(Request $request)
     {
         $customerId = session('LoggedUserId');
 
-        if (!is_int($customerId) || $customerId <= 0) {
+        if(!is_int($customerId) || $customerId <= 0) {
+
             return redirect('/login')->with(
                 'error',
                 'Please login to add items to cart.'
             );
+
         }
 
         $validated = $request->validate([
-            'product_id' => 'required|integer|min:1',
-            'quantity' => 'required|integer|min:1|max:2147483647',
+
+            'product_id' => [
+                'bail',
+                'required',
+                'integer',
+                'min:1'
+            ],
+
+            'quantity' => [
+                'bail',
+                'required',
+                'integer',
+                'min:1',
+                'max:'.self::MAX_CART_QUANTITY
+            ]
+
         ]);
 
-        $product = tbl_product::where(
-            'product_id',
-            $validated['product_id']
-        )
-            ->where('status', 'active')
-            ->first();
+        return DB::transaction(function() use (
+            $customerId,
+            $validated
+        ) {
 
-        if (!$product) {
-            return redirect()->back()->with(
-                'error',
-                'This product is no longer available.'
+            $customer = $this->lockCartCustomer(
+                $customerId
             );
-        }
 
-        $cartItem = tbl_cart::where('user_id', $customerId)
-            ->where('product_id', $product->product_id)
-            ->first();
+            if(!$customer) {
+                return redirect('/login');
+            }
 
-        $currentQuantity = $cartItem
-            ? (int) $cartItem->quantity
-            : 0;
+            $cartItem = tbl_cart::where(
+                    'user_id',
+                    $customer->user_id
+                )
+                ->where(
+                    'product_id',
+                    $validated['product_id']
+                )
+                ->lockForUpdate()
+                ->first();
 
-        $requestedQuantity = (int) $validated['quantity'];
+            $product = tbl_product::where(
+                    'product_id',
+                    $validated['product_id']
+                )
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
 
-        $newQuantity = $currentQuantity + $requestedQuantity;
+            if(!$product) {
 
-        // Check the total cart quantity, not only the new quantity.
-        if ($newQuantity > $product->stock_quantity) {
-            return redirect()->back()->with(
-                'error',
-                'Total cart quantity exceeds available stock.'
-            );
-        }
+                return back()->with(
+                    'error',
+                    'This product is no longer available.'
+                );
 
-        if ($cartItem) {
+            }
+
+            $currentQuantity = $cartItem
+                ? (int) $cartItem->quantity
+                : 0;
+
+            $requestedQuantity =
+                (int) $validated['quantity'];
+
+            $newQuantity =
+                $currentQuantity + $requestedQuantity;
+
+            if(
+                $currentQuantity < 0 ||
+                ($cartItem && $currentQuantity < 1) ||
+                $newQuantity > self::MAX_CART_QUANTITY ||
+                $newQuantity > $product->stock_quantity
+            ) {
+
+                return back()->with(
+                    'error',
+                    'Total cart quantity exceeds available stock or the allowed limit.'
+                );
+
+            }
+
+            if(!$cartItem) {
+
+                $cartItem = new tbl_cart();
+
+                $cartItem->user_id =
+                    $customer->user_id;
+
+                $cartItem->product_id =
+                    $product->product_id;
+
+            }
 
             $cartItem->quantity = $newQuantity;
+
             $cartItem->save();
 
-        } else {
+            return back()->with(
+                'success',
+                'Product added to cart!'
+            );
 
-            $cart = new tbl_cart();
-
-            $cart->user_id = $customerId;
-            $cart->product_id = $product->product_id;
-            $cart->quantity = $requestedQuantity;
-
-            $cart->save();
-        }
-
-        return redirect()->back()->with(
-            'success',
-            'Product added to cart!'
-        );
+        }, 3);
     }
 
     public function viewCart(){
@@ -552,58 +820,115 @@ class CustomerController extends Controller
     {
         $customerId = session('LoggedUserId');
 
-        if (!is_int($customerId) || $customerId <= 0) {
+        if(!is_int($customerId) || $customerId <= 0) {
+
             return response()->json([
                 'success' => false,
                 'error' => 'Please log in again.'
             ], 401);
+
         }
 
         $validated = $request->validate([
-            'cart_id' => 'required|integer|min:1',
-            'quantity' => 'required|integer|min:1|max:2147483647',
+
+            'cart_id' => [
+                'bail',
+                'required',
+                'integer',
+                'min:1'
+            ],
+
+            'quantity' => [
+                'bail',
+                'required',
+                'integer',
+                'min:1',
+                'max:'.self::MAX_CART_QUANTITY
+            ]
+
         ]);
 
-        // Only retrieve cart items owned by the current customer.
-        $cart = tbl_cart::where('cart_id', $validated['cart_id'])
-            ->where('user_id', $customerId)
-            ->with('product')
-            ->first();
+        return DB::transaction(function() use (
+            $customerId,
+            $validated
+        ) {
 
-        if (!$cart) {
+            $customer = $this->lockCartCustomer(
+                $customerId
+            );
+
+            if(!$customer) {
+
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Please log in again.'
+                ], 401);
+
+            }
+
+            $cart = tbl_cart::where(
+                    'cart_id',
+                    $validated['cart_id']
+                )
+                ->where(
+                    'user_id',
+                    $customer->user_id
+                )
+                ->lockForUpdate()
+                ->first();
+
+            if(!$cart) {
+
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Cart item not found.'
+                ], 404);
+
+            }
+
+            $product = tbl_product::where(
+                    'product_id',
+                    $cart->product_id
+                )
+                ->lockForUpdate()
+                ->first();
+
+            if(!$product || $product->status !== 'active') {
+
+                return response()->json([
+                    'success' => false,
+                    'error' => 'This product is no longer available.'
+                ], 422);
+
+            }
+
+            $quantity = (int) $validated['quantity'];
+
+            if($quantity > $product->stock_quantity) {
+
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Requested quantity exceeds available stock.'
+                ], 422);
+
+            }
+
+            $cart->quantity = $quantity;
+
+            $cart->save();
+
+            $subtotal =
+                $product->price * $cart->quantity;
+
             return response()->json([
-                'success' => false,
-                'error' => 'Cart item not found.'
-            ], 404);
-        }
+                'success' => true,
+                'subtotal' => number_format(
+                    $subtotal,
+                    2
+                )
+            ]);
 
-        $product = $cart->product;
-
-        if (!$product || $product->status !== 'active') {
-            return response()->json([
-                'success' => false,
-                'error' => 'This product is no longer available.'
-            ], 422);
-        }
-
-        $quantity = (int) $validated['quantity'];
-
-        if ($quantity > $product->stock_quantity) {
-            return response()->json([
-                'success' => false,
-                'error' => 'Requested quantity exceeds available stock.'
-            ], 422);
-        }
-
-        $cart->quantity = $quantity;
-        $cart->save();
-
-        $subtotal = $product->price * $cart->quantity;
-
-        return response()->json([
-            'success' => true,
-            'subtotal' => number_format($subtotal, 2)
-        ]);
+        }, 3);
     }
 
     public function removeFromCart($id){
@@ -631,97 +956,128 @@ class CustomerController extends Controller
         return redirect('/customer/cart')->with('success', 'Item removed from cart');
     }
 
-    public function checkout(Request $request){
-        if (!session()->has('LoggedCustomer')) {
+    public function checkout(Request $request)
+    {
+        if(!session()->has('LoggedCustomer')) {
             return redirect('/login');
         }
 
-        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+        $customer = tbl_user::where(
+                'user_id',
+                session('LoggedUserId')
+            )
             ->where('email', session('LoggedCustomer'))
             ->where('role', 'customer')
             ->where('status', 'active')
             ->first();
 
-        if (!$customer) {
+        if(!$customer) {
             return redirect('/login');
         }
 
         $validated = $request->validate([
+
             'selected_ids' => [
+                'bail',
                 'required',
                 'string',
                 'max:2000',
-                'regex:/^[0-9]+(,[0-9]+)*$/'
-            ],
+                'regex:/\A[1-9][0-9]*(?:,[1-9][0-9]*)*\z/'
+            ]
+
         ]);
 
-        $selectedIds = array_values(array_unique(
-            explode(',', $validated['selected_ids'])
-        ));
+        $selectedIds = $this->parseCheckoutIds(
+            $validated['selected_ids']
+        );
 
         $cartItems = tbl_cart::where(
-            'user_id',
-            $customer->user_id
-        )
+                'user_id',
+                $customer->user_id
+            )
             ->whereIn('cart_id', $selectedIds)
             ->with('product')
             ->get();
 
-        if (
+        if(
             $cartItems->isEmpty() ||
             $cartItems->count() !== count($selectedIds)
         ) {
+
             return redirect('/customer/cart')->with(
                 'error',
                 'Invalid cart items selected.'
             );
+
         }
 
-        $subtotal = 0;
+        try {
 
-        foreach ($cartItems as $item) {
+            $amounts = $this->buildCheckoutTotals(
+                $cartItems
+            );
 
-            if (
-                !$item->product ||
-                $item->product->status !== 'active' ||
-                $item->quantity < 1 ||
-                $item->quantity > $item->product->stock_quantity
-            ) {
-                return redirect('/customer/cart')->with(
-                    'error',
-                    'One or more products are no longer available.'
-                );
-            }
+        } catch(ValidationException $e) {
 
-            $subtotal += $item->product->price * $item->quantity;
+            return redirect('/customer/cart')
+                ->withErrors($e->errors())
+                ->with('error', $e->getMessage());
+
         }
 
-        $shipping = 10.00;
-        $total = $subtotal + $shipping;
+        $subtotal =
+            $amounts['subtotal_sen'] / 100;
+
+        $shipping =
+            $amounts['shipping_sen'] / 100;
+
+        $total =
+            $amounts['total_sen'] / 100;
 
         $checkoutToken = (string) Str::uuid();
 
-        session()->put('checkout_token', $checkoutToken);
+        session()->put([
 
-        session()->put(
-            'checkout_selected_ids',
-            $selectedIds
-        );
+            'checkout_token' =>
+                $checkoutToken,
 
-        session()->put(
-            'checkout_total_sen',
-            (int) round($total * 100)
-        );
+            'checkout_selected_ids' =>
+                $selectedIds,
 
-        return view('customer.checkoutPage.checkoutPage', [
-            'cartItems' => $cartItems,
-            'subtotal' => $subtotal,
-            'shipping' => $shipping,
-            'total' => $total,
-            'selectedIds' => implode(',', $selectedIds),
-            'checkoutToken' => $checkoutToken,
-            'customer' => $customer
+            'checkout_total_sen' =>
+                $amounts['total_sen'],
+
+            'checkout_snapshot' =>
+                $amounts['snapshot'],
+
+            'checkout_expires_at' =>
+                now()->timestamp +
+                    self::CHECKOUT_LIFETIME_SECONDS
+
         ]);
+
+        return view(
+            'customer.checkoutPage.checkoutPage',
+            [
+
+                'cartItems' => $cartItems,
+
+                'subtotal' => $subtotal,
+
+                'shipping' => $shipping,
+
+                'total' => $total,
+
+                'selectedIds' =>
+                    implode(',', $selectedIds),
+
+                'checkoutToken' =>
+                    $checkoutToken,
+
+                'customer' => $customer
+
+            ]
+        );
     }
 
     
@@ -746,37 +1102,81 @@ class CustomerController extends Controller
         }
 
         $validated = $request->validate([
+
             'selected_ids' => [
+                'bail',
                 'required',
                 'string',
                 'max:2000',
-                'regex:/^[0-9]+(,[0-9]+)*$/'
+                'regex:/\A[1-9][0-9]*(?:,[1-9][0-9]*)*\z/'
             ],
-            'payment_method' => 'required|in:fpx',
-            'shipping_address' => 'required|string|max:1000',
-            'checkout_token' => 'required|uuid',
+
+            'payment_method' => [
+                'bail',
+                'required',
+                'string',
+                'in:fpx'
+            ],
+
+            'shipping_address' => [
+                'bail',
+                'required',
+                'string',
+                'max:1000'
+            ],
+
+            'checkout_token' => [
+                'bail',
+                'required',
+                'string',
+                'uuid'
+            ]
+
         ]);
 
-        $selectedIds = array_values(array_unique(
-            explode(',', $validated['selected_ids'])
-        ));
+        $selectedIds = $this->parseCheckoutIds(
+            $validated['selected_ids']
+        );
 
         $sessionIds = session(
             'checkout_selected_ids',
             []
         );
 
-        sort($selectedIds);
-        sort($sessionIds);
+        $checkoutSnapshot = session(
+            'checkout_snapshot'
+        );
 
-        if (
-            $validated['checkout_token'] !== session('checkout_token') ||
-            $selectedIds !== $sessionIds
+        $checkoutTotalSen = session(
+            'checkout_total_sen'
+        );
+
+        $checkoutExpiresAt = session(
+            'checkout_expires_at'
+        );
+
+        if(
+            $validated['checkout_token'] !==
+                session('checkout_token') ||
+
+            !is_array($sessionIds) ||
+
+            $selectedIds !== $sessionIds ||
+
+            !is_array($checkoutSnapshot) ||
+
+            !is_int($checkoutTotalSen) ||
+
+            !is_int($checkoutExpiresAt) ||
+
+            now()->timestamp >= $checkoutExpiresAt
         ) {
+
             return redirect('/customer/cart')->with(
                 'error',
                 'Checkout session has expired. Please try again.'
             );
+
         }
 
         try {
@@ -784,7 +1184,10 @@ class CustomerController extends Controller
                 $customer,
                 $validated,
                 $selectedIds,
-                $billplz
+                $billplz,
+                $checkoutSnapshot,
+                $checkoutTotalSen,
+                $checkoutExpiresAt
             ) {
                 // Serialize checkouts and revalidate customer identity
                 $lockedCustomer = tbl_user::where('user_id', $customer->user_id)
@@ -798,6 +1201,33 @@ class CustomerController extends Controller
                     throw ValidationException::withMessages([
                         'checkout' => 'Your account is no longer available. Please log in again.'
                     ]);
+                }
+
+                if(now()->timestamp >= $checkoutExpiresAt) {
+
+                    throw ValidationException::withMessages([
+                        'checkout' =>
+                            'Checkout session has expired.'
+                    ]);
+
+                }
+
+                $shippingAddress = trim(
+                    (string) $lockedCustomer->address
+                );
+
+                if(
+                    $shippingAddress === '' ||
+
+                    $shippingAddress !==
+                        trim($validated['shipping_address'])
+                ) {
+
+                    throw ValidationException::withMessages([
+                        'shipping_address' =>
+                            'Your shipping address has changed. Please review your profile and checkout again.'
+                    ]);
+
                 }
 
                 // Prevent duplicate checkout
@@ -841,64 +1271,43 @@ class CustomerController extends Controller
                     ->get()
                     ->keyBy('product_id');
 
-                $subtotalSen = 0;
-                $orderData = [];
+                $amounts = $this->buildCheckoutTotals(
+                    $cartItems,
+                    $products
+                );
 
-                foreach ($cartItems as $item) {
+                $totalSen = $amounts['total_sen'];
+
+                $orderData = $amounts['order_data'];
+
+                if(
+
+                    $amounts['snapshot'] !==
+                        $checkoutSnapshot ||
+
+                    $totalSen !== $checkoutTotalSen
+
+                ) {
+
+                    throw ValidationException::withMessages([
+                        'checkout' =>
+                            'Your cart has changed. Please review your cart and checkout again.'
+                    ]);
+
+                }
+
+                // Reserve inventory only after all checks pass.
+                foreach($cartItems as $item) {
 
                     $product = $products->get(
                         $item->product_id
                     );
 
-                    if (
-                        !$product ||
-                        $product->status !== 'active' ||
-                        $item->quantity < 1 ||
-                        $product->stock_quantity < $item->quantity
-                    ) {
-                        throw ValidationException::withMessages([
-                            'stock' => 'Insufficient stock or unavailable product.'
-                        ]);
-                    }
+                    $product->stock_quantity -=
+                        (int) $item->quantity;
 
-                    $unitPriceSen = (int) round(
-                        $product->price * 100
-                    );
-
-                    $itemTotalSen = $unitPriceSen * $item->quantity;
-
-                    $subtotalSen += $itemTotalSen;
-
-                    $orderData[] = [
-                        'product_id' => $product->product_id,
-                        'product_name' => $product->name,
-                        'quantity' => $item->quantity,
-                        'unit_price' => $unitPriceSen / 100,
-                        'subtotal' => $itemTotalSen / 100,
-                    ];
-
-                    // Reserve stock
-                    $product->stock_quantity -= $item->quantity;
                     $product->save();
-                }
 
-                // RM10 shipping fee
-                $shippingSen = 1000;
-
-                $totalSen = $subtotalSen + $shippingSen;
-
-                if (
-                    $totalSen !== (int) session('checkout_total_sen')
-                ) {
-                    throw ValidationException::withMessages([
-                        'checkout' => 'The order price has changed. Please review your cart again.'
-                    ]);
-                }
-
-                if ($totalSen <= 0 || $totalSen > 9999999999) {
-                    throw ValidationException::withMessages([
-                        'checkout' => 'Invalid order amount.'
-                    ]);
                 }
 
                 // Create unpaid order
@@ -910,7 +1319,7 @@ class CustomerController extends Controller
                 $order->status = 'pending';
                 $order->payment_status = 'unpaid';
                 $order->payment_method = 'fpx';
-                $order->shipping_address = $validated['shipping_address'];
+                $order->shipping_address = $shippingAddress;
                 $order->order_items = json_encode(
                     $orderData,
                     JSON_THROW_ON_ERROR
@@ -1018,7 +1427,9 @@ class CustomerController extends Controller
             session()->forget([
                 'checkout_token',
                 'checkout_selected_ids',
-                'checkout_total_sen'
+                'checkout_total_sen',
+                'checkout_snapshot',
+                'checkout_expires_at'
             ]);
 
             return redirect()->away(
@@ -1039,7 +1450,9 @@ class CustomerController extends Controller
             session()->forget([
                 'checkout_token',
                 'checkout_selected_ids',
-                'checkout_total_sen'
+                'checkout_total_sen',
+                'checkout_snapshot',
+                'checkout_expires_at'
             ]);
 
             return redirect('/customer/order')->with(
@@ -1051,54 +1464,152 @@ class CustomerController extends Controller
 
 
     public function viewProfile(){
+
         if(!session()->has('LoggedCustomer')) {
             return redirect('/login');
         }
 
-        $customerEmail = session()->get('LoggedCustomer');
-        $customer = tbl_user::where('email', $customerEmail)->first();
+        $customer = tbl_user::where(
+                'user_id',
+                session('LoggedUserId')
+            )
+            ->where('email', session('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->where('status', 'active')
+            ->first();
 
-        return view('customer.profilePage.profilePage', ['customer' => $customer]);
+        if(!$customer) {
+            return redirect('/login');
+        }
+
+        return view(
+            'customer.profilePage.profilePage',
+            [
+                'customer' => $customer
+            ]
+        );
     }
 
     public function updateProfile(Request $request){
+
         if(!session()->has('LoggedCustomer')) {
             return redirect('/login');
         }
 
-        $customerEmail = session()->get('LoggedCustomer');
-        $customer = tbl_user::where('email', $customerEmail)->first();
+        $customer = tbl_user::where(
+                'user_id',
+                session('LoggedUserId')
+            )
+            ->where('email', session('LoggedCustomer'))
+            ->where('role', 'customer')
+            ->where('status', 'active')
+            ->first();
 
-        $request->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|max:255|unique:tbl_user,email,' . $customer->user_id . ',user_id',
-            'phone_number' => 'nullable|string|max:20',
-            'address' => 'nullable|string'
+        if(!$customer) {
+            return redirect('/login');
+        }
+
+        $validated = $request->validate([
+
+            'name' => [
+                'bail',
+                'required',
+                'string',
+                'max:100'
+            ],
+
+            'email' => [
+                'bail',
+                'required',
+                'string',
+                'email',
+                'max:100',
+
+                Rule::unique('tbl_user', 'email')
+                    ->ignore(
+                        $customer->user_id,
+                        'user_id'
+                    )
+            ],
+
+            'phone_number' => [
+                'bail',
+                'nullable',
+                'string',
+                'max:20',
+                'regex:/\A(?=(?:[^0-9]*[0-9]){7,15}[^0-9]*\z)\+?[0-9() -]+\z/'
+            ],
+
+            'address' => [
+                'bail',
+                'nullable',
+                'string',
+                'max:1000'
+            ]
+
         ], [
-            'name.required' => 'Please enter your full name.',
-            'name.max' => 'Full name must not exceed 100 characters.',
-            'email.required' => 'Please enter your email address.',
-            'email.email' => 'Please enter a valid email address.',
-            'email.unique' => 'This email address is already registered. Please use a different email address.',
-            'email.max' => 'Email address must not exceed 255 characters.',
-            'phone_number.max' => 'Phone number must not exceed 20 characters.',
+
+            'name.required' =>
+                'Please enter your full name.',
+
+            'name.max' =>
+                'Full name must not exceed 100 characters.',
+
+            'email.required' =>
+                'Please enter your email address.',
+
+            'email.email' =>
+                'Please enter a valid email address.',
+
+            'email.unique' =>
+                'This email address is already registered.',
+
+            'email.max' =>
+                'Email address must not exceed 100 characters.',
+
+            'phone_number.max' =>
+                'Phone number must not exceed 20 characters.',
+
+            'phone_number.regex' =>
+                'Please enter a valid phone number.',
+
+            'address.max' =>
+                'Address must not exceed 1000 characters.'
+
         ]);
 
-        $isExist = tbl_user::where('email', $request->email)->where('user_id', '!=', $customer->user_id)->first();
-        if($isExist != null){
-            return redirect()->back()->with('error','Email Already Exist!');
-        }else{
-            $customer->name = $request->name;
-            $customer->email = $request->email;
-            $customer->phone_number = $request->phone_number;
-            $customer->address = $request->address;
+        $customer->name = $validated['name'];
+        $customer->email = $validated['email'];
+
+        $customer->phone_number =
+            $validated['phone_number'] ?? null;
+
+        $customer->address =
+            $validated['address'] ?? null;
+
+        try {
+
             $customer->save();
 
-            if($request->email != $customerEmail) {
-                session()->put('LoggedCustomer', $request->email); 
-            }
-            return redirect()->back()->with('success', 'Profile updated successfully!');
+        } catch(UniqueConstraintViolationException $e) {
+
+            throw ValidationException::withMessages([
+                'email' =>
+                    'This email address is already registered.'
+            ]);
+
         }
+
+        // Keep the session email synchronized.
+        session()->put(
+            'LoggedCustomer',
+            $customer->email
+        );
+
+        return redirect()->back()->with(
+            'success',
+            'Profile updated successfully!'
+        );
     }
 
     public function order(Request $request){
@@ -1214,5 +1725,222 @@ class CustomerController extends Controller
             'success' => true,
             'message' => 'Order completed successfully!'
         ]);
+    }
+
+    private function parseCheckoutIds(string $value): array
+    {
+        $ids = explode(',', $value);
+
+        if(
+            count($ids) < 1 ||
+            count($ids) > self::MAX_CHECKOUT_ITEMS
+        ) {
+
+            throw ValidationException::withMessages([
+                'selected_ids' =>
+                    'You may select a maximum of 100 cart items.'
+            ]);
+
+        }
+
+        foreach($ids as $id) {
+
+            if(
+                !preg_match('/\A[1-9][0-9]*\z/', $id) ||
+                filter_var(
+                    $id,
+                    FILTER_VALIDATE_INT,
+                    [
+                        'options' => [
+                            'min_range' => 1
+                        ]
+                    ]
+                ) === false
+            ) {
+
+                throw ValidationException::withMessages([
+                    'selected_ids' =>
+                        'Invalid cart item ID.'
+                ]);
+
+            }
+
+        }
+
+        if(count($ids) !== count(array_unique($ids))) {
+
+            throw ValidationException::withMessages([
+                'selected_ids' =>
+                    'Duplicate cart items are not allowed.'
+            ]);
+
+        }
+
+        sort($ids, SORT_STRING);
+
+        return array_values($ids);
+    }
+
+    private function priceToSen($price): int
+    {
+        $value = (string) $price;
+
+        if(!preg_match(
+            '/\A[0-9]{1,8}(?:\.[0-9]{1,2})?\z/',
+            $value
+        )) {
+
+            throw ValidationException::withMessages([
+                'checkout' =>
+                    'Invalid product price.'
+            ]);
+
+        }
+
+        $parts = explode('.', $value, 2);
+
+        $ringgit = (int) $parts[0];
+
+        $sen = (int) str_pad(
+            $parts[1] ?? '',
+            2,
+            '0',
+            STR_PAD_RIGHT
+        );
+
+        return ($ringgit * 100) + $sen;
+    }
+
+    private function buildCheckoutTotals(
+        $cartItems,
+        $products = null
+    ): array {
+
+        $subtotalSen = 0;
+
+        $snapshot = [];
+
+        $orderData = [];
+
+        $seenProductIds = [];
+
+        $maxSubtotalSen =
+            self::MAX_ORDER_SEN - self::SHIPPING_SEN;
+
+        foreach($cartItems as $item) {
+
+            $product = $products === null
+                ? $item->product
+                : $products->get($item->product_id);
+
+            $quantity = (int) $item->quantity;
+
+            if(
+                !$product ||
+                $product->status !== 'active' ||
+                $quantity < 1 ||
+                $quantity > self::MAX_CART_QUANTITY ||
+                $quantity > $product->stock_quantity
+            ) {
+
+                throw ValidationException::withMessages([
+                    'stock' =>
+                        'Insufficient stock or unavailable product.'
+                ]);
+
+            }
+
+            if(isset(
+                $seenProductIds[$product->product_id]
+            )) {
+
+                throw ValidationException::withMessages([
+                    'cart' =>
+                        'Duplicate product records were detected.'
+                ]);
+
+            }
+
+            $seenProductIds[$product->product_id] = true;
+
+            $unitPriceSen = $this->priceToSen(
+                $product->price
+            );
+
+            // Check the amount before multiplication.
+            if(
+                $unitPriceSen > intdiv(
+                    $maxSubtotalSen - $subtotalSen,
+                    $quantity
+                )
+            ) {
+
+                throw ValidationException::withMessages([
+                    'checkout' =>
+                        'The order exceeds the maximum allowed amount.'
+                ]);
+
+            }
+
+            $itemTotalSen =
+                $unitPriceSen * $quantity;
+
+            $subtotalSen += $itemTotalSen;
+
+            $snapshot[(string) $item->cart_id] = [
+
+                'product_id' =>
+                    (string) $product->product_id,
+
+                'quantity' =>
+                    $quantity,
+
+                'unit_price_sen' =>
+                    $unitPriceSen
+
+            ];
+
+            $orderData[] = [
+
+                'product_id' =>
+                    $product->product_id,
+
+                'product_name' =>
+                    $product->name,
+
+                'quantity' =>
+                    $quantity,
+
+                'unit_price' =>
+                    $unitPriceSen / 100,
+
+                'subtotal' =>
+                    $itemTotalSen / 100
+
+            ];
+
+        }
+
+        $totalSen = $subtotalSen + self::SHIPPING_SEN;
+
+        // Validate Billplz transaction amount limit.
+        if (!BillplzService::isAllowedNewAmount($totalSen)) {
+
+            throw ValidationException::withMessages([
+                'checkout' =>
+                    'The order total must be between RM1.00 and RM30,000.00.'
+            ]);
+
+        }
+
+        ksort($snapshot, SORT_STRING);
+
+        return [
+            'subtotal_sen' => $subtotalSen,
+            'shipping_sen' => self::SHIPPING_SEN,
+            'total_sen' => $totalSen,
+            'snapshot' => $snapshot,
+            'order_data' => $orderData
+        ];
     }
 }

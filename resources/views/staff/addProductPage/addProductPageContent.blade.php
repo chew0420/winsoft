@@ -6,7 +6,7 @@
     <title>Winsoft Solutions</title>
     <link href="/css/staff.css" rel="stylesheet"/>
     <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
 </head>
@@ -42,6 +42,24 @@
         <i class="bi bi-box-seam pm-banner-icon"></i>
     </section>
 
+    @php
+
+        $oldScalar = static function(
+            $key,
+            $default = ''
+        ) {
+
+            $value = old($key, $default);
+
+            return (
+                is_scalar($value) ||
+                $value === null
+            ) ? $value : $default;
+
+        };
+
+    @endphp
+
     <form method="post" action="{{ url('/staff/productList/store') }}" enctype="multipart/form-data">
         @csrf
 
@@ -58,7 +76,7 @@
                     <div class="pm-card-body pm-form-grid">
                         <div class="pm-form-group pm-full-width">
                             <label for="productName">Product Name <span>*</span></label>
-                            <input type="text" name="name" id="productName" class="form-control" value="{{ old('name') }}" maxlength="200" placeholder="Enter product name" required>
+                            <input type="text" name="name" id="productName" class="form-control" value="{{ $oldScalar('name') }}" maxlength="200" placeholder="Enter product name" required>
                         </div>
 
                         <div class="pm-form-group pm-full-width">
@@ -66,14 +84,14 @@
                             <select name="category_id" id="productCategory" class="form-select">
                                 <option value="">Uncategorized</option>
                                 @foreach($categories as $category)
-                                    <option value="{{ $category->category_id }}" @selected((string)old('category_id') === (string)$category->category_id)>{{ $category->name }}</option>
+                                    <option value="{{ $category->category_id }}" @selected((string)$oldScalar('category_id') === (string)$category->category_id)>{{ $category->name }}</option>
                                 @endforeach
                             </select>
                         </div>
 
                         <div class="pm-form-group pm-full-width">
                             <label for="productDescription">Product Description <span>*</span></label>
-                            <textarea name="description" id="productDescription" class="form-control" rows="7" placeholder="Enter product specifications, features and description..." required>{{ old('description') }}</textarea>
+                            <textarea name="description" id="productDescription" class="form-control" maxlength="10000" rows="7" placeholder="Enter product specifications, features and description..." required>{{ $oldScalar('description') }}</textarea>
                         </div>
                     </div>
                 </section>
@@ -91,19 +109,19 @@
                             <label for="productPrice">Selling Price <span>*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text">RM</span>
-                                <input type="number" name="price" id="productPrice" class="form-control" value="{{ old('price') }}" min="0" step="0.01" placeholder="0.00" required>
+                                <input type="number" name="price" id="productPrice" class="form-control" value="{{ $oldScalar('price') }}" min="0" max="99999999.99" step="0.01" placeholder="0.00" required>
                             </div>
                         </div>
 
                         <div class="pm-form-group">
                             <label for="productStock">Stock Quantity <span>*</span></label>
-                            <input type="number" name="stock_quantity" id="productStock" class="form-control" value="{{ old('stock_quantity', 0) }}" min="0" step="1" required>
+                            <input type="number" name="stock_quantity" id="productStock" class="form-control" value="{{ $oldScalar('stock_quantity', 0) }}" min="0" max="1000000" step="1" required>
                             <small>Current number of available units.</small>
                         </div>
 
                         <div class="pm-form-group">
                             <label for="productMinStock">Minimum Stock Level <span>*</span></label>
-                            <input type="number" name="min_stock_level" id="productMinStock" class="form-control" value="{{ old('min_stock_level', 5) }}" min="0" step="1" required>
+                            <input type="number" name="min_stock_level" id="productMinStock" class="form-control" value="{{ $oldScalar('min_stock_level', 5) }}" min="0" max="1000000" step="1" required>
                             <small>Dashboard alerts will use this threshold.</small>
                         </div>
 
@@ -126,8 +144,8 @@
                         <div class="pm-form-group">
                             <label for="productStatus">Product Status <span>*</span></label>
                             <select name="status" id="productStatus" class="form-select" required>
-                                <option value="active" @selected(old('status', 'active') === 'active')>Active</option>
-                                <option value="inactive" @selected(old('status', 'active') === 'inactive')>Inactive</option>
+                                <option value="active" @selected($oldScalar('status', 'active') === 'active')>Active</option>
+                                <option value="inactive" @selected($oldScalar('status', 'active') === 'inactive')>Inactive</option>
                             </select>
                             <small>Inactive products remain in your inventory records.</small>
                         </div>

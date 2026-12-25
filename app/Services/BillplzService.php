@@ -63,6 +63,66 @@ class BillplzService
             : 'production';
     }
 
+    public static function isAllowedNewAmount(int $amountInSen): bool
+    {
+        return $amountInSen >= config('billplz.min_amount_sen', 100)
+            && $amountInSen <= config('billplz.max_amount_sen', 3000000);
+    }
+
+    public static function isValidBillId($billId): bool
+    {
+        return is_string($billId)
+            && preg_match('/\A[A-Za-z0-9_-]{1,100}\z/', $billId) === 1;
+    }
+
+    private function validateBillId(string $billId): void
+    {
+        if (!self::isValidBillId($billId)) {
+            throw new InvalidArgumentException(
+                'Invalid Billplz bill ID.'
+            );
+        }
+    }
+
+    private function validateBillResponse(
+        array $bill,
+        ?string $expectedBillId = null
+    ): void {
+
+        $billId = $bill['id'] ?? null;
+        $amount = $bill['amount'] ?? null;
+        $paidAmount = $bill['paid_amount'] ?? null;
+        $paid = $bill['paid'] ?? null;
+        $state = $bill['state'] ?? null;
+
+        if (
+            !self::isValidBillId($billId) ||
+            ($expectedBillId !== null && $billId !== $expectedBillId) ||
+            ($bill['collection_id'] ?? null) !== $this->collectionId ||
+            !is_int($amount) ||
+            $amount <= 0 ||
+            !is_int($paidAmount) ||
+            $paidAmount < 0 ||
+            !is_bool($paid) ||
+            !in_array($state, ['due', 'paid', 'deleted'], true)
+        ) {
+            throw new RuntimeException(
+                'Invalid Billplz response data.'
+            );
+        }
+
+        if (
+            ($paid && $state !== 'paid') ||
+            (!$paid && $state === 'paid') ||
+            ($paid && $paidAmount !== $amount) ||
+            (!$paid && $paidAmount !== 0)
+        ) {
+            throw new RuntimeException(
+                'Inconsistent Billplz payment information.'
+            );
+        }
+    }
+
     public function getCollection(): array
     {
         return $this->client()
@@ -84,13 +144,13 @@ class BillplzService
         string $redirectUrl,
         string $reference
     ): array {
-        if ($amountInSen <= 0) {
+        if (!self::isAllowedNewAmount($amountInSen)) {
             throw new InvalidArgumentException(
-                'Payment amount must be greater than zero.'
+                'Payment amount is outside the permitted transaction limit.'
             );
         }
 
-        return $this->client()
+        $bill = $this->client()
             ->post($this->baseUrl . '/v3/bills', [
                 'collection_id' => $this->collectionId,
                 'name' => $name,
@@ -105,11 +165,28 @@ class BillplzService
             ])
             ->throw()
             ->json();
+            $this->validateBillResponse($bill);
+
+            if (
+                $bill['amount'] !== $amountInSen ||
+                $bill['paid'] !== false ||
+                $bill['state'] !== 'due' ||
+                !is_string($bill['url'] ?? null) ||
+                empty($bill['url'])
+            ) {
+                throw new RuntimeException(
+                    'Unexpected Billplz bill creation response.'
+                );
+            }
+
+            return $bill;
     }
 
     public function getBill(string $billId): array
     {
-        return $this->client()
+        $this->validateBillId($billId);
+
+        $bill = $this->client()
             ->get(
                 $this->baseUrl .
                 '/v3/bills/' .
@@ -117,10 +194,19 @@ class BillplzService
             )
             ->throw()
             ->json();
+
+        $this->validateBillResponse(
+            $bill,
+            $billId
+        );
+
+        return $bill;
     }
 
     public function deleteBill(string $billId): bool
     {
+        $this->validateBillId($billId);
+
         return $this->client()
             ->delete(
                 $this->baseUrl .
@@ -160,8 +246,20 @@ class BillplzService
         return hash_equals($expected, strtolower($signature));
     }
 
-    public function getTransactions(string $billId, int $page = 1): array {
-        return $this->client()
+    public function getTransactions(
+        string $billId,
+        int $page = 1
+    ): array {
+
+        $this->validateBillId($billId);
+
+        if ($page < 1 || $page > 1000) {
+            throw new InvalidArgumentException(
+                'Invalid transaction page number.'
+            );
+        }
+
+        $response = $this->client()
             ->get(
                 $this->baseUrl .
                 '/v3/bills/' .
@@ -173,5 +271,46 @@ class BillplzService
             )
             ->throw()
             ->json();
+
+        if (
+            ($response['bill_id'] ?? null) !== $billId ||
+            ($response['page'] ?? null) !== $page ||
+            !is_array($response['transactions'] ?? null) ||
+            !array_is_list($response['transactions']) ||
+            count($response['transactions']) > 15
+        ) {
+            throw new RuntimeException(
+                'Invalid transaction response.'
+            );
+        }
+
+        foreach ($response['transactions'] as $transaction) {
+
+            if (
+                !is_array($transaction) ||
+                !is_string($transaction['id'] ?? null) ||
+                trim($transaction['id']) === '' ||
+                strlen($transaction['id']) > 150 ||
+                !in_array(
+                    $transaction['status'] ?? null,
+                    ['pending', 'completed', 'failed'],
+                    true
+                ) ||
+                (
+                    isset($transaction['completed_at']) &&
+                    !is_string($transaction['completed_at'])
+                ) ||
+                (
+                    isset($transaction['payment_channel']) &&
+                    !is_string($transaction['payment_channel'])
+                )
+            ) {
+                throw new RuntimeException(
+                    'Invalid transaction information.'
+                );
+            }
+        }
+
+        return $response;
     }
 }

@@ -6,7 +6,7 @@
     <title>Winsoft Solutions</title>
     <link href="/css/superadmin.css" rel="stylesheet"/>
     <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
 </head>
@@ -53,7 +53,7 @@
                 <div class="pm-card-body">
                     <div class="pm-form-group mb-4">
                         <label for="categoryName">Category Name <span>*</span></label>
-                        <input type="text" name="name" id="categoryName" class="form-control" maxlength="100" value="{{ old('name') }}" placeholder="e.g. Computer Accessories" required>
+                        <input type="text" name="name" id="categoryName" class="form-control" maxlength="100" value="{{ is_string(old('name')) ? old('name') : '' }}" placeholder="e.g. Computer Accessories" required>
                         <small>Choose a clear and unique category name.</small>
                     </div>
 

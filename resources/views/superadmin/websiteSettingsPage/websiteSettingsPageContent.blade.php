@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Website Settings | {{ $websiteSettings->website_name }}</title>
     <link rel="icon" href="{{ $websiteSettings->favicon_url }}">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="{{ asset('css/superadmin.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
 </head>
@@ -103,7 +103,7 @@
                 <div class="ws-card-body">
                     <div class="ws-form-group">
                         <label for="websiteName">Website Name <span>*</span></label>
-                        <input type="text" class="form-control" name="website_name" id="websiteName" value="{{ old('website_name', $websiteSettings->website_name) }}" maxlength="100" required>
+                        <input type="text" class="form-control" name="website_name" id="websiteName" value="{{ $oldScalar('website_name', $websiteSettings->website_name) }}" maxlength="100" required>
                         <small>This name is displayed in your website branding and connected page titles.</small>
                     </div>
                 </div>

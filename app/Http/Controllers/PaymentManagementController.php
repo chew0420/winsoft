@@ -56,6 +56,19 @@ class PaymentManagementController extends Controller
         string $role,
         $id
     ) {
+        abort_unless(
+            filter_var(
+                $id,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+
         $employee = $this->authorizeEmployee($role);
 
         $payment = tbl_payment::where(
@@ -135,10 +148,30 @@ class PaymentManagementController extends Controller
 
 
     public function transactions(Request $request, BillplzService $billplz, string $role, $id) {
+        abort_unless(
+            filter_var(
+                $id,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+
         $this->authorizeEmployee($role);
 
         $validated = $request->validate([
-            'page' => 'nullable|integer|min:1|max:1000'
+            'page' => [
+                'bail',
+                'nullable',
+                'integer',
+                'min:1',
+                'max:1000',
+                'regex:/\A[1-9][0-9]{0,3}\z/'
+            ]
         ]);
 
         $page = (int) ($validated['page'] ?? 1);

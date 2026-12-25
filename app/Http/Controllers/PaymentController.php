@@ -29,10 +29,7 @@ class PaymentController extends Controller
 
         $billId = $data['id'] ?? null;
 
-        if (
-            !is_string($billId) ||
-            empty($billId)
-        ) {
+        if (!BillplzService::isValidBillId($billId)) {
             return response('Invalid bill ID', 400);
         }
 
@@ -93,7 +90,7 @@ class PaymentController extends Controller
 
         $billId = $request->input('billplz.id');
 
-        if (!is_string($billId) || empty($billId)) {
+        if (!BillplzService::isValidBillId($billId)) {
             return redirect('/customer/order')->with(
                 'error',
                 'Invalid payment reference.'
@@ -123,6 +120,16 @@ class PaymentController extends Controller
                 $payment,
                 $billplz
             );
+
+            if (
+                $payment->status === 'completed' &&
+                $payment->gateway_status === 'reconciliation_required'
+            ) {
+                return redirect('/customer/order')->with(
+                    'error',
+                    'Payment has been received, but this order requires further verification. Please do not make another payment.'
+                );
+            }
 
             if ($payment->status === 'completed') {
                 return redirect('/customer/order')->with(
@@ -154,6 +161,19 @@ class PaymentController extends Controller
         BillplzService $billplz,
         $orderId
     ) {
+        abort_unless(
+            filter_var(
+                $orderId,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+
         if (!session()->has('LoggedCustomer')) {
             return redirect('/login');
         }
@@ -200,6 +220,16 @@ class PaymentController extends Controller
                 $payment,
                 $billplz
             );
+
+            if (
+                $payment->status === 'completed' &&
+                $payment->gateway_status === 'reconciliation_required'
+            ) {
+                return redirect('/customer/order')->with(
+                    'error',
+                    'Payment has been received, but this order requires further verification. Please do not make another payment.'
+                );
+            }
 
             if ($payment->status === 'completed') {
                 return redirect('/customer/order')->with(
@@ -471,6 +501,19 @@ class PaymentController extends Controller
     }
 
     public function cancelOrder(Request $request, BillplzService $billplz, $orderId) {
+        abort_unless(
+            filter_var(
+                $orderId,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+
         if (!session()->has('LoggedCustomer')) {
             return redirect('/login');
         }
@@ -596,6 +639,19 @@ class PaymentController extends Controller
     }
 
     public function processCancellation(Request $request, BillplzService $billplz, $orderId) {
+        abort_unless(
+            filter_var(
+                $orderId,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+
         Log::info('Processing Billplz cancellation', [
             'order_id' => $orderId
         ]);
@@ -959,6 +1015,19 @@ class PaymentController extends Controller
 
 
     public function confirmCancellation(Request $request, BillplzService $billplz, $orderId) {
+        abort_unless(
+            filter_var(
+                $orderId,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+        
         if (!session()->has('LoggedCustomer')) {
             return redirect('/login');
         }

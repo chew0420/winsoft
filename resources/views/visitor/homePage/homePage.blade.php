@@ -6,7 +6,7 @@
     <title>{{ $websiteSettings->website_name }} | Your Trusted IT Partner</title>
     @include('shared.favicon')
     <meta name="description" content="Discover IT products, computer accessories and professional technical services at {{ $websiteSettings->website_name }}.">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link href="{{ asset('css/visitor.css') }}" rel="stylesheet">
     @include('shared.themeStyles')
@@ -16,6 +16,6 @@
     @include('visitor.homePage.homePageContent')
     @include('footer')
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

@@ -753,13 +753,9 @@
                 method: 'POST',
 
                 headers: {
-
-                    'Content-Type':
-                        'application/json',
-
-                    'X-CSRF-TOKEN':
-                        '{{ csrf_token() }}'
-
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 },
 
                 body: JSON.stringify({
@@ -775,22 +771,33 @@
             }
         )
 
-        .then(
-            response =>
-                response.json()
-        )
+        .then(response => response.json())
 
-        .then(
-            data => {
+        .then(data => {
 
-                if(data.success) {
+            if(data.success) {
 
-                    location.reload();
+                location.reload();
 
-                }
+                return;
 
             }
-        );
+
+            alert(
+                data.error ||
+                data.message ||
+                'Unable to update cart quantity.'
+            );
+
+        })
+
+        .catch(() => {
+
+            alert(
+                'Unable to update cart. Please refresh the page and try again.'
+            );
+
+        });
 
     }
 
@@ -844,7 +851,16 @@
 
                         }
                     );
+                    
+                if(selectedItems.length > 100) {
 
+                    alert(
+                        'You may select a maximum of 100 products at a time.'
+                    );
+
+                    return;
+
+                }
 
                 if(selectedItems.length > 0) {
 

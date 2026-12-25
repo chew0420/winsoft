@@ -12,12 +12,12 @@
         <div class="ws-card-body ws-form-grid">
             <div class="ws-form-group ws-full-width">
                 <label for="footerDescription">Company Description</label>
-                <textarea name="footer_description" id="footerDescription" class="form-control" rows="4" maxlength="1000" placeholder="Enter your company description...">{{ old('footer_description', $websiteSettings->footer_description) }}</textarea>
+                <textarea name="footer_description" id="footerDescription" class="form-control" rows="4" maxlength="1000" placeholder="Enter your company description...">{{ $oldScalar('footer_description', $websiteSettings->footer_description) }}</textarea>
                 <small>This description is displayed below the website logo in the footer.</small>
             </div>
             <div class="ws-form-group ws-full-width">
                 <label for="copyrightText">Copyright Text <span>*</span></label>
-                <input type="text" name="copyright_text" id="copyrightText" class="form-control" value="{{ old('copyright_text', $websiteSettings->copyright_text) }}" maxlength="255" required>
+                <input type="text" name="copyright_text" id="copyrightText" class="form-control" value="{{ $oldScalar('copyright_text', $websiteSettings->copyright_text) }}" maxlength="255" required>
                 <small>The copyright symbol and current year will be generated automatically.</small>
             </div>
         </div>
@@ -51,7 +51,7 @@
                     </div>
                     <div class="form-check form-switch ws-switch">
                         <input type="hidden" name="{{ $section[0] }}" value="0">
-                        <input type="checkbox" name="{{ $section[0] }}" id="{{ $section[0] }}" value="1" class="form-check-input ws-visibility-toggle" data-preview="{{ $section[4] }}" @checked(old($section[0], $websiteSettings->{$section[0]}))>
+                        <input type="checkbox" name="{{ $section[0] }}" id="{{ $section[0] }}" value="1" class="form-check-input ws-visibility-toggle" data-preview="{{ $section[4] }}" @checked($oldScalar($section[0], $websiteSettings->{$section[0]}))>
                     </div>
                 </div>
             @endforeach
@@ -73,7 +73,7 @@
                     <div id="previewBrand" class="ws-footer-preview-section">
                         <img src="{{ $websiteSettings->logo_url }}" alt="{{ $websiteSettings->website_name }}">
                         <h3>{{ $websiteSettings->website_name }}</h3>
-                        <p id="previewDescription">{{ old('footer_description', $websiteSettings->footer_description) }}</p>
+                        <p id="previewDescription">{{ $oldScalar('footer_description', $websiteSettings->footer_description) }}</p>
                     </div>
 
                     <div id="previewLinks" class="ws-footer-preview-section">
@@ -98,7 +98,7 @@
                 </div>
 
                 <div class="ws-footer-preview-bottom">
-                    <p>&copy; {{ date('Y') }} <span id="previewCopyright">{{ old('copyright_text', $websiteSettings->copyright_text) }}</span></p>
+                    <p>&copy; {{ date('Y') }} <span id="previewCopyright">{{ $oldScalar('copyright_text', $websiteSettings->copyright_text) }}</span></p>
                     <div id="previewSocial" class="ws-footer-preview-social">
                         @if($websiteSettings->facebook_url)
                             <i class="bi bi-facebook"></i>

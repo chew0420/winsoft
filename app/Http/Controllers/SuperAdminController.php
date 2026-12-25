@@ -20,6 +20,12 @@ use App\Services\OrderPaymentService;
 use App\Models\tbl_refund;
 use App\Services\SecureImageUploadService;
 use App\Services\SecureImageDeletionService;
+use App\Services\CustomHtmlSanitizer;
+use App\Rules\BcryptPassword;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Database\UniqueConstraintViolationException;
+
 
 class SuperAdminController extends Controller
 {
@@ -99,28 +105,97 @@ class SuperAdminController extends Controller
     }
 
     public function storeStaff(Request $request){
+
         if(!$this->canManageStaff()) {
             return redirect('/login');
         }
 
         $validated = $request->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|max:255|unique:tbl_user,email',
-            'phone_number' => 'nullable|string|max:20',
-            'role' => 'required|in:staff,technician',
-            'password' => 'required|string|min:8|max:72|confirmed'
+
+            'name' => [
+                'bail',
+                'required',
+                'string',
+                'max:100'
+            ],
+
+            'email' => [
+                'bail',
+                'required',
+                'string',
+                'email',
+                'max:100',
+                Rule::unique('tbl_user', 'email')
+            ],
+
+            'phone_number' => [
+                'bail',
+                'nullable',
+                'string',
+                'max:20',
+                'regex:/\A(?=(?:[^0-9]*[0-9]){7,15}[^0-9]*\z)\+?[0-9() -]+\z/'
+            ],
+
+            'role' => [
+                'required',
+                Rule::in(['staff', 'technician'])
+            ],
+
+            'password' => [
+                'bail',
+                'required',
+                'string',
+                'min:15',
+                new BcryptPassword(),
+                'confirmed'
+            ],
+
+            'password_confirmation' => [
+                'required',
+                'string',
+                new BcryptPassword()
+            ]
+
+        ], [
+
+            'phone_number.regex' =>
+                'Please enter a valid phone number.'
+
         ]);
 
         $user = new tbl_user();
+
         $user->name = $validated['name'];
         $user->email = $validated['email'];
-        $user->phone_number = $validated['phone_number'] ?? null;
-        $user->role = $validated['role'];
-        $user->password = Hash::make($validated['password']);
-        $user->status = 'active';
-        $user->save();
 
-        return redirect('/superadmin/staffList')->with('success', 'Employee account created successfully.');
+        $user->phone_number =
+            $validated['phone_number'] ?? null;
+
+        $user->role = $validated['role'];
+
+        $user->password =
+            Hash::make($validated['password']);
+
+        $user->status = 'active';
+
+        try {
+
+            $user->save();
+
+        } catch(UniqueConstraintViolationException $e) {
+
+            throw ValidationException::withMessages([
+                'email' =>
+                    'This email address is already registered.'
+            ]);
+
+        }
+
+        return redirect('/superadmin/staffList')
+            ->with(
+                'success',
+                'Employee account created successfully.'
+            );
     }
 
     public function editStaff($id){
@@ -137,30 +212,103 @@ class SuperAdminController extends Controller
     }
 
     public function updateStaff(Request $request, $id){
+
         if(!$this->canManageStaff()) {
             return redirect('/login');
         }
 
-        $employee = tbl_user::whereIn('role', ['staff', 'technician'])->findOrFail($id);
+        $employee = tbl_user::whereIn(
+                'role',
+                ['staff', 'technician']
+            )
+            ->findOrFail($id);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|max:255|unique:tbl_user,email,'.$employee->user_id.',user_id',
-            'phone_number' => 'nullable|string|max:20',
-            'password' => 'nullable|string|min:8|max:72|confirmed'
+
+            'name' => [
+                'bail',
+                'required',
+                'string',
+                'max:100'
+            ],
+
+            'email' => [
+                'bail',
+                'required',
+                'string',
+                'email',
+                'max:100',
+
+                Rule::unique('tbl_user', 'email')
+                    ->ignore(
+                        $employee->user_id,
+                        'user_id'
+                    )
+            ],
+
+            'phone_number' => [
+                'bail',
+                'nullable',
+                'string',
+                'max:20',
+                'regex:/\A(?=(?:[^0-9]*[0-9]){7,15}[^0-9]*\z)\+?[0-9() -]+\z/'
+            ],
+
+            'password' => [
+                'bail',
+                'nullable',
+                'required_with:password_confirmation',
+                'string',
+                'min:15',
+                new BcryptPassword(),
+                'confirmed'
+            ],
+
+            'password_confirmation' => [
+                'nullable',
+                'required_with:password',
+                'string',
+                new BcryptPassword()
+            ]
+
+        ], [
+
+            'phone_number.regex' =>
+                'Please enter a valid phone number.'
+
         ]);
 
         $employee->name = $validated['name'];
         $employee->email = $validated['email'];
-        $employee->phone_number = $validated['phone_number'] ?? null;
+
+        $employee->phone_number =
+            $validated['phone_number'] ?? null;
 
         if(!empty($validated['password'])) {
-            $employee->password = Hash::make($validated['password']);
+
+            $employee->password =
+                Hash::make($validated['password']);
+
         }
 
-        $employee->save();
+        try {
 
-        return redirect('/superadmin/staffList')->with('success', 'Employee information updated successfully.');
+            $employee->save();
+
+        } catch(UniqueConstraintViolationException $e) {
+
+            throw ValidationException::withMessages([
+                'email' =>
+                    'This email address is already registered.'
+            ]);
+
+        }
+
+        return redirect('/superadmin/staffList')
+            ->with(
+                'success',
+                'Employee information updated successfully.'
+            );
     }
 
     public function updateStaffStatus(Request $request, $id){
@@ -301,18 +449,110 @@ class SuperAdminController extends Controller
         }
 
         $validated = $request->validate([
-            'name' => 'required|string|max:200',
-            'price' => 'required|numeric|min:0|decimal:0,2',
-            'description' => 'required|string',
-            'stock_quantity' => 'required|integer|min:0',
-            'min_stock_level' => 'required|integer|min:0',
-            'category_id' => 'nullable|exists:tbl_category,category_id',
-            'status' => 'required|in:active,inactive',
-            'image' => 'nullable|'.SecureImageUploadService::PRODUCT_RULES
+
+            'name' => [
+                'bail',
+                'required',
+                'string',
+                'max:200'
+            ],
+
+            'price' => [
+                'bail',
+                'required',
+                'numeric',
+                'decimal:0,2',
+                'min:0',
+                'max:99999999.99'
+            ],
+
+            'description' => [
+                'bail',
+                'required',
+                'string',
+                'max:10000'
+            ],
+
+            'stock_quantity' => [
+                'bail',
+                'required',
+                'integer',
+                'min:0',
+                'max:1000000'
+            ],
+
+            'min_stock_level' => [
+                'bail',
+                'required',
+                'integer',
+                'min:0',
+                'max:1000000'
+            ],
+
+            'category_id' => [
+                'bail',
+                'nullable',
+                'integer',
+                'min:1',
+                Rule::exists(
+                    'tbl_category',
+                    'category_id'
+                )
+            ],
+
+            'status' => [
+                'bail',
+                'required',
+                'string',
+                Rule::in(['active', 'inactive'])
+            ],
+
+            'image' =>
+                'nullable|'.SecureImageUploadService::PRODUCT_RULES
+
+        ], [
+
+            'price.max' =>
+                'The product price must not exceed RM99,999,999.99.',
+
+            'price.decimal' =>
+                'The product price must contain no more than 2 decimal places.',
+
+            'description.max' =>
+                'The product description must not exceed 10000 characters.',
+
+            'stock_quantity.max' =>
+                'Stock quantity must not exceed 1000000 units.',
+
+            'min_stock_level.max' =>
+                'Minimum stock level must not exceed 1000000 units.',
+
+            'category_id.exists' =>
+                'The selected category does not exist.'
+
         ]);
 
-        if(!empty($validated['category_id']) && !tbl_category::where('category_id', $validated['category_id'])->where('status', 'active')->exists()) {
-            return back()->withInput()->withErrors(['category_id' => 'Please select an active category.']);
+        $categoryId = $validated['category_id'] ?? null;
+
+        if($categoryId !== null) {
+
+            $categoryExists = tbl_category::where(
+                    'category_id',
+                    $categoryId
+                )
+                ->where('status', 'active')
+                ->exists();
+
+            if(!$categoryExists) {
+
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'category_id' =>
+                            'Please select an active category.'
+                    ]);
+
+            }
         }
 
         $product = new tbl_product();
@@ -321,7 +561,7 @@ class SuperAdminController extends Controller
         $product->price = $validated['price'];
         $product->stock_quantity = $validated['stock_quantity'];
         $product->min_stock_level = $validated['min_stock_level'];
-        $product->category_id = $validated['category_id'] ?? null;
+        $product->category_id = $categoryId;
         $product->status = $validated['status'];
 
         $newImagePath = null;
@@ -397,14 +637,87 @@ class SuperAdminController extends Controller
         $product = tbl_product::findOrFail($id);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:200',
-            'price' => 'required|numeric|min:0|decimal:0,2',
-            'description' => 'required|string',
-            'stock_quantity' => 'required|integer|min:0',
-            'min_stock_level' => 'required|integer|min:0',
-            'category_id' => 'nullable|exists:tbl_category,category_id',
-            'status' => 'required|in:active,inactive',
-            'image' => 'nullable|'.SecureImageUploadService::PRODUCT_RULES
+
+            'name' => [
+                'bail',
+                'required',
+                'string',
+                'max:200'
+            ],
+
+            'price' => [
+                'bail',
+                'required',
+                'numeric',
+                'decimal:0,2',
+                'min:0',
+                'max:99999999.99'
+            ],
+
+            'description' => [
+                'bail',
+                'required',
+                'string',
+                'max:10000'
+            ],
+
+            'stock_quantity' => [
+                'bail',
+                'required',
+                'integer',
+                'min:0',
+                'max:1000000'
+            ],
+
+            'min_stock_level' => [
+                'bail',
+                'required',
+                'integer',
+                'min:0',
+                'max:1000000'
+            ],
+
+            'category_id' => [
+                'bail',
+                'nullable',
+                'integer',
+                'min:1',
+                Rule::exists(
+                    'tbl_category',
+                    'category_id'
+                )
+            ],
+
+            'status' => [
+                'bail',
+                'required',
+                'string',
+                Rule::in(['active', 'inactive'])
+            ],
+
+            'image' =>
+                'nullable|'.SecureImageUploadService::PRODUCT_RULES
+
+        ], [
+
+            'price.max' =>
+                'The product price must not exceed RM99,999,999.99.',
+
+            'price.decimal' =>
+                'The product price must contain no more than 2 decimal places.',
+
+            'description.max' =>
+                'The product description must not exceed 10000 characters.',
+
+            'stock_quantity.max' =>
+                'Stock quantity must not exceed 1000000 units.',
+
+            'min_stock_level.max' =>
+                'Minimum stock level must not exceed 1000000 units.',
+
+            'category_id.exists' =>
+                'The selected category does not exist.'
+
         ]);
 
         $categoryId = $validated['category_id'] ?? null;
@@ -517,14 +830,41 @@ class SuperAdminController extends Controller
         ]);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:100|unique:tbl_category,name',
-            'status' => 'required|in:active,inactive'
+
+            'name' => [
+                'bail',
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('tbl_category', 'name')
+            ],
+
+            'status' => [
+                'bail',
+                'required',
+                'string',
+                Rule::in(['active', 'inactive'])
+            ]
+
         ]);
 
         $category = new tbl_category();
+
         $category->name = $validated['name'];
         $category->status = $validated['status'];
-        $category->save();
+
+        try {
+
+            $category->save();
+
+        } catch(UniqueConstraintViolationException $e) {
+
+            throw ValidationException::withMessages([
+                'name' =>
+                    'This category name already exists.'
+            ]);
+
+        }
 
         return redirect('/superadmin/categoryList')->with('success', 'Category created successfully.');
     }
@@ -605,18 +945,44 @@ class SuperAdminController extends Controller
         ]);
 
         $validated = $request->validate([
+
             'name' => [
+                'bail',
                 'required',
                 'string',
                 'max:100',
-                \Illuminate\Validation\Rule::unique('tbl_category', 'name')->ignore($category->category_id, 'category_id')
+
+                Rule::unique('tbl_category', 'name')
+                    ->ignore(
+                        $category->category_id,
+                        'category_id'
+                    )
             ],
-            'status' => 'required|in:active,inactive'
+
+            'status' => [
+                'bail',
+                'required',
+                'string',
+                Rule::in(['active', 'inactive'])
+            ]
+
         ]);
 
         $category->name = $validated['name'];
         $category->status = $validated['status'];
-        $category->save();
+
+        try {
+
+            $category->save();
+
+        } catch(UniqueConstraintViolationException $e) {
+
+            throw ValidationException::withMessages([
+                'name' =>
+                    'This category name already exists.'
+            ]);
+
+        }
 
         return redirect('/superadmin/categoryList/edit/'.$id)->with('success', 'Category information updated successfully.');
     }
@@ -647,8 +1013,33 @@ class SuperAdminController extends Controller
         }
 
         $validated = $request->validate([
-            'product_ids' => 'required|array|min:1|max:100',
-            'product_ids.*' => 'required|integer|distinct|exists:tbl_product,product_id'
+
+            'product_ids' => [
+                'bail',
+                'required',
+                'array',
+                'list',
+                'min:1',
+                'max:100'
+            ]
+
+        ]);
+
+        $request->validate([
+
+            'product_ids.*' => [
+                'bail',
+                'required',
+                'integer',
+                'min:1',
+                'distinct',
+
+                Rule::exists(
+                    'tbl_product',
+                    'product_id'
+                )
+            ]
+
         ]);
 
         return \Illuminate\Support\Facades\DB::transaction(function() use ($validated, $id) {
@@ -1130,8 +1521,9 @@ class SuperAdminController extends Controller
                         'content.html' => 'present|nullable|string|max:200000'
                     ]);
 
-                    $content['html'] =
-                        $validated['content']['html'] ?? '';
+                    $content['html'] = CustomHtmlSanitizer::clean(
+                        $validated['content']['html'] ?? ''
+                    );
 
                     break;
 
@@ -2120,19 +2512,72 @@ class SuperAdminController extends Controller
         ]);
     }
 
-    public function reorderSections(Request $request){
-        if(!session()->has('LoggedSuperadmin')) {
-            return redirect('/login');
+    public function reorderSections(Request $request)
+    {
+        if (!$this->canManageStaff()) {
+            abort(403);
         }
 
-        $order = $request->input('order', []);
-        
-        foreach($order as $position => $sectionId) {
-            tbl_page_section::where('section_id', $sectionId)
-                ->update(['order' => $position + 1]);
-        }
+        $validated = $request->validate([
+            'page_id' => 'required|integer|min:1',
+            'order' => 'required|array|list|min:1',
+            'order.*' => 'required|integer|min:1|distinct'
+        ]);
 
-        return response()->json(['success' => 'Sections reordered successfully!']);
+        return DB::transaction(function () use ($validated) {
+
+            $page = tbl_website_page::where(
+                'page_id',
+                $validated['page_id']
+            )
+                ->whereIn('page_name', [
+                    'Visitor Home Page',
+                    'Customer Home Page'
+                ])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $existingIds = tbl_page_section::where(
+                'page_id',
+                $page->page_id
+            )
+                ->lockForUpdate()
+                ->pluck('section_id')
+                ->map(fn ($id) => (string) $id)
+                ->all();
+
+            $submittedIds = array_map(
+                'strval',
+                $validated['order']
+            );
+
+            $sortedExisting = $existingIds;
+            $sortedSubmitted = $submittedIds;
+
+            sort($sortedExisting, SORT_STRING);
+            sort($sortedSubmitted, SORT_STRING);
+
+            if ($sortedExisting !== $sortedSubmitted) {
+
+                return response()->json([
+                    'message' =>
+                        'The page sections have changed. Please refresh the page.'
+                ], 409);
+            }
+
+            foreach ($submittedIds as $position => $sectionId) {
+
+                tbl_page_section::where('section_id', $sectionId)
+                    ->where('page_id', $page->page_id)
+                    ->update([
+                        'order' => $position + 1
+                    ]);
+            }
+
+            return response()->json([
+                'success' => 'Sections reordered successfully!'
+            ]);
+        });
     }
 
     public function deleteSection($sectionId){
@@ -2321,10 +2766,21 @@ class SuperAdminController extends Controller
             return redirect('/login');
         }
 
-        $status = $request->get('status', 'all');
-        $allowedStatuses = ['all', 'pending', 'confirmed', 'in-progress', 'completed', 'cancelled'];
+        $status = $request->query('status', 'all');
 
-        if(!in_array($status, $allowedStatuses)) {
+        $allowedStatuses = [
+            'all',
+            'pending',
+            'confirmed',
+            'in-progress',
+            'completed',
+            'cancelled'
+        ];
+
+        if (
+            !is_string($status) ||
+            !in_array($status, $allowedStatuses, true)
+        ) {
             $status = 'all';
         }
 
@@ -2355,13 +2811,44 @@ class SuperAdminController extends Controller
     }
 
     public function assignTechnician(Request $request, $id){
+        abort_unless(
+            filter_var(
+                $id,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+
         if(!$this->canManageStaff()) {
             return redirect('/login');
         }
 
         $validated = $request->validate([
-            'technician_id' => 'required|integer|exists:tbl_user,user_id',
-            'quotation' => 'nullable|numeric|min:0|max:99999999.99'
+
+            'technician_id' => [
+                'bail',
+                'required',
+                'integer',
+                'min:1',
+                'max:'.PHP_INT_MAX,
+                'regex:/\A[1-9][0-9]*\z/',
+                'exists:tbl_user,user_id'
+            ],
+
+            'quotation' => [
+                'bail',
+                'nullable',
+                'numeric',
+                'decimal:0,2',
+                'min:0',
+                'max:99999999.99'
+            ]
+
         ]);
 
         return DB::transaction(function() use ($validated, $id) {

@@ -6,7 +6,7 @@
     <title>Winsoft Solutions</title>
     <link href="/css/staff.css" rel="stylesheet"/>
     <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
 </head>
@@ -42,6 +42,24 @@
         <i class="bi bi-pencil-square pm-banner-icon"></i>
     </section>
 
+    @php
+
+        $oldScalar = static function(
+            $key,
+            $default = ''
+        ) {
+
+            $value = old($key, $default);
+
+            return (
+                is_scalar($value) ||
+                $value === null
+            ) ? $value : $default;
+
+        };
+
+    @endphp
+
     <form method="post" action="{{ url('/staff/productList/update/'.$product->product_id) }}" enctype="multipart/form-data">
         @csrf
 
@@ -58,7 +76,7 @@
                     <div class="pm-card-body pm-form-grid">
                         <div class="pm-form-group pm-full-width">
                             <label for="productName">Product Name <span>*</span></label>
-                            <input type="text" name="name" id="productName" class="form-control" value="{{ old('name', $product->name) }}" maxlength="200" required>
+                            <input type="text" name="name" id="productName" class="form-control" value="{{ $oldScalar('name', $product->name) }}" maxlength="200" required>
                         </div>
 
                         <div class="pm-form-group pm-full-width">
@@ -66,7 +84,7 @@
                             <select name="category_id" id="productCategory" class="form-select">
                                 <option value="">Uncategorized</option>
                                 @foreach($categories as $category)
-                                    <option value="{{ $category->category_id }}" @selected((string)old('category_id', $product->category_id) === (string)$category->category_id)>
+                                    <option value="{{ $category->category_id }}" @selected((string)$oldScalar('category_id', $product->category_id) === (string)$category->category_id)>
                                         {{ $category->name }}{{ $category->status === 'inactive' ? ' (Inactive)' : '' }}
                                     </option>
                                 @endforeach
@@ -75,7 +93,7 @@
 
                         <div class="pm-form-group pm-full-width">
                             <label for="productDescription">Product Description <span>*</span></label>
-                            <textarea name="description" id="productDescription" class="form-control" rows="7" required>{{ old('description', $product->description) }}</textarea>
+                            <textarea name="description" id="productDescription" class="form-control" maxlength="10000" rows="7" required>{{ $oldScalar('description', $product->description) }}</textarea>
                         </div>
                     </div>
                 </section>
@@ -93,19 +111,19 @@
                             <label for="productPrice">Selling Price <span>*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text">RM</span>
-                                <input type="number" name="price" id="productPrice" class="form-control" value="{{ old('price', $product->price) }}" min="0" step="0.01" required>
+                                <input type="number" name="price" id="productPrice" class="form-control" value="{{ $oldScalar('price', $product->price) }}" min="0" max="99999999.99" step="0.01" required>
                             </div>
                         </div>
 
                         <div class="pm-form-group">
                             <label for="productStock">Stock Quantity <span>*</span></label>
-                            <input type="number" name="stock_quantity" id="productStock" class="form-control" value="{{ old('stock_quantity', $product->stock_quantity) }}" min="0" step="1" required>
+                            <input type="number" name="stock_quantity" id="productStock" class="form-control" value="{{ $oldScalar('stock_quantity', $product->stock_quantity) }}" min="0" max="1000000" step="1" required>
                             <small>Current number of available units.</small>
                         </div>
 
                         <div class="pm-form-group">
                             <label for="productMinStock">Minimum Stock Level <span>*</span></label>
-                            <input type="number" name="min_stock_level" id="productMinStock" class="form-control" value="{{ old('min_stock_level', $product->min_stock_level) }}" min="0" step="1" required>
+                            <input type="number" name="min_stock_level" id="productMinStock" class="form-control" value="{{ $oldScalar('min_stock_level', $product->min_stock_level) }}" min="0" max="1000000" step="1" required>
                             <small>Dashboard alerts will use this threshold.</small>
                         </div>
 
@@ -128,8 +146,8 @@
                         <div class="pm-form-group">
                             <label for="productStatus">Product Status <span>*</span></label>
                             <select name="status" id="productStatus" class="form-select" required>
-                                <option value="active" @selected(old('status', $product->status) === 'active')>Active</option>
-                                <option value="inactive" @selected(old('status', $product->status) === 'inactive')>Inactive</option>
+                                <option value="active" @selected($oldScalar('status', $product->status) === 'active')>Active</option>
+                                <option value="inactive" @selected($oldScalar('status', $product->status) === 'inactive')>Inactive</option>
                             </select>
                             <small>Inactive products remain in your inventory records.</small>
                         </div>

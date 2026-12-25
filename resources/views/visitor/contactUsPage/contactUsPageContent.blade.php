@@ -94,15 +94,15 @@
                     <div class="cu-form-grid">
                         <div class="cu-form-group">
                             <label for="cuName">Your Name</label>
-                            <input type="text" name="name" value="{{ old('name') }}" placeholder="Enter your full name" maxlength="100" required>
+                            <input type="text" name="name" value="{{ $oldScalar('name') }}" placeholder="Enter your full name" maxlength="100" required>
                         </div>
                         <div class="cu-form-group">
                             <label for="cuEmail">Email Address</label>
-                            <input type="email" name="email" value="{{ old('email') }}" placeholder="Enter your email address" maxlength="255" required>
+                            <input type="email" name="email" value="{{ $oldScalar('email') }}" placeholder="Enter your email address" maxlength="255" required>
                         </div>
                         <div class="cu-form-group cu-full-width">
                             <label for="cuPhone">Phone Number</label>
-                            <input type="tel" name="phone" value="{{ old('phone') }}" placeholder="Enter your phone number" maxlength="20">
+                            <input type="tel" name="phone" value="{{ $oldScalar('phone') }}" placeholder="Enter your phone number" maxlength="20">
                             <small>Optional. Provide a number if you would like us to contact you by phone.</small>
                         </div>
                     </div>
@@ -120,14 +120,14 @@
                             <select name="subject" id="cuSubject" required>
                                 <option value="">Select a subject</option>
                                 @foreach(['General Inquiry', 'Product Question', 'Order Inquiry', 'Service Booking', 'Technical Support', 'Feedback', 'Others'] as $subject)
-                                    <option value="{{ $subject }}" {{ old('subject') == $subject ? 'selected' : '' }}>{{ $subject }}</option>
+                                    <option value="{{ $subject }}" {{ $oldScalar('subject') == $subject ? 'selected' : '' }}>{{ $subject }}</option>
                                 @endforeach
                             </select>
                         </div>
 
                         <div class="cu-form-group cu-full-width">
                             <label for="cuMessage">Message <span>*</span></label>
-                            <textarea name="message" id="cuMessage" rows="6" minlength="10" maxlength="2000" required placeholder="Please describe your question or concern...">{{ old('message') }}</textarea>
+                            <textarea name="message" id="cuMessage" rows="6" minlength="10" maxlength="2000" required placeholder="Please describe your question or concern...">{{ $oldScalar('message') }}</textarea>
                             <div class="cu-message-meta">
                                 <small>Please do not include passwords or payment information.</small>
                                 <small id="cuCharacterCount">0 / 2000</small>

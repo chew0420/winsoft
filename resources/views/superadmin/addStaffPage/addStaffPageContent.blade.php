@@ -6,7 +6,7 @@
     <title>Winsoft Solutions</title>
     <link href="/css/superadmin.css" rel="stylesheet"/>
     <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
 </head>
@@ -57,18 +57,18 @@
                     <div class="ws-card-body ws-form-grid">
                         <div class="ws-form-group ws-full-width">
                             <label for="employeeName">Full Name <span>*</span></label>
-                            <input type="text" name="name" id="employeeName" class="form-control" value="{{ old('name', $employee->name) }}" maxlength="100" placeholder="Enter employee full name" required>
+                            <input type="text" name="name" id="employeeName" class="form-control" value="{{ is_string(old('name')) ? old('name') : $employee->name }}" maxlength="100" placeholder="Enter employee full name" required>
                         </div>
 
                         <div class="ws-form-group">
                             <label for="employeeEmail">Email Address <span>*</span></label>
-                            <input type="email" name="email" id="employeeEmail" class="form-control" value="{{ old('email', $employee->email) }}" maxlength="255" placeholder="employee@example.com" required>
+                            <input type="email" name="email" id="employeeEmail" class="form-control" value="{{ is_string(old('email')) ? old('email') : $employee->email }}" maxlength="100" placeholder="employee@example.com" required>
                             <small>This email will be used to log in.</small>
                         </div>
 
                         <div class="ws-form-group">
                             <label for="employeePhone">Phone Number</label>
-                            <input type="tel" name="phone_number" id="employeePhone" class="form-control" value="{{ old('phone_number', $employee->phone_number) }}" maxlength="20" placeholder="012-3456789">
+                            <input type="tel" name="phone_number" id="employeePhone" class="form-control" value="{{ is_string(old('phone_number')) ? old('phone_number') : $employee->phone_number }}" maxlength="20" placeholder="012-3456789">
                         </div>
                     </div>
                 </section>
@@ -132,11 +132,14 @@
                             <label for="employeePassword">{{ $isEdit ? 'New Password' : 'Password' }} @if(!$isEdit)<span>*</span>@endif</label>
 
                             <div class="em-password-wrapper">
-                                <input type="password" name="password" id="employeePassword" class="form-control" minlength="8" maxlength="72" autocomplete="new-password" placeholder="{{ $isEdit ? 'Leave blank to keep password' : 'Minimum 8 characters' }}" @if(!$isEdit) required @endif>
+                                <input type="password" name="password" id="employeePassword" class="form-control" minlength="15" maxlength="72" autocomplete="new-password" placeholder="{{ $isEdit ? 'Leave blank to keep password' : 'Minimum 15 characters' }}" @if(!$isEdit) required @endif>
                                 <button type="button" class="em-password-toggle" data-target="employeePassword" aria-label="Show password"><i class="bi bi-eye"></i></button>
                             </div>
 
-                            <small>Use at least 8 characters with a strong combination of letters and numbers.</small>
+                            <small>
+                                Use at least 15 characters.
+                                Passwords must not exceed 72 UTF-8 bytes.
+                            </small>
                         </div>
 
                         <div class="ws-form-group">

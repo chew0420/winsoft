@@ -6,7 +6,7 @@
     <title>Winsoft Solutions</title>
     <link href="/css/staff.css" rel="stylesheet"/>
     <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
 </head>
@@ -79,7 +79,7 @@
             <div class="pm-card-body pm-form-grid">
                 <div class="pm-form-group">
                     <label for="categoryName">Category Name <span>*</span></label>
-                    <input type="text" name="name" id="categoryName" class="form-control" value="{{ old('name', $category->name) }}" maxlength="100" required>
+                    <input type="text" name="name" id="categoryName" class="form-control" value="{{ is_string(old('name')) ? old('name') : $category->name }}" maxlength="100" required>
                 </div>
 
                 <div class="pm-form-group">

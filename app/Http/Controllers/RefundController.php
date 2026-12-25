@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Database\QueryException;
 use App\Models\tbl_user;
 use App\Models\tbl_order;
 use App\Models\tbl_payment;
@@ -20,6 +21,19 @@ class RefundController extends Controller
         Request $request,
         $orderId
     ) {
+        abort_unless(
+            filter_var(
+                $orderId,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+
         if (!session()->has('LoggedCustomer')) {
             return redirect('/login');
         }
@@ -43,7 +57,15 @@ class RefundController extends Controller
         abort_unless($customer, 403);
 
         $validated = $request->validate([
-            'reason' => 'required|string|min:10|max:1000'
+            'reason' => [
+                'bail',
+                'required',
+                'string',
+                'min:10',
+                'max:1000',
+                'regex:/[^\s\p{Z}\p{C}]/u',
+                'not_regex:/\x00/'
+            ]
         ]);
 
         DB::transaction(function () use (
@@ -108,6 +130,7 @@ class RefundController extends Controller
             $payment = $payments->first();
 
             if (
+                (int) round($payment->amount * 100) <= 0 ||
                 (int) round($payment->amount * 100) !==
                 (int) round($order->total_price * 100)
             ) {
@@ -196,15 +219,37 @@ class RefundController extends Controller
 
 
     public function reviewRefund(Request $request,$refundId) {
+        abort_unless(
+            filter_var(
+                $refundId,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+
         $admin = $this->authorizeSuperadmin();
 
         $validated = $request->validate([
-            'decision' => 'required|in:approved,rejected',
+            'decision' => [
+                'bail',
+                'required',
+                'string',
+                'in:approved,rejected'
+            ],
+
             'admin_note' => [
+                'bail',
                 'nullable',
                 'required_if:decision,rejected',
                 'string',
-                'max:1000'
+                'max:1000',
+                'regex:/[^\s\p{Z}\p{C}]/u',
+                'not_regex:/\x00/'
             ]
         ]);
 
@@ -276,6 +321,8 @@ class RefundController extends Controller
             }
 
             if (
+                (int) round($refund->amount * 100) <= 0 ||
+                (int) round($payment->amount * 100) <= 0 ||
                 (int) round($refund->amount * 100) !==
                 (int) round($payment->amount * 100) ||
                 (int) round($payment->amount * 100) !==
@@ -316,9 +363,13 @@ class RefundController extends Controller
 
             $refund->status = $validated['decision'];
 
-            $refund->admin_note = trim(
+            $adminNote = trim(
                 $validated['admin_note'] ?? ''
-            ) ?: null;
+            );
+
+            $refund->admin_note = $adminNote !== ''
+                ? $adminNote
+                : null;
 
             $refund->reviewed_by = $admin->user_id;
 
@@ -346,6 +397,19 @@ class RefundController extends Controller
 
 
     public function startRefundProcessing(Request $request,$refundId) {
+        abort_unless(
+            filter_var(
+                $refundId,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+
         $admin = $this->authorizeSuperadmin();
 
         $this->ensureSandboxRefund();
@@ -514,97 +578,167 @@ class RefundController extends Controller
 
 
     public function completeRefund(Request $request, $refundId) {
+        abort_unless(
+            filter_var(
+                $refundId,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+
         $admin = $this->authorizeSuperadmin();
 
         $this->ensureSandboxRefund();
 
         $validated = $request->validate([
             'refund_reference' => [
+                'bail',
                 'required',
                 'string',
                 'min:5',
                 'max:120',
-                'regex:/^[A-Za-z0-9_-]+$/'
+                'regex:/\A[A-Za-z0-9_-]+\z/'
             ],
 
-            'confirm_refund' => 'accepted'
+            'confirm_refund' => [
+                'required',
+                'accepted'
+            ]
         ]);
 
         $reference = 'TEST-' . strtoupper(
             trim($validated['refund_reference'])
         );
 
-        DB::transaction(function () use (
-            $admin,
-            $refundId,
-            $reference
-        ) {
+        try {
 
-            $refundSnapshot = tbl_refund::findOrFail(
-                $refundId
-            );
-
-            $paymentSnapshot = tbl_payment::findOrFail(
-                $refundSnapshot->payment_id
-            );
-
-            // Lock order first
-            $order = tbl_order::where(
-                'order_id',
-                $paymentSnapshot->order_id
-            )
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            // Lock payment second
-            $payment = tbl_payment::where(
-                'payment_id',
-                $paymentSnapshot->payment_id
-            )
-                ->where('order_id', $order->order_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            // Lock refund third
-            $refund = tbl_refund::where(
-                'refund_id',
-                $refundId
-            )
-                ->where('payment_id', $payment->payment_id)
-                ->where('requested_by', $order->user_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if ($refund->status === 'completed') {
-
-                throw ValidationException::withMessages([
-                    'refund' =>
-                        'This refund has already been completed.'
-                ]);
-            }
-
-            if ($refund->status !== 'processing') {
-
-                throw ValidationException::withMessages([
-                    'refund' =>
-                        'Refund must be in processing status.'
-                ]);
-            }
-
-            $this->validateRefundPayment(
-                $order,
-                $payment,
-                $refund
-            );
-
-            $duplicateReference = tbl_refund::where(
-                'refund_reference',
+            DB::transaction(function () use (
+                $admin,
+                $refundId,
                 $reference
-            )
-                ->where('refund_id', '!=', $refundId)
-                ->exists();
+            ) {
 
-            if ($duplicateReference) {
+                $refundSnapshot = tbl_refund::findOrFail(
+                    $refundId
+                );
+
+                $paymentSnapshot = tbl_payment::findOrFail(
+                    $refundSnapshot->payment_id
+                );
+
+                // Lock order first
+                $order = tbl_order::where(
+                    'order_id',
+                    $paymentSnapshot->order_id
+                )
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                // Lock payment second
+                $payment = tbl_payment::where(
+                    'payment_id',
+                    $paymentSnapshot->payment_id
+                )
+                    ->where('order_id', $order->order_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                // Lock refund third
+                $refund = tbl_refund::where(
+                    'refund_id',
+                    $refundId
+                )
+                    ->where('payment_id', $payment->payment_id)
+                    ->where('requested_by', $order->user_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($refund->status === 'completed') {
+
+                    throw ValidationException::withMessages([
+                        'refund' =>
+                            'This refund has already been completed.'
+                    ]);
+                }
+
+                if ($refund->status !== 'processing') {
+
+                    throw ValidationException::withMessages([
+                        'refund' =>
+                            'Refund must be in processing status.'
+                    ]);
+                }
+
+                $this->validateRefundPayment(
+                    $order,
+                    $payment,
+                    $refund
+                );
+
+                $duplicateReference = tbl_refund::where(
+                    'refund_reference',
+                    $reference
+                )
+                    ->where('refund_id', '!=', $refundId)
+                    ->exists();
+
+                if ($duplicateReference) {
+
+                    throw ValidationException::withMessages([
+                        'refund_reference' =>
+                            'This refund reference has already been used.'
+                    ]);
+                }
+
+                // Restore inventory only if it has not
+                // previously been released.
+                $this->restoreRefundStock($order);
+
+                // Update order
+                $order->status = 'cancelled';
+
+                $order->payment_status = 'refunded';
+
+                $order->save();
+
+                // Update local payment record
+                $payment->status = 'refunded';
+
+                $payment->gateway_status = 'refunded';
+
+                $payment->failure_reason = null;
+
+                $payment->save();
+
+                // Update refund record
+                $refund->status = 'completed';
+
+                $refund->refund_method = 'sandbox_manual';
+
+                $refund->refund_reference = $reference;
+
+                $refund->completed_by = $admin->user_id;
+
+                $refund->completed_at = now();
+
+                $refund->save();
+
+            }, 3);
+
+        } catch (QueryException $e) {
+
+            if (
+                (int) ($e->errorInfo[1] ?? 0) === 1062 &&
+                str_contains(
+                    $e->getMessage(),
+                    'tbl_refund_refund_reference_unique'
+                )
+            ) {
 
                 throw ValidationException::withMessages([
                     'refund_reference' =>
@@ -612,40 +746,8 @@ class RefundController extends Controller
                 ]);
             }
 
-            // Restore inventory only if it has not
-            // previously been released.
-            $this->restoreRefundStock($order);
-
-            // Update order
-            $order->status = 'cancelled';
-
-            $order->payment_status = 'refunded';
-
-            $order->save();
-
-            // Update local payment record
-            $payment->status = 'refunded';
-
-            $payment->gateway_status = 'refunded';
-
-            $payment->failure_reason = null;
-
-            $payment->save();
-
-            // Update refund record
-            $refund->status = 'completed';
-
-            $refund->refund_method = 'sandbox_manual';
-
-            $refund->refund_reference = $reference;
-
-            $refund->completed_by = $admin->user_id;
-
-            $refund->completed_at = now();
-
-            $refund->save();
-
-        }, 3);
+            throw $e;
+        }
 
         Log::info('Sandbox refund completed', [
             'refund_id' => $refundId,

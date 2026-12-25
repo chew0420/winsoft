@@ -694,7 +694,8 @@
                                 type="text"
                                 name="name"
                                 placeholder="Enter your full name"
-                                value="{{ old('name') }}"
+                                value="{{ is_string(old('name')) ? old('name') : '' }}"
+                                maxlength="100"
                                 required
                             >
 
@@ -714,7 +715,8 @@
                                 type="email"
                                 name="email"
                                 placeholder="Enter your email address"
-                                value="{{ old('email') }}"
+                                value="{{ is_string(old('email')) ? old('email') : '' }}"
+                                maxlength="100"
                                 required
                             >
 
@@ -731,10 +733,11 @@
                             <i class="fas fa-phone"></i>
 
                             <input
-                                type="text"
+                                type="tel"
                                 name="phone_number"
                                 placeholder="Enter your phone number"
-                                value="{{ old('phone_number') }}"
+                                value="{{ is_string(old('phone_number')) ? old('phone_number') : '' }}"
+                                maxlength="20"
                             >
 
                         </div>
@@ -753,7 +756,10 @@
                                 type="password"
                                 name="password"
                                 id="registerPassword"
-                                placeholder="Create your password"
+                                placeholder="Minimum 15 characters"
+                                minlength="15"
+                                maxlength="72"
+                                autocomplete="new-password"
                                 required
                             >
 
@@ -764,6 +770,41 @@
                                 aria-label="Show or hide password"
                             >
                                 <i class="fas fa-eye" id="passwordIcon"></i>
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label>Confirm Password</label>
+
+                        <div class="input-wrapper">
+
+                            <i class="fas fa-lock"></i>
+
+                            <input
+                                type="password"
+                                name="password_confirmation"
+                                id="registerPasswordConfirmation"
+                                placeholder="Re-enter your password"
+                                minlength="15"
+                                maxlength="72"
+                                autocomplete="new-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                onclick="toggleConfirmPassword()"
+                                aria-label="Show or hide confirm password"
+                            >
+                                <i
+                                    class="fas fa-eye"
+                                    id="confirmPasswordIcon"
+                                ></i>
                             </button>
 
                         </div>
@@ -808,6 +849,25 @@
                 passwordIcon.classList.remove('fa-eye-slash');
                 passwordIcon.classList.add('fa-eye');
             }
+        }
+
+        function toggleConfirmPassword(){
+
+            const input = document.getElementById(
+                'registerPasswordConfirmation'
+            );
+
+            const icon = document.getElementById(
+                'confirmPasswordIcon'
+            );
+
+            const isHidden = input.type === 'password';
+
+            input.type = isHidden ? 'text' : 'password';
+
+            icon.classList.toggle('fa-eye', !isHidden);
+            icon.classList.toggle('fa-eye-slash', isHidden);
+
         }
 
         @if(session()->has('success'))

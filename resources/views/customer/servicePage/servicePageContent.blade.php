@@ -53,6 +53,22 @@
                     </div>
                 @endif
 
+                @php
+                    $oldScalar = static function(
+                        $key,
+                        $default = ''
+                    ) {
+
+                        $value = old($key, $default);
+
+                        return (
+                            is_scalar($value) ||
+                            $value === null
+                        ) ? $value : $default;
+
+                    };
+                @endphp
+
                 <form method="post" action="{{ url('/customer/service') }}" id="serviceBookingForm">
                     @csrf
 
@@ -135,13 +151,25 @@
 
                         <div class="service-form-group">
                             <label>Device Model</label>
-                            <input type="text" name="device_model" placeholder="Example: ASUS TUF A15">
+                            <input
+                                type="text"
+                                name="device_model"
+                                maxlength="100"
+                                placeholder="Example: ASUS TUF A15"
+                                value="{{ $oldScalar('device_model') }}"
+                            >
                             <small>If you know the device model, enter it here.</small>
                         </div>
 
                         <div class="service-form-group service-full-width">
                             <label>Problem Description <span>*</span></label>
-                            <textarea name="problem_description" rows="5" maxlength="2000" required placeholder="Example: Laptop cannot turn on, screen is flickering, Wi-Fi keeps disconnecting..."></textarea>
+                            <textarea
+                                name="problem_description"
+                                rows="5"
+                                maxlength="2000"
+                                required
+                                placeholder="Example: Laptop cannot turn on, screen is flickering, Wi-Fi keeps disconnecting..."
+                            >{{ $oldScalar('problem_description') }}</textarea>
                             <small>Please describe the symptoms as clearly as possible.</small>
                         </div>
                     </div>
@@ -180,7 +208,7 @@
                             <div class="service-location-options">
                                 @forelse($stores as $store)
                                     <label class="service-location-card">
-                                        <input type="radio" name="store_id" value="{{ $store->store_id }}" data-days="{{ implode(',', $store->operating_days ?? []) }}" data-opening="{{ substr($store->opening_time, 0, 5) }}" data-closing="{{ substr($store->closing_time, 0, 5) }}" @checked(old('store_id') == $store->store_id)>
+                                        <input type="radio" name="store_id" value="{{ $store->store_id }}" data-days="{{ implode(',', $store->operating_days ?? []) }}" data-opening="{{ substr($store->opening_time, 0, 5) }}" data-closing="{{ substr($store->closing_time, 0, 5) }}" @checked((string) $oldScalar('store_id') === (string) $store->store_id)>
 
                                         <div class="service-location-icon"><i class="fas fa-store"></i></div>
 
@@ -204,7 +232,13 @@
                     <div id="serviceAddressWrapper" class="service-address-wrapper">
                         <div class="service-form-group">
                             <label>Service Address <span>*</span></label>
-                            <textarea name="address" id="address" rows="3" placeholder="Enter the address for technician visit">{{ $customer->address }}</textarea>
+                            <textarea
+                                name="address"
+                                id="address"
+                                rows="3"
+                                maxlength="500"
+                                placeholder="Enter the address for technician visit"
+                            >{{ $oldScalar('address', $customer->address) }}</textarea>
                             <small>You can edit the address if this appointment is at a different location.</small>
                         </div>
                     </div>
@@ -219,7 +253,15 @@
                     <div class="service-form-grid">
                         <div class="service-form-group">
                             <label for="preferred_date">Preferred Date <span>*</span></label>
-                            <input type="date" name="preferred_date" id="preferred_date" min="{{ now('Asia/Kuala_Lumpur')->format('Y-m-d') }}" value="{{ old('preferred_date') }}" required>
+                            <input
+                                type="date"
+                                name="preferred_date"
+                                id="preferred_date"
+                                min="{{ now('Asia/Kuala_Lumpur')->format('Y-m-d') }}"
+                                max="{{ now('Asia/Kuala_Lumpur')->addDays(365)->format('Y-m-d') }}"
+                                value="{{ $oldScalar('preferred_date') }}"
+                                required
+                            >
                         </div>
 
                         <div class="service-form-group">
@@ -423,6 +465,51 @@
     preferredTime.addEventListener('focus', updateStoreHours);
 
     updateServiceOption();
+
+    const bookingForm = document.getElementById(
+        'serviceBookingForm'
+    );
+
+    if (bookingForm) {
+
+        let isSubmitting = false;
+
+        bookingForm.addEventListener('submit', function(event) {
+
+            if (isSubmitting) {
+                event.preventDefault();
+                return;
+            }
+
+            isSubmitting = true;
+
+            const submitButton = bookingForm.querySelector(
+                'button[type="submit"]'
+            );
+
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = 'Submitting...';
+            }
+
+        });
+
+        window.addEventListener('pageshow', function() {
+
+            isSubmitting = false;
+
+            const submitButton = bookingForm.querySelector(
+                'button[type="submit"]'
+            );
+
+            if (submitButton && submitButton.disabled) {
+                submitButton.disabled = false;
+                submitButton.textContent = 'Submit Service Request';
+            }
+
+        });
+
+    }
 </script>
 </body>
 </html>

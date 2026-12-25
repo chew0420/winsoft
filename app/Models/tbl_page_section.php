@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Services\CustomHtmlSanitizer;
 
 class tbl_page_section extends Model
 {
@@ -502,16 +503,22 @@ class tbl_page_section extends Model
         return $html.'</div></div></div>';
     }
 
-    private function renderCustomHtmlSection(){
+    private function renderCustomHtmlSection()
+    {
         $content = $this->content ?? [];
-        $html_content = $content['html'] ?? '';
 
-        $html = '<div class="section-wrapper section-custom" data-section-id="'.$this->section_id.'">';
+        $html_content = CustomHtmlSanitizer::clean(
+            $content['html'] ?? ''
+        );
+
+        $html = '<div class="section-wrapper section-custom"
+            data-section-id="'.e($this->section_id).'">';
+
         $html .= '<div class="container">';
         $html .= $html_content;
         $html .= '</div>';
         $html .= '</div>';
-        
+
         return $html;
     }
 

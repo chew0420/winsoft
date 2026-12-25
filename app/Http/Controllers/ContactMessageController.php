@@ -40,7 +40,11 @@ class ContactMessageController extends Controller
         }
 
         $status = $request->query('status', 'all');
-        $search = trim((string)$request->query('search', ''));
+        $search = $request->query('search', '');
+
+        $search = is_string($search)
+            ? trim($search)
+            : '';
         $subject = $request->query('subject', 'all');
 
         if(!in_array($status, ['all', 'unread', 'read', 'resolved'], true)) {

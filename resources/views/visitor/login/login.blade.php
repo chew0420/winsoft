@@ -689,6 +689,8 @@
                             <input
                                 type="email"
                                 name="email"
+                                maxlength="100"
+                                autocomplete="username"
                                 placeholder="Enter your email address"
                                 required
                             >
@@ -709,6 +711,8 @@
                                 type="password"
                                 name="password"
                                 id="loginPassword"
+                                maxlength="72"
+                                autocomplete="current-password"
                                 placeholder="Enter your password"
                                 required
                             >

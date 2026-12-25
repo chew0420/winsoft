@@ -13,18 +13,18 @@
         <div class="ws-card-body ws-form-grid">
             <div class="ws-form-group ws-full-width">
                 <label for="contactAddress">Company Address</label>
-                <textarea name="contact_address" id="contactAddress" class="form-control" rows="3" maxlength="1000" placeholder="Enter the company address...">{{ old('contact_address', $websiteSettings->contact_address) }}</textarea>
+                <textarea name="contact_address" id="contactAddress" class="form-control" rows="3" maxlength="1000" placeholder="Enter the company address...">{{ $oldScalar('contact_address', $websiteSettings->contact_address) }}</textarea>
                 <small>This is your general company address, not individual branch addresses.</small>
             </div>
 
             <div class="ws-form-group">
                 <label for="contactPhone">Phone Number</label>
-                <input type="tel" name="contact_phone" id="contactPhone" class="form-control" value="{{ old('contact_phone', $websiteSettings->contact_phone) }}" maxlength="30" placeholder="012-3456789">
+                <input type="tel" name="contact_phone" id="contactPhone" class="form-control" value="{{ $oldScalar('contact_phone', $websiteSettings->contact_phone) }}" maxlength="30" placeholder="012-3456789">
             </div>
 
             <div class="ws-form-group">
                 <label for="contactEmail">Email Address</label>
-                <input type="email" name="contact_email" id="contactEmail" class="form-control" value="{{ old('contact_email', $websiteSettings->contact_email) }}" maxlength="255" placeholder="info@example.com">
+                <input type="email" name="contact_email" id="contactEmail" class="form-control" value="{{ $oldScalar('contact_email', $websiteSettings->contact_email) }}" maxlength="255" placeholder="info@example.com">
             </div>
         </div>
     </section>
@@ -43,7 +43,7 @@
                 <div class="ws-social-icon ws-facebook-icon"><i class="bi bi-facebook"></i></div>
                 <div class="ws-form-group">
                     <label for="facebookUrl">Facebook</label>
-                    <input type="url" name="facebook_url" id="facebookUrl" class="form-control" value="{{ old('facebook_url', $websiteSettings->facebook_url) }}" maxlength="500" placeholder="https://www.facebook.com/yourpage">
+                    <input type="url" name="facebook_url" id="facebookUrl" class="form-control" value="{{ $oldScalar('facebook_url', $websiteSettings->facebook_url) }}" maxlength="500" placeholder="https://www.facebook.com/yourpage">
                     <small>Enter the full URL of your official Facebook page.</small>
                 </div>
             </div>
@@ -52,7 +52,7 @@
                 <div class="ws-social-icon ws-instagram-icon"><i class="bi bi-instagram"></i></div>
                 <div class="ws-form-group">
                     <label for="instagramUrl">Instagram</label>
-                    <input type="url" name="instagram_url" id="instagramUrl" class="form-control" value="{{ old('instagram_url', $websiteSettings->instagram_url) }}" maxlength="500" placeholder="https://www.instagram.com/yourpage">
+                    <input type="url" name="instagram_url" id="instagramUrl" class="form-control" value="{{ $oldScalar('instagram_url', $websiteSettings->instagram_url) }}" maxlength="500" placeholder="https://www.instagram.com/yourpage">
                     <small>Enter the full URL of your official Instagram account.</small>
                 </div>
             </div>
@@ -61,7 +61,7 @@
                 <div class="ws-social-icon ws-whatsapp-icon"><i class="bi bi-whatsapp"></i></div>
                 <div class="ws-form-group">
                     <label for="whatsappNumber">WhatsApp</label>
-                    <input type="tel" name="whatsapp_number" id="whatsappNumber" class="form-control" value="{{ old('whatsapp_number', $websiteSettings->whatsapp_number) }}" maxlength="15" inputmode="numeric" pattern="[1-9][0-9]{7,14}" placeholder="60123456789">
+                    <input type="tel" name="whatsapp_number" id="whatsappNumber" class="form-control" value="{{ $oldScalar('whatsapp_number', $websiteSettings->whatsapp_number) }}" maxlength="15" inputmode="numeric" pattern="[1-9][0-9]{7,14}" placeholder="60123456789">
                     <small>Enter the international phone number without +, spaces or hyphens.</small>
                 </div>
             </div>

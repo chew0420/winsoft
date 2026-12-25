@@ -140,15 +140,15 @@
                         <div class="cm-card-body">
                             <div class="cm-form-group">
                                 <label for="staffNotes">Internal Staff Notes</label>
-                                <textarea name="staff_notes" id="staffNotes" class="form-control" rows="6" maxlength="5000" placeholder="Record your actions, follow-up details or response to the customer...">{{ old('staff_notes', $message->staff_notes) }}</textarea>
+                                <textarea name="staff_notes" id="staffNotes" class="form-control" rows="6" maxlength="5000" placeholder="Record your actions, follow-up details or response to the customer...">{{ $oldScalar('staff_notes', $message->staff_notes) }}</textarea>
                                 <small><i class="bi bi-lock"></i> These notes are only visible to Staff and Superadmin.</small>
                             </div>
 
                             <div class="cm-form-group">
                                 <label for="messageStatus">Message Status</label>
                                 <select name="status" id="messageStatus" class="form-select" required>
-                                    <option value="read" @selected(old('status', $message->status) !== 'resolved')>Read / In Review</option>
-                                    <option value="resolved" @selected(old('status', $message->status) === 'resolved')>Resolved</option>
+                                    <option value="read" @selected($oldScalar('status', $message->status) !== 'resolved')>Read / In Review</option>
+                                    <option value="resolved" @selected($oldScalar('status', $message->status) === 'resolved')>Resolved</option>
                                 </select>
                             </div>
                         </div>

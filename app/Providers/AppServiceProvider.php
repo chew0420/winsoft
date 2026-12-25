@@ -28,6 +28,20 @@ class AppServiceProvider extends ServiceProvider
 
             $view->with('websiteSettings', $settings);
             $view->with('activeTheme', $settings->theme_key);
+
+            $view->with('oldScalar', static function(
+                $key,
+                $default = ''
+            ) {
+
+                $value = old($key, $default);
+
+                return (
+                    is_scalar($value) ||
+                    $value === null
+                ) ? $value : $default;
+
+            });
         });
 
         $this->app['router']->pushMiddlewareToGroup('web', CheckEmployeeAccount::class);

@@ -384,6 +384,7 @@
                                     <input
                                         type="text"
                                         name="name"
+                                        maxlength="100"
                                         value="{{ $customer->name }}"
                                         required
                                     >
@@ -403,6 +404,7 @@
                                     <input
                                         type="email"
                                         name="email"
+                                        maxlength="100"
                                         value="{{ is_string(old('email')) ? old('email') : $customer->email }}"
                                         @error('email')
                                             aria-invalid="true"
@@ -434,8 +436,9 @@
                                     </label>
 
                                     <input
-                                        type="text"
+                                        type="tel"
                                         name="phone_number"
+                                        maxlength="20"
                                         value="{{ $customer->phone_number }}"
                                         placeholder="Enter your phone number"
                                     >
@@ -455,6 +458,7 @@
                                     <textarea
                                         name="address"
                                         rows="4"
+                                        maxlength="1000"
                                         placeholder="Enter your delivery address"
                                     >{{ $customer->address }}</textarea>
 

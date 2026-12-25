@@ -8,5 +8,9 @@ class tbl_user extends Model
 {
     //
     protected $table = 'tbl_user';
-    protected $primaryKey = 'user_id'; 
+    protected $primaryKey = 'user_id';
+
+    protected $hidden = [
+        'password',
+    ];
 }
