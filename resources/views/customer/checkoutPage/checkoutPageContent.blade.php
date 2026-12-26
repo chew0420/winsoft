@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Winsoft Solutions</title>
-    <link href="/css/customer.css" rel="stylesheet"/>
+    <link href="{{ $versionedAsset('css/customer.css') }}" rel="stylesheet"/>
 </head>
 <body>
 <div class="co-page {{ $activeTheme === 'corporate' ? 'cp-checkout-page' : ($activeTheme === 'minimalist' ? 'ml-checkout-page' : '') }}">

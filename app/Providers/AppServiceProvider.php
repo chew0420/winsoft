@@ -23,6 +23,27 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        View::share('versionedAsset', static function (
+            string $path
+        ): string {
+
+            $url = asset($path);
+
+            $file = public_path($path);
+
+            if (!is_file($file) || !is_readable($file)) {
+                return $url;
+            }
+
+            $hash = hash_file('sha256', $file);
+
+            if ($hash === false) {
+                return $url;
+            }
+
+            return $url . '?v=' . substr($hash, 0, 16);
+        });
+
         View::composer('*', function($view) {
             $settings = app('website.settings');
 

@@ -1,5 +1,5 @@
 @once
-<link rel="stylesheet" href="{{ asset('css/additional-sections.css') }}">
+<link rel="stylesheet" href="{{ $versionedAsset('css/additional-sections.css') }}">
 @endonce
 
 <section class="section-wrapper ws-extra ws-extra--{{ $theme }} ws-extra--{{ $type }}" data-section-id="{{ $sectionId }}" @if(!$isBuilder && in_array($type, ['brands', 'services', 'benefits', 'faq', 'stores'], true) && ($type === 'stores' ? $stores->isEmpty() : empty($items))) hidden @endif>

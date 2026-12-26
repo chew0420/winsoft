@@ -8,9 +8,9 @@
     $displayPaths = $count > 1 ? array_merge($paths, [$paths[0]]) : $paths;
 @endphp
 @once
-    <link rel="stylesheet" href="{{ asset('css/hero-carousel.css') }}" data-ws-hero-asset>
+    <link rel="stylesheet" href="{{ $versionedAsset('css/hero-carousel.css') }}" data-ws-hero-asset>
     @unless(request()->routeIs('superadmin.previewHomepage'))
-        <script src="{{ asset('js/hero-carousel.js') }}" defer data-ws-hero-asset></script>
+        <script src="{{ $versionedAsset('js/hero-carousel.js') }}" defer data-ws-hero-asset></script>
     @endunless
 @endonce
 <div class="ws-hero-carousel ws-hero-{{ $variant }}" data-ws-hero data-count="{{ $count }}" data-interval="{{ $delay }}" data-autoplay="{{ $autoplay ? '1' : '0' }}" style="--ws-cycle: {{ $delay * $count }}ms;">

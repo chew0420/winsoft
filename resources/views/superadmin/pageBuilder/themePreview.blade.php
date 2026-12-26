@@ -9,12 +9,12 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-    <link rel="stylesheet" href="{{ asset('css/'.$userType.'.css') }}">
+    <link rel="stylesheet" href="{{ $versionedAsset('css/'.$userType.'.css') }}">
 
     @if($theme === 'corporate')
-        <link rel="stylesheet" href="{{ asset('css/themes/corporate.css') }}">
+        <link rel="stylesheet" href="{{ $versionedAsset('css/themes/corporate.css') }}">
     @elseif($theme === 'minimalist')
-        <link rel="stylesheet" href="{{ asset('css/themes/minimalist.css') }}">
+        <link rel="stylesheet" href="{{ $versionedAsset('css/themes/minimalist.css') }}">
     @endif
 
     <style>
