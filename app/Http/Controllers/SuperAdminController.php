@@ -2829,6 +2829,11 @@ class SuperAdminController extends Controller
         }
 
         $validated = $request->validate([
+            'expected_status' => [
+                'required',
+                'string',
+                'in:pending,confirmed,in-progress'
+            ],
 
             'technician_id' => [
                 'bail',
@@ -2880,9 +2885,16 @@ class SuperAdminController extends Controller
                 );
             }
 
-            if(!in_array(
+            if ($serviceRequest->status !== $validated['expected_status']) {
+                return redirect()->back()->with(
+                    'error',
+                    'This service request has changed. Please review its latest status.'
+                );
+            }
+
+            if (!in_array(
                 $serviceRequest->status,
-                ['pending', 'confirmed'],
+                ['pending', 'confirmed', 'in-progress'],
                 true
             )) {
                 return redirect()->back()->with(
@@ -2893,11 +2905,14 @@ class SuperAdminController extends Controller
 
             $serviceRequest->technician_id = $technician->user_id;
 
-            if(isset($validated['quotation'])) {
-                $serviceRequest->quotation = $validated['quotation'];
-            }
+            if ($serviceRequest->status !== 'in-progress') {
 
-            $serviceRequest->status = 'confirmed';
+                if (isset($validated['quotation'])) {
+                    $serviceRequest->quotation = $validated['quotation'];
+                }
+
+                $serviceRequest->status = 'confirmed';
+            }
 
             $serviceRequest->save();
 
@@ -2906,6 +2921,50 @@ class SuperAdminController extends Controller
                 'Technician assigned successfully!'
             );
         });
+    }
+
+    public function cancelServiceRequest($id)
+    {
+        if (!$this->canManageStaff()) {
+            return redirect('/login');
+        }
+
+        abort_unless(
+            filter_var(
+                $id,
+                FILTER_VALIDATE_INT,
+                [
+                    'options' => [
+                        'min_range' => 1
+                    ]
+                ]
+            ) !== false,
+            404
+        );
+
+        $updated = tbl_service_request::where(
+            'request_id',
+            $id
+        )
+            ->whereIn('status', [
+                'pending',
+                'confirmed'
+            ])
+            ->update([
+                'status' => 'cancelled'
+            ]);
+
+        if (!$updated) {
+            return redirect()->back()->with(
+                'error',
+                'This service request cannot be cancelled.'
+            );
+        }
+
+        return redirect()->back()->with(
+            'success',
+            'Service request cancelled successfully.'
+        );
     }
 
     public function orderList(Request $request){

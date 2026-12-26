@@ -129,10 +129,24 @@
                                                 <i class="bi bi-eye"></i> View
                                             </button>
 
-                                            @if(in_array($service->status, ['pending', 'confirmed']))
+                                            @if(in_array($service->status, ['pending', 'confirmed', 'in-progress']))
                                                 <button type="button" class="sr-btn sr-btn-primary" data-bs-toggle="modal" data-bs-target="#assignModal{{ $service->request_id }}">
                                                     <i class="bi bi-person-plus"></i> {{ $service->technician_id ? 'Reassign' : 'Assign' }}
                                                 </button>
+                                            @endif
+
+                                            @if(in_array($service->status, ['pending', 'confirmed']))
+                                                <form method="POST"
+                                                    action="{{ route('superadmin.cancelServiceRequest', $service->request_id) }}"
+                                                    onsubmit="return confirm('Are you sure you want to cancel this service request?');">
+
+                                                    @csrf
+
+                                                    <button type="submit"
+                                                            class="sr-btn sr-btn-outline text-danger border-danger">
+                                                        <i class="bi bi-x-circle"></i> Cancel
+                                                    </button>
+                                                </form>
                                             @endif
                                         </div>
                                     </td>
@@ -215,12 +229,15 @@
                 </div>
 
                 {{-- Assign Technician --}}
-                @if(in_array($service->status, ['pending', 'confirmed']))
+                @if(in_array($service->status, ['pending', 'confirmed', 'in-progress']))
                     <div class="modal fade sr-modal" id="assignModal{{ $service->request_id }}" tabindex="-1">
                         <div class="modal-dialog modal-dialog-centered">
                             <div class="modal-content">
                                 <form method="post" action="{{ url('/superadmin/serviceRequestList/assign/'.$service->request_id) }}">
                                     @csrf
+                                    <input type="hidden"
+                                        name="expected_status"
+                                        value="{{ $service->status }}">
 
                                     <div class="modal-header">
                                         <div class="sr-modal-title"><div class="sr-modal-icon"><i class="bi bi-person-check"></i></div><div><h5 class="modal-title">{{ $service->technician_id ? 'Reassign Technician' : 'Assign Technician' }}</h5><p>Service request #{{ $service->request_id }}</p></div></div>
@@ -246,7 +263,16 @@
 
                                         <div class="mb-3">
                                             <label class="form-label" for="quotation{{ $service->request_id }}">Quotation (RM) <span class="sr-optional">(optional)</span></label>
-                                            <input id="quotation{{ $service->request_id }}" type="number" name="quotation" class="form-control" min="0" max="99999999.99" step="0.01" value="{{ $service->quotation }}" placeholder="Optional estimated cost">
+                                            <input id="quotation{{ $service->request_id }}"
+                                                type="number"
+                                                name="quotation"
+                                                class="form-control"
+                                                min="0"
+                                                max="99999999.99"
+                                                step="0.01"
+                                                value="{{ $service->quotation }}"
+                                                placeholder="Optional estimated cost"
+                                                @disabled($service->status === 'in-progress')>
                                         </div>
 
                                         @if($technicians->isEmpty())

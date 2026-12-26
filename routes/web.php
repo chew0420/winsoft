@@ -82,6 +82,9 @@ Route::middleware('winsoft.role:superadmin')->group(function () {
     Route::get('/superadmin/serviceRequestList', [SuperAdminController::class, 'serviceRequestList'])->name('superadmin.serviceRequestList');
     Route::post('/superadmin/serviceRequestList/assign/{id}', [SuperAdminController::class, 'assignTechnician'])
         ->whereNumber('id');
+    Route::post('/superadmin/serviceRequestList/cancel/{id}',[SuperAdminController::class, 'cancelServiceRequest'])
+        ->whereNumber('id')
+        ->name('superadmin.cancelServiceRequest');
     Route::get('/superadmin/orderList', [SuperAdminController::class, 'orderList'])->name('superadmin.orderList');
     Route::post('/superadmin/orderList/updateOrderStatus/{id}', [SuperAdminController::class, 'updateOrderStatus'])->name('superadmin.updateOrderStatus');
     Route::get('/superadmin/pageBuilder/{id}', [SuperAdminController::class, 'webEditor'])->name('superadmin.pageBuilder');
