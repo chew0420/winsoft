@@ -142,7 +142,11 @@ class OrderDocumentController extends Controller
 
         $isSandbox =
             $payment?->gateway_environment === 'sandbox' ||
-            $refund?->refund_method === 'sandbox_manual' ||
+            in_array(
+                $refund?->refund_method,
+                ['sandbox_manual', 'sandbox_automatic'],
+                true
+            ) ||
             $order->payments->contains(
                 'gateway_environment',
                 'sandbox'
@@ -217,6 +221,61 @@ class OrderDocumentController extends Controller
     {
         $order = $this->getOrder($orderId);
 
+        return $this->downloadRefundReceiptForOrder(
+            $order
+        );
+    }
+
+    public function superadminRefundReceipt($orderId)
+    {
+        abort_unless(
+            session()->has('LoggedSuperadmin'),
+            403
+        );
+
+        $adminId = session('LoggedUserId');
+
+        abort_unless(
+            is_int($adminId) && $adminId > 0,
+            403
+        );
+
+        $admin = tbl_user::where(
+                'user_id',
+                $adminId
+            )
+            ->where(
+                'email',
+                session('LoggedSuperadmin')
+            )
+            ->where('role', 'admin')
+            ->where('status', 'active')
+            ->first();
+
+        abort_unless($admin, 403);
+
+        $order = tbl_order::where(
+                'order_id',
+                $orderId
+            )
+            ->with([
+                'user',
+                'payments',
+                'refunds'
+            ])
+            ->firstOrFail();
+
+        return $this->downloadRefundReceiptForOrder(
+            $order,
+            true
+        );
+    }
+
+    private function downloadRefundReceiptForOrder(
+        $order,
+        bool $sandboxOnly = false
+    ) {
+
         abort_unless(
             $order->payment_status === 'refunded',
             403,
@@ -237,6 +296,24 @@ class OrderDocumentController extends Controller
         );
 
         $refund = $refunds->first();
+
+        if ($sandboxOnly) {
+
+            abort_unless(
+                $payment->gateway_environment === 'sandbox' &&
+                in_array(
+                    $refund->refund_method,
+                    [
+                        'sandbox_manual',
+                        'sandbox_automatic'
+                    ],
+                    true
+                ),
+                403,
+                'Only test refund receipts are available here.'
+            );
+
+        }
 
         abort_unless(
             $payment->status === 'refunded' &&

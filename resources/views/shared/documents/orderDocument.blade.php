@@ -627,7 +627,11 @@
 
             <tr class="total-row">
 
-                <td>TOTAL REFUNDED</td>
+                <td>
+                    {{ $isSandbox
+                        ? 'TOTAL SIMULATED REFUND'
+                        : 'TOTAL REFUNDED' }}
+                </td>
 
                 <td class="text-right">
 

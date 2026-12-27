@@ -68,8 +68,7 @@
             </p>
         @elseif($latestRefund->status === 'approved')
             <p style="color: #166534; margin-top: 8px;">
-                Your refund request has been approved.
-                Please wait for the refund payment.
+                Your refund request has been approved and is awaiting completion.
             </p>
         @elseif($latestRefund->status === 'processing')
             <p style="color: #2563eb; margin-top: 8px;">
@@ -77,9 +76,15 @@
             </p>
         @elseif($latestRefund->status === 'completed')
             <p style="color: #166534; margin-top: 8px;">
-                @if($latestRefund->refund_method === 'sandbox_manual')
-                    Your sandbox refund has been completed.
-                    No real funds were transferred.
+                @if(
+                    in_array(
+                        $latestRefund->refund_method,
+                        ['sandbox_manual', 'sandbox_automatic'],
+                        true
+                    )
+                )
+                    Your test refund has been recorded successfully.
+                    No actual funds have been transferred.
                 @else
                     Your refund has been completed.
                 @endif

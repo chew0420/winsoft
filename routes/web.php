@@ -191,20 +191,20 @@ Route::middleware('winsoft.role:superadmin')->group(function () {
         ->name('superadmin.refund.review');
 
     Route::post(
-        '/superadmin/orderRefund/{refundId}/process',
-        [RefundController::class, 'startRefundProcessing']
-    )
-        ->whereNumber('refundId')
-        ->middleware('throttle:10,1')
-        ->name('superadmin.refund.process');
-
-    Route::post(
-        '/superadmin/orderRefund/{refundId}/complete',
-        [RefundController::class, 'completeRefund']
+        '/superadmin/orderRefund/{refundId}/resume',
+        [RefundController::class, 'resumeRefundSimulation']
     )
         ->whereNumber('refundId')
         ->middleware('throttle:5,1')
-        ->name('superadmin.refund.complete');
+        ->name('superadmin.refund.resume');
+
+    Route::get(
+        '/superadmin/order/{orderId}/refundReceipt',
+        [OrderDocumentController::class, 'superadminRefundReceipt']
+    )
+        ->whereNumber('orderId')
+        ->middleware('throttle:10,1')
+        ->name('superadmin.order.refundReceipt');
 });
 // Customer Order Documents
 Route::middleware('winsoft.role:customer')->group(function () {
