@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class tbl_order extends Model
 {
+    public const MAX_REFUND_REQUESTS = 2;
+
     protected $table = 'tbl_order';
 
     protected $primaryKey = 'order_id';

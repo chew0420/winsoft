@@ -3,6 +3,19 @@
         ->where('requested_by', $order->user_id)
         ->sortByDesc('refund_id')
         ->first();
+        
+    $refundRequestCount = $order->refunds->count();
+
+    $maxRefundRequests =
+        \App\Models\tbl_order::MAX_REFUND_REQUESTS;
+
+    $remainingRefundRequests = max(
+        0,
+        $maxRefundRequests - $refundRequestCount
+    );
+
+    $refundRequestLimitReached =
+        $remainingRefundRequests === 0;
 
     $hasRefundablePayment = $order->payments
         ->contains(function ($payment) use ($order) {
@@ -25,15 +38,7 @@
 
     $hasBlockingRefund = $order->refunds
         ->contains(function ($refund) {
-
-            return in_array($refund->status, [
-                'requested',
-                'approved',
-                'processing',
-                'completed',
-                'failed'
-            ], true);
-
+            return $refund->status !== 'rejected';
         });
 
     $canRequestRefund =
@@ -45,7 +50,8 @@
             'processing',
             'cancelled'
         ], true) &&
-        !$hasBlockingRefund;
+        !$hasBlockingRefund &&
+        !$refundRequestLimitReached;
 @endphp
 
 @if($latestRefund)
@@ -117,17 +123,62 @@
 
         @if($latestRefund->status === 'rejected')
 
-            <p>
+            <p style="color: #dc2626; margin-top: 8px;">
                 Your refund request was rejected.
             </p>
 
             @if($latestRefund->admin_note)
 
-                <small>
+                <p style="font-size: 13px;">
+                    <strong>Rejection Reason:</strong>
                     {{ $latestRefund->admin_note }}
-                </small>
+                </p>
 
             @endif
+
+            @if($refundRequestLimitReached)
+
+                <p style="
+                    color: #dc2626;
+                    font-size: 13px;
+                    margin-top: 8px;
+                ">
+                    You have reached the maximum number of
+                    refund requests for this order.
+                    Please contact customer support for
+                    further assistance.
+                </p>
+
+            @elseif($canRequestRefund)
+
+                <p style="
+                    color: #b45309;
+                    font-size: 13px;
+                    margin-top: 8px;
+                ">
+                    You may submit one additional refund request.
+                </p>
+
+            @else
+
+                <p style="
+                    color: #64748b;
+                    font-size: 13px;
+                    margin-top: 8px;
+                ">
+                    This order is no longer eligible for
+                    another refund request.
+                </p>
+
+            @endif
+
+            <p style="
+                font-size: 13px;
+                color: #64748b;
+            ">
+                Remaining refund requests:
+                {{ $remainingRefundRequests }}
+            </p>
 
         @endif
 
@@ -147,7 +198,9 @@
                      cursor: pointer;
                  ">
 
-            Request Refund
+            {{ $refundRequestCount > 0
+                ? 'Request Refund Again'
+                : 'Request Refund' }}
 
         </summary>
 
@@ -160,8 +213,20 @@
               onsubmit="return confirm(
                   'Submit a full refund request for this order?'
               );">
-
+       
             @csrf
+
+            <p style="
+                font-size: 13px;
+                color: #64748b;
+                margin-bottom: 10px;
+            ">
+                Refund request attempts:
+                {{ $refundRequestCount }} / {{ $maxRefundRequests }}
+                <br>
+                Remaining requests:
+                {{ $remainingRefundRequests }}
+            </p>
 
             <label>
                 Reason for Refund

@@ -138,24 +138,29 @@ class RefundController extends Controller
                         'Payment amount requires manual review.'
                 ]);
             }
+           
+            $refundHistory = $order->refunds()->get();
 
-            $existingRefund = tbl_refund::where(
-                'payment_id',
-                $payment->payment_id
-            )
-                ->whereIn('status', [
-                    'requested',
-                    'approved',
-                    'processing',
-                    'completed',
-                    'failed'
-                ])
-                ->exists();
+            $hasBlockingRefund = $refundHistory->contains(
+                function ($refund) {
+                    return $refund->status !== 'rejected';
+                }
+            );
 
-            if ($existingRefund) {
+            if ($hasBlockingRefund) {
                 throw ValidationException::withMessages([
                     'reason' =>
-                        'A refund record already exists for this payment.'
+                        'An existing refund record prevents a new refund request.'
+                ]);
+            }
+
+            if (
+                $refundHistory->count() >=
+                tbl_order::MAX_REFUND_REQUESTS
+            ) {
+                throw ValidationException::withMessages([
+                    'reason' =>
+                        'You have reached the maximum number of refund requests for this order. Please contact customer support for further assistance.'
                 ]);
             }
 
