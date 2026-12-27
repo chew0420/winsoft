@@ -207,7 +207,7 @@
                             <div class="cp-pd-actions">
                                 @if($isCustomer)
                                     <button type="submit" name="action" value="cart" class="cp-pd-cart-btn"><i class="fas fa-cart-shopping"></i> Add to Cart</button>
-                                    <button type="submit" name="action" value="buy" class="cp-pd-buy-btn"><i class="fas fa-bolt"></i> Buy Now</button>
+                                    <button type="submit" name="action" value="buy" formaction="{{ url('/customer/checkout') }}" class="cp-pd-buy-btn"><i class="fas fa-bolt"></i> Buy Now</button>
                                 @else
                                     <a href="{{ url('/login') }}" class="cp-pd-cart-btn"><i class="fas fa-cart-shopping"></i> Login to Add to Cart</a>
                                     <a href="{{ url('/login') }}" class="cp-pd-buy-btn"><i class="fas fa-bolt"></i> Login to Purchase</a>

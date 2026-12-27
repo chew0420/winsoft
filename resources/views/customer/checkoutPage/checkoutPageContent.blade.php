@@ -33,10 +33,12 @@
                 @endif
             </div>
             <a
-                href="{{ url('/customer/cart') }}"
+                href="{{ url($returnUrl ?? '/customer/cart') }}"
                 class="co-back-cart"
             >
-                ← Back to Cart
+                {{ ($isBuyNow ?? false)
+                    ? '← Back to Product'
+                    : '← Back to Cart' }}
             </a>
 
         </div>

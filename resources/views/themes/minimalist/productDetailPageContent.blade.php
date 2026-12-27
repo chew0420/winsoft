@@ -127,7 +127,7 @@
                         <div class="ml-pd-actions">
                             @if($isCustomer)
                                 <button type="submit" name="action" value="cart" class="ml-primary-btn"><i class="fas fa-bag-shopping"></i> Add to Bag</button>
-                                <button type="submit" name="action" value="buy" class="ml-outline-btn">Buy Now <i class="fas fa-arrow-right"></i></button>
+                                <button type="submit" name="action" value="buy" formaction="{{ url('/customer/checkout') }}" class="ml-outline-btn">Buy Now <i class="fas fa-arrow-right"></i></button>
                             @else
                                 <a href="{{ url('/login') }}" class="ml-primary-btn"><i class="fas fa-bag-shopping"></i> Login to Add to Bag</a>
                                 <a href="{{ url('/login') }}" class="ml-outline-btn">Login to Purchase <i class="fas fa-arrow-right"></i></a>

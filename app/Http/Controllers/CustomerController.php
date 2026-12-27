@@ -958,7 +958,7 @@ class CustomerController extends Controller
 
     public function checkout(Request $request)
     {
-        if(!session()->has('LoggedCustomer')) {
+        if (!session()->has('LoggedCustomer')) {
             return redirect('/login');
         }
 
@@ -971,45 +971,117 @@ class CustomerController extends Controller
             ->where('status', 'active')
             ->first();
 
-        if(!$customer) {
+        if (!$customer) {
             return redirect('/login');
         }
 
-        $validated = $request->validate([
-
-            'selected_ids' => [
-                'bail',
-                'required',
-                'string',
-                'max:2000',
-                'regex:/\A[1-9][0-9]*(?:,[1-9][0-9]*)*\z/'
-            ]
-
+        $request->validate([
+            'action' => 'nullable|in:cart,buy'
         ]);
 
-        $selectedIds = $this->parseCheckoutIds(
-            $validated['selected_ids']
-        );
+        $isBuyNow = $request->input('action') === 'buy';
 
-        $cartItems = tbl_cart::where(
-                'user_id',
-                $customer->user_id
-            )
-            ->whereIn('cart_id', $selectedIds)
-            ->with('product')
-            ->get();
+        $checkoutSource = $isBuyNow
+            ? 'buy_now'
+            : 'cart';
 
-        if(
-            $cartItems->isEmpty() ||
-            $cartItems->count() !== count($selectedIds)
-        ) {
+        $buyNowData = null;
 
-            return redirect('/customer/cart')->with(
-                'error',
-                'Invalid cart items selected.'
+        if ($isBuyNow) {
+
+            $validated = $request->validate([
+                'product_id' => [
+                    'bail',
+                    'required',
+                    'integer',
+                    'min:1'
+                ],
+
+                'quantity' => [
+                    'bail',
+                    'required',
+                    'integer',
+                    'min:1',
+                    'max:'.self::MAX_CART_QUANTITY
+                ]
+            ]);
+
+            $product = tbl_product::where(
+                    'product_id',
+                    $validated['product_id']
+                )
+                ->where('status', 'active')
+                ->first();
+
+            if (!$product) {
+                return back()->with(
+                    'error',
+                    'This product is no longer available.'
+                );
+            }
+
+            $quantity = (int) $validated['quantity'];
+
+            if ($quantity > $product->stock_quantity) {
+                return back()->with(
+                    'error',
+                    'Requested quantity exceeds available stock.'
+                );
+            }
+
+            $buyNowData = [
+                'product_id' => (int) $product->product_id,
+                'quantity' => $quantity
+            ];
+
+            $selectedIds = [
+                (string) $product->product_id
+            ];
+
+            $cartItems = $this->buildBuyNowItems(
+                (int) $product->product_id,
+                $quantity,
+                $product
             );
 
+        } else {
+
+            $validated = $request->validate([
+                'selected_ids' => [
+                    'bail',
+                    'required',
+                    'string',
+                    'max:2000',
+                    'regex:/\A[1-9][0-9]*(?:,[1-9][0-9]*)*\z/'
+                ]
+            ]);
+
+            $selectedIds = $this->parseCheckoutIds(
+                $validated['selected_ids']
+            );
+
+            $cartItems = tbl_cart::where(
+                    'user_id',
+                    $customer->user_id
+                )
+                ->whereIn('cart_id', $selectedIds)
+                ->with('product')
+                ->get();
+
+            if (
+                $cartItems->isEmpty() ||
+                $cartItems->count() !== count($selectedIds)
+            ) {
+                return redirect('/customer/cart')->with(
+                    'error',
+                    'Invalid cart items selected.'
+                );
+            }
         }
+
+        $returnUrl = $isBuyNow
+            ? '/customer/product/'.$buyNowData['product_id']
+            : '/customer/cart';
 
         try {
 
@@ -1017,69 +1089,56 @@ class CustomerController extends Controller
                 $cartItems
             );
 
-        } catch(ValidationException $e) {
+        } catch (ValidationException $e) {
 
-            return redirect('/customer/cart')
+            return redirect($returnUrl)
                 ->withErrors($e->errors())
                 ->with('error', $e->getMessage());
 
         }
 
-        $subtotal =
-            $amounts['subtotal_sen'] / 100;
-
-        $shipping =
-            $amounts['shipping_sen'] / 100;
-
-        $total =
-            $amounts['total_sen'] / 100;
+        $subtotal = $amounts['subtotal_sen'] / 100;
+        $shipping = $amounts['shipping_sen'] / 100;
+        $total = $amounts['total_sen'] / 100;
 
         $checkoutToken = (string) Str::uuid();
 
         session()->put([
+            'checkout_token' => $checkoutToken,
 
-            'checkout_token' =>
-                $checkoutToken,
+            'checkout_source' => $checkoutSource,
 
-            'checkout_selected_ids' =>
-                $selectedIds,
+            'checkout_buy_now' => $buyNowData,
 
-            'checkout_total_sen' =>
-                $amounts['total_sen'],
+            'checkout_customer_id' =>
+                (int) $customer->user_id,
 
-            'checkout_snapshot' =>
-                $amounts['snapshot'],
+            'checkout_selected_ids' => $selectedIds,
+
+            'checkout_total_sen' => $amounts['total_sen'],
+
+            'checkout_snapshot' => $amounts['snapshot'],
 
             'checkout_expires_at' =>
                 now()->timestamp +
-                    self::CHECKOUT_LIFETIME_SECONDS
-
+                self::CHECKOUT_LIFETIME_SECONDS
         ]);
 
         return view(
             'customer.checkoutPage.checkoutPage',
             [
-
                 'cartItems' => $cartItems,
-
                 'subtotal' => $subtotal,
-
                 'shipping' => $shipping,
-
                 'total' => $total,
-
-                'selectedIds' =>
-                    implode(',', $selectedIds),
-
-                'checkoutToken' =>
-                    $checkoutToken,
-
-                'customer' => $customer
-
+                'selectedIds' => implode(',', $selectedIds),
+                'checkoutToken' => $checkoutToken,
+                'customer' => $customer,
+                'isBuyNow' => $isBuyNow,
+                'returnUrl' => $returnUrl
             ]
         );
     }
-
     
     public function placeOrder(Request $request,BillplzService $billplz){
         if (!session()->has('LoggedCustomer')) {
@@ -1138,6 +1197,47 @@ class CustomerController extends Controller
             $validated['selected_ids']
         );
 
+        $checkoutSource = session('checkout_source');
+
+        $checkoutBuyNow = session('checkout_buy_now');
+
+        if (
+            !in_array(
+                $checkoutSource,
+                ['cart', 'buy_now'],
+                true
+            ) ||
+            session('checkout_customer_id') !==
+                (int) $customer->user_id
+        ) {
+            return redirect('/customer/cart')->with(
+                'error',
+                'Invalid checkout session. Please try again.'
+            );
+        }
+
+        $isBuyNow = $checkoutSource === 'buy_now';
+
+        if ($isBuyNow) {
+
+            if (
+                !is_array($checkoutBuyNow) ||
+                !is_int($checkoutBuyNow['product_id'] ?? null) ||
+                !is_int($checkoutBuyNow['quantity'] ?? null) ||
+                $checkoutBuyNow['product_id'] < 1 ||
+                $checkoutBuyNow['quantity'] < 1 ||
+                $checkoutBuyNow['quantity'] > self::MAX_CART_QUANTITY ||
+                $selectedIds !== [
+                    (string) $checkoutBuyNow['product_id']
+                ]
+            ) {
+                return redirect('/customer/cart')->with(
+                    'error',
+                    'Invalid Buy Now session.'
+                );
+            }
+        }
+
         $sessionIds = session(
             'checkout_selected_ids',
             []
@@ -1187,7 +1287,9 @@ class CustomerController extends Controller
                 $billplz,
                 $checkoutSnapshot,
                 $checkoutTotalSen,
-                $checkoutExpiresAt
+                $checkoutExpiresAt,
+                $isBuyNow,
+                $checkoutBuyNow
             ) {
                 // Serialize checkouts and revalidate customer identity
                 $lockedCustomer = tbl_user::where('user_id', $customer->user_id)
@@ -1242,23 +1344,34 @@ class CustomerController extends Controller
                     ]);
                 }
 
-                // Lock selected cart items
-                $cartItems = tbl_cart::where(
-                    'user_id',
-                    $customer->user_id
-                )
-                    ->whereIn('cart_id', $selectedIds)
-                    ->orderBy('cart_id')
-                    ->lockForUpdate()
-                    ->get();
+                // Load items from the appropriate checkout source
+                if ($isBuyNow) {
 
-                if (
-                    $cartItems->isEmpty() ||
-                    $cartItems->count() !== count($selectedIds)
-                ) {
-                    throw ValidationException::withMessages([
-                        'cart' => 'Selected cart items are no longer available.'
-                    ]);
+                    $cartItems = $this->buildBuyNowItems(
+                        $checkoutBuyNow['product_id'],
+                        $checkoutBuyNow['quantity']
+                    );
+
+                } else {
+
+                    $cartItems = tbl_cart::where(
+                        'user_id',
+                        $customer->user_id
+                    )
+                        ->whereIn('cart_id', $selectedIds)
+                        ->orderBy('cart_id')
+                        ->lockForUpdate()
+                        ->get();
+
+                    if (
+                        $cartItems->isEmpty() ||
+                        $cartItems->count() !== count($selectedIds)
+                    ) {
+                        throw ValidationException::withMessages([
+                            'cart' =>
+                                'Selected cart items are no longer available.'
+                        ]);
+                    }
                 }
 
                 // Lock products in a consistent order
@@ -1351,17 +1464,15 @@ class CustomerController extends Controller
 
                 $payment->save();
 
-                // Move selected items from cart into order
-                tbl_cart::where(
-                    'user_id',
-                    $customer->user_id
-                )->whereIn('cart_id', $selectedIds)->delete();
+                // Remove items only for normal cart checkout
+                if (!$isBuyNow) {
 
-                return [
-                    'order' => $order,
-                    'payment' => $payment,
-                    'amount_sen' => $totalSen,
-                ];
+                    tbl_cart::where(
+                        'user_id',
+                        $customer->user_id
+                    )->whereIn('cart_id', $selectedIds)->delete();
+
+                }
             }, 3);
 
         } catch (ValidationException $e) {
@@ -1429,7 +1540,10 @@ class CustomerController extends Controller
                 'checkout_selected_ids',
                 'checkout_total_sen',
                 'checkout_snapshot',
-                'checkout_expires_at'
+                'checkout_expires_at',
+                'checkout_source',
+                'checkout_buy_now',
+                'checkout_customer_id'
             ]);
 
             return redirect()->away(
@@ -1809,6 +1923,21 @@ class CustomerController extends Controller
         );
 
         return ($ringgit * 100) + $sen;
+    }
+
+    private function buildBuyNowItems(
+        int $productId,
+        int $quantity,
+        ?tbl_product $product = null
+    ) {
+        return collect([
+            (object) [
+                'cart_id' => $productId,
+                'product_id' => $productId,
+                'quantity' => $quantity,
+                'product' => $product
+            ]
+        ]);
     }
 
     private function buildCheckoutTotals(

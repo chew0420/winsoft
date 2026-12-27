@@ -140,7 +140,15 @@
                         {{-- Purchase Actions --}}
                         <div class="vpd-purchase-actions">
                             <button type="submit" name="action" value="cart" class="vpd-cart-btn"><i class="fas fa-cart-shopping"></i> Add to Cart</button>
-                            <button type="submit" name="action" value="buy" class="vpd-buy-btn"><i class="fas fa-bolt"></i> Buy Now</button>
+                            <button
+                                type="submit"
+                                name="action"
+                                value="buy"
+                                formaction="{{ url('/customer/checkout') }}"
+                                class="vpd-buy-btn"
+                            >
+                                <i class="fas fa-bolt"></i> Buy Now
+                            </button>
                         </div>
                     </form>
 
