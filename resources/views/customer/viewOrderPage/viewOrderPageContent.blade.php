@@ -190,6 +190,8 @@
 
                                     $checkedAt = $orderStatusCheckedAt ?? now();
 
+                                    $orderNotice = $order->orderStatusNotice($checkedAt);
+
                                     $isPayableOrder =
                                         $order->status === 'pending' &&
                                         in_array(
@@ -275,6 +277,10 @@
 
                                     }
 
+                                    if ($orderNotice) {
+                                        $statusText = $orderNotice['label'];
+                                    }
+
                                     $orderItems = json_decode(
                                         $order->order_items,
                                         true
@@ -333,26 +339,20 @@
 
                                             <div class="purchase-actions">
 
-                                                @if($order->payment_status === 'paid')
+                                                <p style="color: {{
+                                                    $order->payment_status === 'paid'
+                                                        ? '#b45309'
+                                                        : (
+                                                            $order->payment_status === 'refunded'
+                                                                ? '#166534'
+                                                                : '#64748b'
+                                                        )
+                                                }};">
 
-                                                    <p style="color: #b45309;">
-                                                        Payment received.
-                                                        Refund verification is required.
-                                                    </p>
+                                                    {{ $orderNotice['message']
+                                                        ?? 'This order has been cancelled.' }}
 
-                                                @elseif($order->payment_status === 'refunded')
-
-                                                    <p style="color: #166534;">
-                                                        Your payment has been refunded.
-                                                    </p>
-
-                                                @else
-
-                                                    <p style="color: #64748b;">
-                                                        This order has been cancelled.
-                                                    </p>
-
-                                                @endif
+                                                </p>
 
                                             </div>
 
@@ -371,6 +371,7 @@
                                                 $payment = $order->latestPayment;
 
                                                 $canResumePayment =
+                                                    $isPayableOrder &&
                                                     $payment &&
                                                     $payment->status === 'pending' &&
                                                     $payment->gateway_status === 'due' &&
@@ -394,7 +395,7 @@
                                             <div class="purchase-actions">
 
                                                 @if($canResumePayment)
-                                                    <p>
+                                                    <p data-payment-pending-message>
                                                         Your order is awaiting payment.
                                                     </p>
                                                     @if($payment->expires_at)
@@ -427,19 +428,12 @@
                                                         <i class="fas fa-credit-card"></i>
                                                         Pay Now
                                                     </a>
-                                                @elseif(
-                                                    $payment &&
-                                                    in_array($payment->gateway_status, [
-                                                        'cancellation_requested',
-                                                        'cancellation_verifying',
-                                                        'deleted',
-                                                        'reconciliation_required'
-                                                    ], true)
-                                                )
+                                                @elseif($orderNotice)
 
                                                     <p style="color: #b45309;">
                                                         <i class="fas fa-clock"></i>
-                                                        Cancellation Pending Verification
+
+                                                        {{ $orderNotice['message'] }}
                                                     </p>
 
                                                 @else
@@ -482,6 +476,7 @@
                                                             onsubmit="return confirm(
                                                                 'Are you sure you want to request cancellation of this order?'
                                                             );"
+                                                            data-hide-on-expiry
                                                         >
                                                             @csrf
                                                             <button
@@ -668,12 +663,49 @@
                     '.purchase-actions'
                 );
 
+                const orderCard = element.closest(
+                    '.purchase-order-card'
+                );
+
                 const paymentLink = actions?.querySelector(
                     'a.purchase-received-btn'
                 );
 
                 if (paymentLink) {
                     paymentLink.remove();
+                }
+
+                // Remove expired actions
+                actions?.querySelectorAll(
+                    '[data-hide-on-expiry]'
+                ).forEach(item => {
+
+                    item.remove();
+
+                });
+
+                // Update order status badge
+                const statusBadge = orderCard?.querySelector(
+                    '.purchase-status'
+                );
+
+                if (statusBadge) {
+
+                    statusBadge.textContent =
+                        'Awaiting Verification';
+
+                }
+
+                // Update the order message
+                const pendingMessage = actions?.querySelector(
+                    '[data-payment-pending-message]'
+                );
+
+                if (pendingMessage) {
+
+                    pendingMessage.textContent =
+                        'The payment window has expired. Refresh the order list for the latest status.';
+
                 }
 
                 return;

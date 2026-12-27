@@ -143,13 +143,13 @@
         class="pm-stat-card om-stat-link">
 
             <div class="pm-stat-header">
-                <span>Expired Payments</span>
+                <span>Cancelled / Expired Orders</span>
                 <div class="pm-stat-icon pm-dark">
                     <i class="bi bi-hourglass-bottom"></i>
                 </div>
             </div>
-            <h3>{{ $paymentStats['expired'] }}</h3>
-            <small>Expired / cancelled payment records</small>
+            <h3>{{ $counts['cancelled'] }}</h3>
+            <small>All cancelled order records</small>
         </a>
 
         <a href="{{ url($baseUrl).'?status=payment_review' }}"
@@ -275,7 +275,9 @@
 
                             <td>
                                 <span class="pm-status pm-{{ $statusColors[$order->status] ?? 'dark' }}">
-                                    <span></span>{{ $statusLabels[$order->status] ?? ucfirst($order->status) }}
+                                    <span></span>{{ $order->orderStatusNotice()['label']
+                                                    ?? $statusLabels[$order->status]
+                                                    ?? ucfirst($order->status) }}
                                 </span>
                             </td>
 
@@ -403,7 +405,9 @@
                     </div>
 
                     <span class="pm-status pm-{{ $statusColors[$order->status] ?? 'dark' }} ms-auto me-3">
-                        <span></span>{{ $statusLabels[$order->status] ?? ucfirst($order->status) }}
+                        <span></span>{{ $order->orderStatusNotice()['label']
+                                        ?? $statusLabels[$order->status]
+                                        ?? ucfirst($order->status) }}
                     </span>
 
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -415,9 +419,26 @@
                         <h3><i class="bi bi-signpost-split"></i> Order Progress</h3>
 
                         @if($order->status === 'cancelled')
+
                             <div class="om-inline-notice pm-red">
-                                <i class="bi bi-x-circle"></i> This order has been cancelled.
+
+                                <i class="bi bi-x-circle"></i>
+
+                                {{ $order->orderStatusNotice()['message']
+                                    ?? 'This order has been cancelled.' }}
+
                             </div>
+
+                        @elseif($order->orderStatusNotice())
+
+                            <div class="om-inline-notice pm-orange">
+
+                                <i class="bi bi-clock"></i>
+
+                                {{ $order->orderStatusNotice()['message'] }}
+
+                            </div>
+
                         @elseif($currentStep !== false)
                             <div class="om-stepper">
                                 @foreach($orderSteps as $step => $label)
