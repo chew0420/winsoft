@@ -48,6 +48,16 @@ class tbl_order extends Model
     {
         $checkedAt = $checkedAt ?? now();
 
+        if ($this->payment_status === 'refunded') {
+
+            return [
+                'label' => 'Refunded',
+                'message' =>
+                    'A refund has been recorded for this order.'
+            ];
+
+        }
+
         // Reuse eagerly loaded payment records
         if ($this->relationLoaded('latestPayment')) {
 
@@ -67,15 +77,6 @@ class tbl_order extends Model
 
         // Confirmed cancelled orders
         if ($this->status === 'cancelled') {
-
-            if ($this->payment_status === 'refunded') {
-
-                return [
-                    'label' => 'Refunded',
-                    'message' =>
-                        'A refund has been recorded for this order.'
-                ];
-            }
 
             if ($this->payment_status === 'paid') {
 
@@ -184,6 +185,28 @@ class tbl_order extends Model
     public function isPaid(): bool
     {
         return $this->payment_status === 'paid';
+    }
+
+    public function scopeRefundedOrders($query)
+    {
+        return $query->where(
+            'payment_status',
+            'refunded'
+        );
+    }
+
+    public function scopeWithoutRecordedRefund($query)
+    {
+        return $query->where(function ($status) {
+
+            $status->where(
+                'payment_status',
+                '!=',
+                'refunded'
+            )
+            ->orWhereNull('payment_status');
+
+        });
     }
 
     public function scopePendingRefundReview($query)

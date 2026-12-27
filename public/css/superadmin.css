@@ -3133,6 +3133,11 @@
     color: #b91c1c;
 }
 
+.sd-status-refunded {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
 /* Recent Messages */
 
 .sd-message-item {

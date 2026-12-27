@@ -120,25 +120,59 @@ class HomePageController extends Controller
         // Business performance
         $periodOrders = tbl_order::whereBetween('created_at', [$databaseStart, $databaseEnd]);
 
-        $completedOrders = (clone $periodOrders)->where('status', 'completed');
+        $completedOrders = (clone $periodOrders)
+            ->where('status', 'completed')
+            ->withoutRecordedRefund();
 
         $businessStats = [
             'sales' => (clone $completedOrders)->sum('total_price'),
             'orders' => (clone $periodOrders)->count(),
             'completed_orders' => (clone $completedOrders)->count(),
-            'cancelled_orders' => (clone $periodOrders)->where('status', 'cancelled')->count(),
+            'cancelled_orders' => (clone $periodOrders)
+                ->where('status', 'cancelled')
+                ->withoutRecordedRefund()
+                ->count(),
+
+            'refunded_orders' => (clone $periodOrders)
+                ->refundedOrders()
+                ->count(),
             'customers' => tbl_user::where('role', 'customer')->count(),
             'products' => tbl_product::where('status', 'active')->count()
         ];
 
         // Order status
+        $nonRefundedOrders = tbl_order::query()
+            ->withoutRecordedRefund();
+
         $orderStats = [
-            'pending' => tbl_order::where('status', 'pending')->count(),
-            'processing' => tbl_order::where('status', 'processing')->count(),
-            'shipped' => tbl_order::where('status', 'shipped')->count(),
-            'delivered' => tbl_order::where('status', 'delivered')->count(),
-            'completed' => tbl_order::where('status', 'completed')->count(),
-            'cancelled' => tbl_order::where('status', 'cancelled')->count()
+
+            'pending' => (clone $nonRefundedOrders)
+                ->where('status', 'pending')
+                ->count(),
+
+            'processing' => (clone $nonRefundedOrders)
+                ->where('status', 'processing')
+                ->count(),
+
+            'shipped' => (clone $nonRefundedOrders)
+                ->where('status', 'shipped')
+                ->count(),
+
+            'delivered' => (clone $nonRefundedOrders)
+                ->where('status', 'delivered')
+                ->count(),
+
+            'completed' => (clone $nonRefundedOrders)
+                ->where('status', 'completed')
+                ->count(),
+
+            'cancelled' => (clone $nonRefundedOrders)
+                ->where('status', 'cancelled')
+                ->count(),
+
+            'refunded' => tbl_order::refundedOrders()
+                ->count()
+
         ];
 
         // Service requests
@@ -197,7 +231,10 @@ class HomePageController extends Controller
                 ->where('created_at', '<=', $databaseEnd);
 
             $chartLabels[] = $label;
-            $chartSales[] = (float)(clone $bucketQuery)->where('status', 'completed')->sum('total_price');
+            $chartSales[] = (float)(clone $bucketQuery)
+                ->where('status', 'completed')
+                ->withoutRecordedRefund()
+                ->sum('total_price');
             $chartOrders[] = (clone $bucketQuery)->count();
 
             $cursor = $nextBucket;
@@ -288,6 +325,7 @@ class HomePageController extends Controller
             'to_receive',
             'completed',
             'cancelled',
+            'refunded',
             'refunds',
             'refund_pending',
             'payment_review'
@@ -339,15 +377,30 @@ class HomePageController extends Controller
                     break;
 
                 case 'to_receive':
-                    $query->whereIn('status', ['shipped', 'delivered']);
+
+                    $query->whereIn('status', ['shipped', 'delivered'])
+                        ->withoutRecordedRefund();
+
                     break;
 
                 case 'completed':
-                    $query->where('status', 'completed');
+
+                    $query->where('status', 'completed')
+                        ->withoutRecordedRefund();
+
                     break;
 
                 case 'cancelled':
-                    $query->where('status', 'cancelled');
+
+                    $query->where('status', 'cancelled')
+                        ->withoutRecordedRefund();
+
+                    break;
+
+                case 'refunded':
+
+                    $query->refundedOrders();
+
                     break;
 
                 case 'refunds':

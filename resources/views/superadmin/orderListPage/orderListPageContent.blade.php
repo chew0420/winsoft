@@ -238,7 +238,8 @@
                 'to_receive' => 'To Receive',
                 'completed' => 'Completed',
                 'cancelled' => 'Cancelled',
-                'refunds' => 'All Refunds',
+                'refunded' => 'Refunded',
+                'refunds' => 'Refund History',
                 'refund_pending' => 'Pending Refund Requests',
                 'payment_review' => 'Requires Review'
             ] as $value => $label)
@@ -309,14 +310,26 @@
                             <td>
                                 <div class="om-payment-info">
                                     <strong>{{ $paymentLabels[$order->payment_method] ?? strtoupper($order->payment_method ?? '-') }}</strong>
-                                    <span class="pm-status pm-{{ $order->payment_status === 'paid' ? 'green' : 'orange' }}">
+                                    <span class="pm-status pm-{{
+                                        $order->payment_status === 'refunded'
+                                            ? 'blue'
+                                            : (
+                                                $order->payment_status === 'paid'
+                                                    ? 'green'
+                                                    : 'orange'
+                                            )
+                                    }}">
                                         {{ ucfirst($order->payment_status ?? 'Unknown') }}
                                     </span>
                                 </div>
                             </td>
 
                             <td>
-                                <span class="pm-status pm-{{ $statusColors[$order->status] ?? 'dark' }}">
+                                <span class="pm-status pm-{{
+                                        $order->payment_status === 'refunded'
+                                            ? 'blue'
+                                            : ($statusColors[$order->status] ?? 'dark')
+                                    }}">
                                     <span></span>{{ $order->orderStatusNotice()['label']
                                                     ?? $statusLabels[$order->status]
                                                     ?? ucfirst($order->status) }}
@@ -461,7 +474,11 @@
                         <small>{{ $order->created_at?->format('d M Y, h:i A') ?? '-' }}</small>
                     </div>
 
-                    <span class="pm-status pm-{{ $statusColors[$order->status] ?? 'dark' }} ms-auto me-3">
+                    <span class="pm-status pm-{{
+                            $order->payment_status === 'refunded'
+                                ? 'blue'
+                                : ($statusColors[$order->status] ?? 'dark')
+                        }} ms-auto me-3">
                         <span></span>{{ $order->orderStatusNotice()['label']
                                         ?? $statusLabels[$order->status]
                                         ?? ucfirst($order->status) }}
@@ -475,9 +492,19 @@
                     <section class="om-detail-card">
                         <h3><i class="bi bi-signpost-split"></i> Order Progress</h3>
 
-                        @if($order->status === 'cancelled')
+                        @if($order->payment_status === 'refunded')
 
-                            <div class="om-inline-notice pm-red">
+                                <div class="om-inline-notice pm-blue">
+
+                                    <i class="bi bi-arrow-counterclockwise"></i>
+
+                                    A refund has been recorded for this order.
+
+                                </div>
+
+                            @elseif($order->status === 'cancelled')
+
+                                <div class="om-inline-notice pm-red">
 
                                 <i class="bi bi-x-circle"></i>
 
@@ -572,7 +599,15 @@
 
                                 <span>Order Payment Status</span>
 
-                                <span class="pm-status pm-{{ $order->payment_status === 'paid' ? 'green' : 'orange' }}">
+                                <span class="pm-status pm-{{
+                                    $order->payment_status === 'refunded'
+                                        ? 'blue'
+                                        : (
+                                            $order->payment_status === 'paid'
+                                                ? 'green'
+                                                : 'orange'
+                                        )
+                                }}">
 
                                     {{ ucfirst(
                                         $order->payment_status ?? 'Unknown'
@@ -945,7 +980,18 @@
 
                         @endif
 
-                        @if(count($nextActions) > 0 && $canProcessOrder)
+                        @if($order->payment_status === 'refunded')
+
+                            <div class="om-inline-notice pm-blue">
+
+                                <i class="bi bi-info-circle"></i>
+
+                                This order has a recorded refund.
+                                No further fulfilment actions are allowed.
+
+                            </div>
+
+                        @elseif(count($nextActions) > 0 && $canProcessOrder)
                             <form method="post" action="{{ url('/superadmin/orderList/updateOrderStatus/'.$order->order_id) }}" class="om-update-form">
                                 @csrf
                                 <input type="hidden" name="expected_status" value="{{ $order->status }}">

@@ -18,7 +18,8 @@
         'shipped' => 'Shipped',
         'delivered' => 'Delivered',
         'completed' => 'Completed',
-        'cancelled' => 'Cancelled'
+        'cancelled' => 'Cancelled',
+        'refunded' => 'Refunded'
     ];
 
     $serviceLabels = [
@@ -251,7 +252,8 @@
                         ['shipped', '#8b5cf6'],
                         ['delivered', '#06b6d4'],
                         ['completed', '#16a34a'],
-                        ['cancelled', '#ef4444']
+                        ['cancelled', '#ef4444'],
+                        ['refunded', '#64748b']
                     ] as $item)
                         <div class="sd-legend-item">
                             <span class="sd-legend-dot" style="background: {{ $item[1] }}"></span>
@@ -398,8 +400,22 @@
                             <td><strong>RM {{ number_format($order->total_price, 2) }}</strong></td>
                             <td>{{ strtoupper($order->payment_method ?? '-') }}</td>
                             <td>
-                                <span class="sd-status sd-status-{{ $order->status }}">
-                                    <span></span>{{ $orderLabels[$order->status] ?? ucfirst($order->status) }}
+                                @php
+
+                                    $displayOrderStatus =
+                                        $order->payment_status === 'refunded'
+                                            ? 'refunded'
+                                            : $order->status;
+
+                                @endphp
+
+                                <span class="sd-status sd-status-{{ $displayOrderStatus }}">
+
+                                    <span></span>
+
+                                    {{ $orderLabels[$displayOrderStatus]
+                                        ?? ucfirst($displayOrderStatus) }}
+
                                 </span>
                             </td>
                         </tr>
@@ -705,12 +721,20 @@
             type: 'doughnut',
             data: {
                 labels: hasOrders
-                    ? ['Pending', 'Processing', 'Shipped', 'Delivered', 'Completed', 'Cancelled']
+                    ? @json(array_values($orderLabels))
                     : ['No Orders'],
                 datasets: [{
                     data: hasOrders ? statusData : [1],
                     backgroundColor: hasOrders
-                        ? ['#f59e0b', '#2563eb', '#8b5cf6', '#06b6d4', '#16a34a', '#ef4444']
+                        ? [
+                            '#f59e0b',
+                            '#2563eb',
+                            '#8b5cf6',
+                            '#06b6d4',
+                            '#16a34a',
+                            '#ef4444',
+                            '#64748b'
+                        ]
                         : ['#e5e7eb'],
                     borderWidth: 0,
                     hoverOffset: 5

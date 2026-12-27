@@ -1758,7 +1758,8 @@ class CustomerController extends Controller
             'payment_review',
             'on_hold',
             'completed',
-            'cancelled'
+            'cancelled',
+            'refunded'
         ];
 
         if (
@@ -1919,7 +1920,14 @@ class CustomerController extends Controller
 
                 case 'cancelled':
 
-                    $query->where('status', 'cancelled');
+                    $query->where('status', 'cancelled')
+                        ->withoutRecordedRefund();
+
+                    break;
+
+                case 'refunded':
+
+                    $query->refundedOrders();
 
                     break;
 

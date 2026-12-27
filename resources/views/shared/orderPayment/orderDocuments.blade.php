@@ -130,7 +130,7 @@
         ) }}"
            class="purchase-received-btn">
 
-            Refund Receipt
+            Download Refund Receipt
 
         </a>
 

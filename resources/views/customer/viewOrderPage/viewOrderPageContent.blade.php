@@ -189,6 +189,13 @@
                         <a href="{{ url('/customer/order?status=cancelled') }}" class="purchase-tab {{ $current_status == 'cancelled' ? 'active' : '' }}">
                             Cancelled
                         </a>
+
+                        <a
+                            href="{{ url('/customer/order?status=refunded') }}"
+                            class="purchase-tab {{ $current_status == 'refunded' ? 'active' : '' }}"
+                        >
+                            Refunded
+                        </a>
                     </div>
 
                     {{-- Orders --}}
@@ -258,7 +265,7 @@
 
                                     if ($order->payment_status === 'refunded') {
 
-                                        $statusClass = 'purchase-status-cancelled';
+                                        $statusClass = 'purchase-status-refunded';
                                         $statusText = 'Refunded';
 
                                     } elseif ($order->status === 'cancelled') {
@@ -420,7 +427,10 @@
 
                                         @endif
                                         
-                                        @if($order->status === 'cancelled')
+                                        @if(
+                                            $order->status === 'cancelled' ||
+                                            $order->payment_status === 'refunded'
+                                        )
 
                                             <div class="purchase-actions">
 

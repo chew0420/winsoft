@@ -2996,6 +2996,7 @@ class SuperAdminController extends Controller
             'to_receive',
             'completed',
             'cancelled',
+            'refunded',
             'refunds',
             'refund_pending',
             'payment_review'
@@ -3047,15 +3048,30 @@ class SuperAdminController extends Controller
                     break;
 
                 case 'to_receive':
-                    $query->whereIn('status', ['shipped', 'delivered']);
+
+                    $query->whereIn('status', ['shipped', 'delivered'])
+                        ->withoutRecordedRefund();
+
                     break;
 
                 case 'completed':
-                    $query->where('status', 'completed');
+
+                    $query->where('status', 'completed')
+                        ->withoutRecordedRefund();
+
                     break;
 
                 case 'cancelled':
-                    $query->where('status', 'cancelled');
+
+                    $query->where('status', 'cancelled')
+                        ->withoutRecordedRefund();
+
+                    break;
+
+                case 'refunded':
+
+                    $query->refundedOrders();
+
                     break;
 
                 case 'refunds':

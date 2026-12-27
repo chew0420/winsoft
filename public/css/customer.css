@@ -6296,6 +6296,11 @@ input:checked
     color: #dc2626 !important;
 }
 
+.purchase-status-refunded {
+    background: #e0f2fe;
+    color: #0369a1 !important;
+}
+
 /* Products */
 .purchase-product-list {
     padding: 0 20px;
