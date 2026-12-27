@@ -154,6 +154,19 @@
                             @endif
                         </a>
 
+                        <a
+                            href="{{ url('/customer/order?status=payment_review') }}"
+                            class="purchase-tab {{ $current_status == 'payment_review' ? 'active' : '' }}"
+                        >
+                            Awaiting Verification
+
+                            @if($counts['payment_review'] > 0)
+                                <span class="purchase-count">
+                                    {{ $counts['payment_review'] }}
+                                </span>
+                            @endif
+                        </a>
+
                         <a href="{{ url('/customer/order?status=completed') }}" class="purchase-tab {{ $current_status == 'completed' ? 'active' : '' }}">
                             Completed
                         </a>
@@ -173,27 +186,99 @@
                                     $statusClass = '';
                                     $statusText = '';
 
-                                    if ($order->status === 'cancelled') {
-                                        $statusClass = 'purchase-status-cancelled';
-                                        $statusText = 'Cancelled';
-                                    } elseif ($order->payment_status === 'refunded') {
+                                    $latestPayment = $order->latestPayment;
+
+                                    $checkedAt = $orderStatusCheckedAt ?? now();
+
+                                    $isPayableOrder =
+                                        $order->status === 'pending' &&
+                                        in_array(
+                                            $order->payment_status,
+                                            ['unpaid', 'failed'],
+                                            true
+                                        ) &&
+                                        !$order->stock_released_at &&
+                                        $latestPayment &&
+                                        $latestPayment->status === 'pending' &&
+                                        $latestPayment->gateway_status === 'due' &&
+                                        $latestPayment->payment_url !== null &&
+                                        $latestPayment->payment_url !== '' &&
+                                        (
+                                            !$latestPayment->expires_at ||
+                                            $latestPayment->expires_at->gt($checkedAt)
+                                        );
+
+                                    if ($order->payment_status === 'refunded') {
+
                                         $statusClass = 'purchase-status-cancelled';
                                         $statusText = 'Refunded';
-                                    } elseif (in_array($order->payment_status, ['unpaid', 'failed']) && $order->status === 'pending') {
+
+                                    } elseif ($order->status === 'cancelled') {
+
+                                        $statusClass = 'purchase-status-cancelled';
+                                        $statusText = 'Cancelled';
+
+                                    } elseif ($isPayableOrder) {
+
                                         $statusClass = 'purchase-status-pay';
                                         $statusText = 'To Pay';
-                                    } elseif (in_array($order->status, ['pending', 'processing'])) {
+
+                                    } elseif (
+                                        $order->status === 'pending' &&
+                                        in_array(
+                                            $order->payment_status,
+                                            ['unpaid', 'failed'],
+                                            true
+                                        )
+                                    ) {
+
+                                        $statusClass = 'purchase-status-pay';
+                                        $statusText = 'Awaiting Verification';
+
+                                    } elseif (
+                                        in_array(
+                                            $order->status,
+                                            ['pending', 'processing'],
+                                            true
+                                        ) &&
+                                        $order->payment_status === 'paid' &&
+                                        !$order->stock_released_at
+                                    ) {
+
                                         $statusClass = 'purchase-status-ship';
                                         $statusText = 'To Ship';
-                                    } elseif (in_array($order->status, ['shipped', 'delivered'])) {
+
+                                    } elseif (
+                                        in_array(
+                                            $order->status,
+                                            ['shipped', 'delivered'],
+                                            true
+                                        ) &&
+                                        $order->payment_status === 'paid'
+                                    ) {
+
                                         $statusClass = 'purchase-status-receive';
                                         $statusText = 'To Receive';
-                                    } elseif ($order->status === 'completed') {
+
+                                    } elseif (
+                                        $order->status === 'completed' &&
+                                        $order->payment_status === 'paid'
+                                    ) {
+
                                         $statusClass = 'purchase-status-completed';
                                         $statusText = 'Completed';
+
+                                    } else {
+
+                                        $statusClass = 'purchase-status-pay';
+                                        $statusText = 'Needs Review';
+
                                     }
 
-                                    $orderItems = json_decode($order->order_items, true);
+                                    $orderItems = json_decode(
+                                        $order->order_items,
+                                        true
+                                    );
                                 @endphp
 
                                 <article class="purchase-order-card">

@@ -1726,12 +1726,16 @@ class CustomerController extends Controller
         );
     }
 
-    public function order(Request $request){
-        if(!session()->has('LoggedCustomer')) {
+    public function order(Request $request)
+    {
+        if (!session()->has('LoggedCustomer')) {
             return redirect('/login');
         }
 
-        $customer = tbl_user::where('user_id', session('LoggedUserId'))
+        $customer = tbl_user::where(
+                'user_id',
+                session('LoggedUserId')
+            )
             ->where('email', session('LoggedCustomer'))
             ->where('role', 'customer')
             ->where('status', 'active')
@@ -1741,47 +1745,173 @@ class CustomerController extends Controller
             return redirect('/login');
         }
 
-        $status = $request->get('status', 'all');
+        $status = $request->query('status', 'all');
 
-        $query = tbl_order::where('user_id', $customer->user_id)->with(['payments', 'refunds']);
-        
-        switch($status){
-            case 'to_pay':
-                $query->where('payment_status', 'unpaid');
-                break;
-            case 'to_ship':
-                $query->whereIn('status', ['pending', 'processing']);
-                break;
-            case 'to_receive':
-                $query->whereIn('status', ['shipped', 'delivered']);
-                break;
-            case 'completed':
-                $query->where('status', 'completed');
-                break;
-            case 'cancelled':
-                $query->where('status', 'cancelled');
-                break;
-            default:
-                // all orders
-                break;
-        }
-
-        $orders = $query->orderBy('created_at', 'desc')->paginate(10);
-
-        $counts = [
-            'to_pay' => tbl_order::where('user_id', $customer->user_id)->where('payment_status', 'unpaid')->count(),
-            'to_ship' => tbl_order::where('user_id', $customer->user_id)->whereIn('status', ['pending', 'processing'])->count(),
-            'to_receive' => tbl_order::where('user_id', $customer->user_id)->whereIn('status', ['shipped', 'delivered'])->count(),
-            'completed' => tbl_order::where('user_id', $customer->user_id)->where('status', 'completed')->count(),
-            'cancelled' => tbl_order::where('user_id', $customer->user_id)->where('status', 'cancelled')->count(),
+        $allowedStatuses = [
+            'all',
+            'to_pay',
+            'to_ship',
+            'to_receive',
+            'payment_review',
+            'completed',
+            'cancelled'
         ];
 
-        return view('customer.viewOrderPage.viewOrderPage', [
-            'customer' => $customer,
-            'orders' => $orders,
-            'current_status' => $status,
-            'counts' => $counts
-        ]);
+        if (
+            !is_string($status) ||
+            !in_array($status, $allowedStatuses, true)
+        ) {
+            $status = 'all';
+        }
+
+        $checkedAt = now();
+
+        // Identify locally recorded payment availability
+        $payablePayment = function ($payment) use ($checkedAt) {
+
+            $payment->where('status', 'pending')
+                ->where('gateway_status', 'due')
+                ->whereNotNull('payment_url')
+                ->where('payment_url', '<>', '')
+                ->where(function ($expiry) use ($checkedAt) {
+
+                    $expiry->whereNull('expires_at')
+                        ->orWhere('expires_at', '>', $checkedAt);
+
+                });
+        };
+
+        // Shared filter for both order list and tab counts
+        $applyOrderFilter = function ($query, $filter) use (
+            $payablePayment
+        ) {
+
+            switch ($filter) {
+
+                case 'to_pay':
+
+                    $query->where('status', 'pending')
+                        ->whereIn('payment_status', [
+                            'unpaid',
+                            'failed'
+                        ])
+                        ->whereNull('stock_released_at')
+                        ->whereHas(
+                            'latestPayment',
+                            $payablePayment
+                        );
+
+                    break;
+
+                case 'to_ship':
+
+                    $query->whereIn('status', [
+                            'pending',
+                            'processing'
+                        ])
+                        ->where('payment_status', 'paid')
+                        ->whereNull('stock_released_at');
+
+                    break;
+
+                case 'to_receive':
+
+                    $query->whereIn('status', [
+                            'shipped',
+                            'delivered'
+                        ])
+                        ->where('payment_status', 'paid');
+
+                    break;
+
+                case 'payment_review':
+
+                    $query->where('status', 'pending')
+                        ->whereIn('payment_status', [
+                            'unpaid',
+                            'failed'
+                        ])
+                        ->where(function ($review) use (
+                            $payablePayment
+                        ) {
+
+                            $review->whereNotNull(
+                                    'stock_released_at'
+                                )
+                                ->orWhereDoesntHave(
+                                    'latestPayment',
+                                    $payablePayment
+                                );
+
+                        });
+
+                    break;
+
+                case 'completed':
+
+                    $query->where('status', 'completed')
+                        ->where('payment_status', 'paid');
+
+                    break;
+
+                case 'cancelled':
+
+                    $query->where('status', 'cancelled');
+
+                    break;
+
+                case 'all':
+                default:
+                    break;
+            }
+
+            return $query;
+        };
+
+        $baseQuery = tbl_order::where(
+            'user_id',
+            $customer->user_id
+        );
+
+        // Generate matching counts for each tab
+        $counts = [];
+
+        foreach ($allowedStatuses as $orderStatus) {
+
+            $counts[$orderStatus] = $applyOrderFilter(
+                clone $baseQuery,
+                $orderStatus
+            )->count();
+
+        }
+
+        // Load orders for the selected tab
+        $orders = $applyOrderFilter(
+                clone $baseQuery,
+                $status
+            )
+            ->with([
+                'payments',
+                'latestPayment',
+                'refunds'
+            ])
+            ->orderByDesc('created_at')
+            ->orderByDesc('order_id')
+            ->paginate(10)
+            ->appends([
+                'status' => $status
+            ]);
+
+        return view(
+            'customer.viewOrderPage.viewOrderPage',
+            [
+                'customer' => $customer,
+                'orders' => $orders,
+                'current_status' => $status,
+                'counts' => $counts,
+                'orderStatusCheckedAt' => $checkedAt
+            ]
+        );
     }
 
     public function updateOrderStatus(Request $request){
