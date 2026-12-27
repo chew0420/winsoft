@@ -381,11 +381,23 @@
             }
         );
 
+        $latestRefund = $order->refunds
+            ->sortByDesc('refund_id')
+            ->first();
+
+        $hasRejectedRefund =
+            $latestRefund &&
+            $latestRefund->status === 'rejected';
+
+        $requiresFulfilmentReview =
+            (bool) $order->requires_fulfilment_review;
+
         $canProcessOrder =
             $order->payment_status === 'paid' &&
             $hasVerifiedPayment &&
             $order->stock_released_at === null &&
-            !$hasBlockingRefund;
+            !$hasBlockingRefund &&
+            !$requiresFulfilmentReview;
 
         $subtotal = collect($order->display_items)->sum(function($item) {
             return (float)($item['subtotal'] ?? (($item['unit_price'] ?? 0) * ($item['quantity'] ?? 0)));
@@ -863,6 +875,29 @@
                     <section class="om-detail-card">
                         <h3><i class="bi bi-gear"></i> Order Management</h3>
 
+                        @if(
+                            $hasRejectedRefund &&
+                            $canProcessOrder &&
+                            count($nextActions) > 0
+                        )
+
+                            <div class="alert alert-info">
+
+                                <strong>
+                                    <i class="bi bi-info-circle"></i>
+                                    Refund Request Rejected
+                                </strong>
+
+                                <p class="mb-0 mt-1">
+                                    The refund request was rejected.
+                                    The original order remains valid
+                                    and fulfilment may continue.
+                                </p>
+
+                            </div>
+
+                        @endif
+
                         @if(count($nextActions) > 0 && $canProcessOrder)
                             <form method="post" action="{{ url('/staff/updateOrderStatus/'.$order->order_id) }}" class="om-update-form">
                                 @csrf
@@ -898,11 +933,25 @@
                             <div class="alert alert-warning">
                                 <i class="bi bi-shield-exclamation"></i>
                                 @if($hasBlockingRefund)
+
                                     Order fulfilment is suspended due to
                                     an active or completed refund record.
+
+                                @elseif($requiresFulfilmentReview)
+
+                                    This order requires payment review.
+                                    Fulfilment is currently suspended.
+
+                                @elseif($order->stock_released_at !== null)
+
+                                    The reserved stock has already been released.
+                                    This order cannot be processed.
+
                                 @else
-                                    Payment must be verified before
+
+                                    A verified payment is required before
                                     this order can be processed.
+
                                 @endif
                             </div>
                             

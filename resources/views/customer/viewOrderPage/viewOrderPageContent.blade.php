@@ -167,6 +167,21 @@
                             @endif
                         </a>
 
+                        <a
+                            href="{{ url('/customer/order?status=on_hold') }}"
+                            class="purchase-tab {{ $current_status == 'on_hold' ? 'active' : '' }}"
+                        >
+                            On Hold
+
+                            @if($counts['on_hold'] > 0)
+
+                                <span class="purchase-count">
+                                    {{ $counts['on_hold'] }}
+                                </span>
+
+                            @endif
+                        </a>
+
                         <a href="{{ url('/customer/order?status=completed') }}" class="purchase-tab {{ $current_status == 'completed' ? 'active' : '' }}">
                             Completed
                         </a>
@@ -191,6 +206,37 @@
                                     $checkedAt = $orderStatusCheckedAt ?? now();
 
                                     $orderNotice = $order->orderStatusNotice($checkedAt);
+
+                                    $hasBlockingRefund = $order->refunds->contains(
+                                        function ($refund) {
+
+                                            return in_array(
+                                                $refund->status,
+                                                [
+                                                    'requested',
+                                                    'approved',
+                                                    'processing',
+                                                    'failed',
+                                                    'completed'
+                                                ],
+                                                true
+                                            );
+
+                                        }
+                                    );
+
+                                    $isFulfilmentOnHold =
+                                        in_array(
+                                            $order->status,
+                                            ['pending', 'processing'],
+                                            true
+                                        ) &&
+                                        $order->payment_status === 'paid' &&
+                                        (
+                                            $hasBlockingRefund ||
+                                            $order->requires_fulfilment_review ||
+                                            $order->stock_released_at !== null
+                                        );
 
                                     $isPayableOrder =
                                         $order->status === 'pending' &&
@@ -281,6 +327,14 @@
                                         $statusText = $orderNotice['label'];
                                     }
 
+                                    if ($isFulfilmentOnHold) {
+
+                                        $statusClass = 'purchase-status-pay';
+
+                                        $statusText = 'On Hold';
+
+                                    }
+
                                     $orderItems = json_decode(
                                         $order->order_items,
                                         true
@@ -335,6 +389,37 @@
                                     </div>
 
                                     <div class="purchase-order-footer">
+                                        @if($isFulfilmentOnHold)
+
+                                            <div class="purchase-actions">
+
+                                                <p style="color: #b45309;">
+
+                                                    <i class="fas fa-clock"></i>
+
+                                                    @if($hasBlockingRefund)
+
+                                                        Order fulfilment is temporarily
+                                                        suspended due to a refund request
+                                                        or refund record requiring review.
+
+                                                    @elseif($order->requires_fulfilment_review)
+
+                                                        This order is awaiting payment
+                                                        verification.
+
+                                                    @else
+
+                                                        This order is awaiting further review.
+
+                                                    @endif
+
+                                                </p>
+
+                                            </div>
+
+                                        @endif
+                                        
                                         @if($order->status === 'cancelled')
 
                                             <div class="purchase-actions">

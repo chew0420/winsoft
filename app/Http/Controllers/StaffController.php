@@ -9,6 +9,7 @@ use App\Models\tbl_category;
 use App\Models\tbl_refund;
 use App\Services\SecureImageUploadService;
 use App\Services\SecureImageDeletionService;
+use App\Services\OrderPaymentService;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -80,6 +81,24 @@ class StaffController extends Controller
                     'error',
                     'A verified payment is required before processing this order.'
                 );
+            }
+
+            // Prevent fulfilment while an order requires review
+            $requiresPaymentReview =
+                OrderPaymentService::reviewOrderIds()
+                    ->where(
+                        'tbl_order.order_id',
+                        $order->order_id
+                    )
+                    ->exists();
+
+            if ($requiresPaymentReview) {
+
+                return back()->with(
+                    'error',
+                    'This order requires payment review and cannot be processed.'
+                );
+
             }
 
             $allowedTransitions = [

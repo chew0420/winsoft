@@ -3137,12 +3137,27 @@ class SuperAdminController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $reviewOrderIds = OrderPaymentService::reviewOrderIds()
+            ->whereIn(
+                'tbl_order.order_id',
+                $orders->pluck('order_id')
+            )
+            ->pluck('tbl_order.order_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
         $customers = tbl_user::whereIn('user_id', $orders->pluck('user_id')->unique())
             ->get(['user_id', 'name', 'email', 'phone_number'])
             ->keyBy('user_id');
 
         foreach($orders as $order) {
             $customer = $customers->get($order->user_id);
+
+            $order->requires_fulfilment_review = in_array(
+                (int) $order->order_id,
+                $reviewOrderIds,
+                true
+            );
 
             $order->customer_name = $customer->name ?? 'Unknown Customer';
             $order->customer_email = $customer->email ?? null;
@@ -3234,6 +3249,24 @@ class SuperAdminController extends Controller
                     'error',
                     'A verified payment is required before processing this order.'
                 );
+            }
+
+            // Prevent fulfilment while an order requires review
+            $requiresPaymentReview =
+                OrderPaymentService::reviewOrderIds()
+                    ->where(
+                        'tbl_order.order_id',
+                        $order->order_id
+                    )
+                    ->exists();
+
+            if ($requiresPaymentReview) {
+
+                return back()->with(
+                    'error',
+                    'This order requires payment review and cannot be processed.'
+                );
+
             }
 
             $allowedTransitions = [

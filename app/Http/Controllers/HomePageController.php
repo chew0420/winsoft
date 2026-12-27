@@ -428,6 +428,15 @@ class HomePageController extends Controller
             ->orderByDesc('order_id')
             ->paginate(15)
             ->withQueryString();
+        
+        $reviewOrderIds = OrderPaymentService::reviewOrderIds()
+            ->whereIn(
+                'tbl_order.order_id',
+                $orders->pluck('order_id')
+            )
+            ->pluck('tbl_order.order_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
 
         $customers = tbl_user::whereIn('user_id', $orders->pluck('user_id')->unique())
             ->get(['user_id', 'name', 'email', 'phone_number'])
@@ -435,6 +444,12 @@ class HomePageController extends Controller
 
         foreach($orders as $order) {
             $customer = $customers->get($order->user_id);
+
+            $order->requires_fulfilment_review = in_array(
+                (int) $order->order_id,
+                $reviewOrderIds,
+                true
+            );
 
             $order->customer_name = $customer->name ?? 'Unknown Customer';
             $order->customer_email = $customer->email ?? null;

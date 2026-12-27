@@ -13,6 +13,7 @@ use App\Models\tbl_contact_message;
 use App\Models\tbl_store;
 use App\Models\tbl_payment;
 use App\Services\BillplzService;
+use App\Services\OrderPaymentService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -471,9 +472,11 @@ class CustomerController extends Controller
 
         $allowedStatuses = [
             'all',
-            'pending',
-            'confirmed',
-            'in-progress',
+            'to_pay',
+            'to_ship',
+            'to_receive',
+            'payment_review',
+            'on_hold',
             'completed',
             'cancelled'
         ];
@@ -1810,7 +1813,66 @@ class CustomerController extends Controller
                             'processing'
                         ])
                         ->where('payment_status', 'paid')
-                        ->whereNull('stock_released_at');
+                        ->whereNull('stock_released_at')
+                        ->whereNotIn(
+                            'order_id',
+                            OrderPaymentService::reviewOrderIds()
+                        )
+                        ->whereDoesntHave(
+                            'refunds',
+                            function ($refund) {
+
+                                $refund->whereIn(
+                                    'tbl_refund.status',
+                                    [
+                                        'requested',
+                                        'approved',
+                                        'processing',
+                                        'failed',
+                                        'completed'
+                                    ]
+                                );
+
+                            }
+                        );
+
+                    break;
+
+                case 'on_hold':
+
+                    $query->whereIn('status', [
+                            'pending',
+                            'processing'
+                        ])
+                        ->where('payment_status', 'paid')
+                        ->where(function ($hold) {
+
+                            $hold->whereNotNull('stock_released_at')
+
+                                ->orWhereIn(
+                                    'order_id',
+                                    OrderPaymentService::reviewOrderIds()
+                                )
+
+                                ->orWhereHas(
+                                    'refunds',
+                                    function ($refund) {
+
+                                        $refund->whereIn(
+                                            'tbl_refund.status',
+                                            [
+                                                'requested',
+                                                'approved',
+                                                'processing',
+                                                'failed',
+                                                'completed'
+                                            ]
+                                        );
+
+                                    }
+                                );
+
+                        });
 
                     break;
 
@@ -1901,6 +1963,25 @@ class CustomerController extends Controller
             ->appends([
                 'status' => $status
             ]);
+        
+        $reviewOrderIds = OrderPaymentService::reviewOrderIds()
+            ->whereIn(
+                'tbl_order.order_id',
+                $orders->pluck('order_id')
+            )
+            ->pluck('tbl_order.order_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        foreach ($orders as $order) {
+
+            $order->requires_fulfilment_review = in_array(
+                (int) $order->order_id,
+                $reviewOrderIds,
+                true
+            );
+
+        }
 
         return view(
             'customer.viewOrderPage.viewOrderPage',
