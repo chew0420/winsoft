@@ -465,6 +465,18 @@
                                             @php
                                                 $payment = $order->latestPayment;
 
+                                                $cancellationStage = $payment->gateway_status ?? null;
+
+                                                $isCancellationPending = in_array(
+                                                    $cancellationStage,
+                                                    [
+                                                        'cancellation_requested',
+                                                        'cancellation_verifying',
+                                                        'deleted'
+                                                    ],
+                                                    true
+                                                );
+
                                                 $canResumePayment =
                                                     $isPayableOrder &&
                                                     $payment &&
@@ -523,19 +535,108 @@
                                                         <i class="fas fa-credit-card"></i>
                                                         Pay Now
                                                     </a>
-                                                @elseif($orderNotice)
+                                                
+                                                    @elseif($isCancellationPending)
 
-                                                    <p style="color: #b45309;">
-                                                        <i class="fas fa-clock"></i>
+                                                        <div style="
+                                                            background: #fffbeb;
+                                                            border: 1px solid #fde68a;
+                                                            border-radius: 8px;
+                                                            padding: 12px;
+                                                            margin-bottom: 10px;
+                                                            color: #92400e;
+                                                            font-size: 13px;
+                                                        ">
 
-                                                        {{ $orderNotice['message'] }}
-                                                    </p>
+                                                            @if(!$payment?->gateway_bill_id)
 
-                                                @else
-                                                    <p>
-                                                        Your payment link is currently unavailable.
-                                                    </p>
-                                                @endif
+                                                                <strong>
+                                                                    <i class="fas fa-exclamation-circle"></i>
+                                                                    Cancellation Requires Review
+                                                                </strong>
+
+                                                                <p style="margin: 6px 0 0;">
+                                                                    This order requires further review.
+                                                                    Please contact customer support for
+                                                                    assistance.
+                                                                </p>
+
+                                                            @elseif($cancellationStage === 'cancellation_requested')
+
+                                                                <strong>
+                                                                    <i class="fas fa-clock"></i>
+                                                                    Cancellation Request Received
+                                                                </strong>
+
+                                                                <p style="margin: 6px 0 0;">
+                                                                    Your cancellation request has been
+                                                                    recorded. Your order is not yet
+                                                                    confirmed as cancelled.
+                                                                </p>
+
+                                                            @elseif($cancellationStage === 'cancellation_verifying')
+
+                                                                <strong>
+                                                                    <i class="fas fa-clock"></i>
+                                                                    Cancellation Under Verification
+                                                                </strong>
+
+                                                                <p style="margin: 6px 0 0;">
+                                                                    Your cancellation is currently
+                                                                    awaiting verification.
+                                                                    Please wait for confirmation.
+                                                                </p>
+
+                                                            @elseif($cancellationStage === 'deleted')
+
+                                                                <strong>
+                                                                    <i class="fas fa-check-circle"></i>
+                                                                    Awaiting Final Order Confirmation
+                                                                </strong>
+
+                                                                <p style="margin: 6px 0 0;">
+                                                                    Your cancellation is awaiting
+                                                                    final order confirmation.
+                                                                </p>
+
+                                                            @endif
+
+                                                        </div>
+
+                                                    @elseif($orderNotice)
+
+                                                        <p style="color: #b45309;">
+                                                            <i class="fas fa-clock"></i>
+
+                                                            {{ $orderNotice['message'] }}
+                                                        </p>
+
+                                                    @else
+
+                                                        <div style="
+                                                            background: #f8fafc;
+                                                            border: 1px solid #e2e8f0;
+                                                            border-radius: 8px;
+                                                            padding: 12px;
+                                                            margin-bottom: 10px;
+                                                            font-size: 13px;
+                                                            color: #475569;
+                                                        ">
+
+                                                            <strong>
+                                                                <i class="fas fa-exclamation-circle"></i>
+                                                                Order Requires Attention
+                                                            </strong>
+
+                                                            <p style="margin: 6px 0 0;">
+                                                                Your payment link is currently unavailable.
+                                                                Please do not submit another order.
+                                                                Contact customer support if the issue persists.
+                                                            </p>
+
+                                                        </div>
+
+                                                    @endif
 
                                                 @if($payment && $payment->gateway_bill_id)
 
@@ -556,7 +657,10 @@
                                                             style="background: #475569;"
                                                         >
                                                             <i class="fas fa-sync-alt"></i>
-                                                            Check Payment Status
+
+                                                            {{ $isCancellationPending
+                                                                ? 'Check Latest Status'
+                                                                : 'Check Payment Status' }}
                                                         </button>
 
                                                     </form>
@@ -569,7 +673,7 @@
                                                             ) }}"
                                                             style="margin-top: 10px;"
                                                             onsubmit="return confirm(
-                                                                'Are you sure you want to request cancellation of this order?'
+                                                                'Are you sure you want to request cancellation? Your order will only be cancelled after verification.'
                                                             );"
                                                             data-hide-on-expiry
                                                         >
@@ -584,7 +688,7 @@
                                                                 "
                                                             >
                                                                 <i class="fas fa-times-circle"></i>
-                                                                Cancel Order
+                                                                Request Cancellation
                                                             </button>
                                                         </form>
                                                     @endif
@@ -646,7 +750,7 @@
                                                                 style="background: #b45309;"
                                                             >
                                                                 <i class="fas fa-check-circle"></i>
-                                                                Finalize Cancellation
+                                                                Confirm Order Cancellation
                                                             </button>
 
                                                         </form>
