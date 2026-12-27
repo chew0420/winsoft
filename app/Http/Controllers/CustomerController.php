@@ -1750,16 +1750,23 @@ class CustomerController extends Controller
 
         $status = $request->query('status', 'all');
 
+        // Support existing Refunded page links
+        if ($status === 'refunded') {
+            $status = 'refunds';
+        }
+
         $allowedStatuses = [
             'all',
             'to_pay',
             'to_ship',
             'to_receive',
-            'payment_review',
-            'on_hold',
             'completed',
             'cancelled',
-            'refunded'
+            'refunds',
+
+            // Internal review filters
+            'payment_review',
+            'on_hold'
         ];
 
         if (
@@ -1924,10 +1931,16 @@ class CustomerController extends Controller
                         ->withoutRecordedRefund();
 
                     break;
+                
+                case 'refunds':
 
-                case 'refunded':
+                    $query->where(function ($refundOrders) {
 
-                    $query->refundedOrders();
+                        $refundOrders
+                            ->where('payment_status', 'refunded')
+                            ->orWhereHas('refunds');
+
+                    });
 
                     break;
 

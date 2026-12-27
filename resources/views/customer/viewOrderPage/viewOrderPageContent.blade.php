@@ -39,7 +39,7 @@
                     </div>
                     <div class="account-user-info">
                         <strong>{{ $customer->name }}</strong>
-                        <span>{{ $customer->email }}</span>
+                        <span>{{ $customer->maskedEmail() }}</span>
                     </div>
                 </div>
 
@@ -126,77 +126,149 @@
                             <p>Check the latest status of your purchases.</p>
                         </div>
                     </div>
-
+                    
                     {{-- Tabs --}}
-                    <div class="purchase-tabs">
-                        <a href="{{ url('/customer/order?status=all') }}" class="purchase-tab {{ $current_status == 'all' ? 'active' : '' }}">
-                            All Orders
-                        </a>
 
-                        <a href="{{ url('/customer/order?status=to_pay') }}" class="purchase-tab {{ $current_status == 'to_pay' ? 'active' : '' }}">
-                            To Pay
-                            @if($counts['to_pay'] > 0)
-                                <span class="purchase-count">{{ $counts['to_pay'] }}</span>
-                            @endif
-                        </a>
+                    @php
+                        $purchaseTabs = [
+                            'all' => 'All',
+                            'to_pay' => 'To Pay',
+                            'to_ship' => 'To Ship',
+                            'to_receive' => 'To Receive',
+                            'completed' => 'Completed',
+                            'cancelled' => 'Cancelled',
+                            'refunds' => 'Refunds'
+                        ];
 
-                        <a href="{{ url('/customer/order?status=to_ship') }}" class="purchase-tab {{ $current_status == 'to_ship' ? 'active' : '' }}">
-                            To Ship
-                            @if($counts['to_ship'] > 0)
-                                <span class="purchase-count">{{ $counts['to_ship'] }}</span>
-                            @endif
-                        </a>
+                        $activePurchaseTab = in_array(
+                            $current_status,
+                            ['payment_review', 'on_hold'],
+                            true
+                        )
+                            ? 'all'
+                            : $current_status;
+                    @endphp
 
-                        <a href="{{ url('/customer/order?status=to_receive') }}" class="purchase-tab {{ $current_status == 'to_receive' ? 'active' : '' }}">
-                            To Receive
-                            @if($counts['to_receive'] > 0)
-                                <span class="purchase-count">{{ $counts['to_receive'] }}</span>
-                            @endif
-                        </a>
+                    <div class="purchase-tabs purchase-tabs-compact">
 
-                        <a
-                            href="{{ url('/customer/order?status=payment_review') }}"
-                            class="purchase-tab {{ $current_status == 'payment_review' ? 'active' : '' }}"
-                        >
-                            Awaiting Verification
+                        @foreach($purchaseTabs as $key => $label)
 
-                            @if($counts['payment_review'] > 0)
-                                <span class="purchase-count">
-                                    {{ $counts['payment_review'] }}
-                                </span>
-                            @endif
-                        </a>
+                            <a
+                                href="{{ url('/customer/order?status=' . $key) }}"
+                                class="purchase-tab {{
+                                    $activePurchaseTab === $key
+                                        ? 'active'
+                                        : ''
+                                }}"
+                                @if($activePurchaseTab === $key)
+                                    aria-current="page"
+                                @endif
+                            >
 
-                        <a
-                            href="{{ url('/customer/order?status=on_hold') }}"
-                            class="purchase-tab {{ $current_status == 'on_hold' ? 'active' : '' }}"
-                        >
-                            On Hold
+                                {{ $label }}
 
-                            @if($counts['on_hold'] > 0)
+                                @if(
+                                    in_array($key, [
+                                        'to_pay',
+                                        'to_ship',
+                                        'to_receive'
+                                    ], true) &&
+                                    ($counts[$key] ?? 0) > 0
+                                )
 
-                                <span class="purchase-count">
-                                    {{ $counts['on_hold'] }}
-                                </span>
+                                    <span class="purchase-count">
+                                        {{ $counts[$key] }}
+                                    </span>
 
-                            @endif
-                        </a>
+                                @endif
 
-                        <a href="{{ url('/customer/order?status=completed') }}" class="purchase-tab {{ $current_status == 'completed' ? 'active' : '' }}">
-                            Completed
-                        </a>
+                            </a>
 
-                        <a href="{{ url('/customer/order?status=cancelled') }}" class="purchase-tab {{ $current_status == 'cancelled' ? 'active' : '' }}">
-                            Cancelled
-                        </a>
+                        @endforeach
 
-                        <a
-                            href="{{ url('/customer/order?status=refunded') }}"
-                            class="purchase-tab {{ $current_status == 'refunded' ? 'active' : '' }}"
-                        >
-                            Refunded
-                        </a>
                     </div>
+
+                    {{-- Orders Requiring Attention --}}
+
+                    @if(
+                        $current_status === 'all' &&
+                        (
+                            ($counts['payment_review'] ?? 0) > 0 ||
+                            ($counts['on_hold'] ?? 0) > 0
+                        )
+                    )
+
+                        <div class="purchase-attention-notice">
+
+                            <strong>
+                                <i class="fas fa-info-circle"></i>
+                                Orders requiring attention
+                            </strong>
+
+                            <p>
+                                Some of your orders are awaiting
+                                verification or are currently on hold.
+                            </p>
+
+                            <div class="purchase-attention-links">
+
+                                @if(($counts['payment_review'] ?? 0) > 0)
+
+                                    <a href="{{ url('/customer/order?status=payment_review') }}">
+                                        Awaiting verification
+                                        ({{ $counts['payment_review'] }})
+                                    </a>
+
+                                @endif
+
+                                @if(($counts['on_hold'] ?? 0) > 0)
+
+                                    <a href="{{ url('/customer/order?status=on_hold') }}">
+                                        On hold
+                                        ({{ $counts['on_hold'] }})
+                                    </a>
+
+                                @endif
+
+                            </div>
+
+                        </div>
+
+                    @elseif(
+                        in_array(
+                            $current_status,
+                            ['payment_review', 'on_hold'],
+                            true
+                        )
+                    )
+
+                        <div class="purchase-attention-notice">
+
+                            <strong>
+
+                                @if($current_status === 'payment_review')
+
+                                    Showing orders awaiting verification
+
+                                @else
+
+                                    Showing orders currently on hold
+
+                                @endif
+
+                            </strong>
+
+                            <div class="purchase-attention-links">
+
+                                <a href="{{ url('/customer/order?status=all') }}">
+                                    View all orders
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    @endif
 
                     {{-- Orders --}}
                     <div class="purchase-orders">

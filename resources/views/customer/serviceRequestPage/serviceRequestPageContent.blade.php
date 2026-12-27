@@ -51,7 +51,7 @@
                     </div>
                     <div class="account-user-info">
                         <strong>{{ $customer->name }}</strong>
-                        <span>{{ $customer->email }}</span>
+                        <span>{{ $customer->maskedEmail() }}</span>
                     </div>
                 </div>
 

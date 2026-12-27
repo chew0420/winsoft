@@ -97,7 +97,7 @@
                         </strong>
 
                         <span>
-                            {{ $customer->email }}
+                            {{ $customer->maskedEmail() }}
                         </span>
 
                     </div>
@@ -257,7 +257,7 @@
                                     </span>
 
                                     <strong id="viewEmail">
-                                        {{ $customer->email }}
+                                        {{ $customer->maskedEmail() }}
                                     </strong>
 
                                 </div>
@@ -284,12 +284,7 @@
                                     </span>
 
                                     <strong id="viewPhone">
-
-                                        {{
-                                            $customer->phone_number
-                                            ?: 'Not provided'
-                                        }}
-
+                                        {{ $customer->maskedPhoneNumber() }}
                                     </strong>
 
                                 </div>
