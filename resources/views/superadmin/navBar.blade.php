@@ -118,6 +118,22 @@
                     <a href="{{ url($item['url']) }}" class="sa-nav-link {{ $isActive ? 'active' : '' }}" @if($isActive) aria-current="page" @endif>
                         <i class="bi {{ $item['icon'] }}"></i>
                         <span>{{ $item['label'] }}</span>
+                        @if(
+                            $item['url'] === '/superadmin/orderList' &&
+                            ($pendingRefundOrderCount ?? 0) > 0
+                        )
+
+                            <span
+                                class="badge rounded-pill bg-danger ms-auto"
+                                aria-label="{{ $pendingRefundOrderCount }} pending refund requests"
+                                style="flex: 0 0 auto; min-width: 24px;"
+                            >
+                                {{ $pendingRefundOrderCount > 99
+                                    ? '99+'
+                                    : $pendingRefundOrderCount }}
+                            </span>
+
+                        @endif
                         @if($isActive)
                             <i class="bi bi-chevron-right sa-active-arrow"></i>
                         @endif

@@ -211,11 +211,26 @@
                 'to_receive' => 'To Receive',
                 'completed' => 'Completed',
                 'cancelled' => 'Cancelled',
-                'refunds' => 'Refunds',
+                'refunds' => 'All Refunds',
+                'refund_pending' => 'Pending Refund Requests',
                 'payment_review' => 'Requires Review'
             ] as $value => $label)
                 <a href="{{ url($baseUrl).'?'.http_build_query(['status' => $value, 'search' => $search, 'payment_method' => $currentPaymentMethod, 'payment_status' => $currentPaymentStatus]) }}" class="om-tab {{ $current_status === $value ? 'active' : '' }}">
-                    {{ $label }} <span>{{ $counts[$value] }}</span>
+                    {{ $label }}
+
+                    <span
+                        @if(
+                            $value === 'refund_pending' &&
+                            $counts[$value] > 0
+                        )
+                            style="
+                                background: #dc2626;
+                                color: #ffffff;
+                            "
+                        @endif
+                    >
+                        {{ $counts[$value] }}
+                    </span>
                 </a>
             @endforeach
         </div>
@@ -279,6 +294,9 @@
                                                     ?? $statusLabels[$order->status]
                                                     ?? ucfirst($order->status) }}
                                 </span>
+                                @include('shared.orderPayment.refundStatusBadge', [
+                                    'order' => $order
+                                ])
                             </td>
 
                             <td>

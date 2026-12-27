@@ -132,6 +132,58 @@
             </div>
         </div>
 
+        <a
+            href="{{ url('/superadmin/orderList?status=refund_pending') }}"
+            class="sd-action-card mb-3"
+            style="{{
+                $pendingRefundOrderCount > 0
+                    ? 'background: #fff7f7; border-color: #fecaca;'
+                    : ''
+            }}"
+        >
+
+            <div class="sd-action-icon sd-red">
+
+                <i class="bi bi-arrow-counterclockwise"></i>
+
+            </div>
+
+            <div>
+
+                <strong>
+                    {{ number_format($pendingRefundOrderCount) }}
+                </strong>
+
+                <span>
+                    Pending Refund Requests
+                </span>
+
+                @if($pendingRefundOrderCount > 0)
+
+                    <small
+                        class="d-block mt-1"
+                        style="color: #b91c1c;"
+                    >
+                        Orders awaiting review
+                    </small>
+
+                @else
+
+                    <small
+                        class="d-block mt-1"
+                        style="color: #64748b;"
+                    >
+                        No pending refund requests
+                    </small>
+
+                @endif
+
+            </div>
+
+            <i class="bi bi-chevron-right sd-action-arrow"></i>
+
+        </a>
+
         <div class="sd-action-grid">
             @foreach([
                 ['Pending Orders', $orderStats['pending'] + $orderStats['processing'], 'bi-cart-check', 'orange', '/superadmin/orderList?status=to_ship'],

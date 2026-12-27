@@ -2997,6 +2997,7 @@ class SuperAdminController extends Controller
             'completed',
             'cancelled',
             'refunds',
+            'refund_pending',
             'payment_review'
         ];
 
@@ -3059,6 +3060,10 @@ class SuperAdminController extends Controller
 
                 case 'refunds':
                     $query->whereHas('refunds');
+                    break;
+                
+                case 'refund_pending':
+                    $query->pendingRefundReview();
                     break;
 
                 case 'payment_review':
@@ -3132,7 +3137,40 @@ class SuperAdminController extends Controller
             });
         }
 
-        $orders = $query->orderByDesc('created_at')
+        if (
+            in_array(
+                $status,
+                [
+                    'all',
+                    'refunds',
+                    'refund_pending'
+                ],
+                true
+            )
+        ) {
+
+            $query->withMax(
+                [
+                    'refunds as pending_refund_requested_at' =>
+                        function ($refund) {
+
+                            $refund->where(
+                                'tbl_refund.status',
+                                'requested'
+                            );
+
+                        }
+                ],
+                'tbl_refund.created_at'
+            );
+
+            $query->orderByDesc(
+                'pending_refund_requested_at'
+            );
+        }
+
+        $orders = $query
+            ->orderByDesc('created_at')
             ->orderByDesc('order_id')
             ->paginate(15)
             ->withQueryString();

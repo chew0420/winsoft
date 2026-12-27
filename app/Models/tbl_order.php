@@ -186,6 +186,21 @@ class tbl_order extends Model
         return $this->payment_status === 'paid';
     }
 
+    public function scopePendingRefundReview($query)
+    {
+        return $query->whereHas(
+            'refunds',
+            function ($refund) {
+
+                $refund->where(
+                    'tbl_refund.status',
+                    'requested'
+                );
+
+            }
+        );
+    }
+
     public function refunds()
     {
         return $this->hasManyThrough(

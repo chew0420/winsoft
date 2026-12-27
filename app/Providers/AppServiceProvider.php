@@ -6,11 +6,22 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
 use App\Models\tbl_website_setting;
 use App\Http\Middleware\CheckEmployeeAccount;
+use App\Models\tbl_order;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->scoped(
+            'orders.pending-refund-count',
+            function () {
+
+                return tbl_order::pendingRefundReview()
+                    ->count();
+
+            }
+        );
+
         $this->app->scoped('website.settings', function() {
             return tbl_website_setting::find(1) ?? new tbl_website_setting([
                 'website_name' => tbl_website_setting::DEFAULT_NAME,
@@ -64,6 +75,21 @@ class AppServiceProvider extends ServiceProvider
 
             });
         });
+
+        View::composer(
+            [
+                'superadmin.navBar',
+                'superadmin.homePage.homePageContent'
+            ],
+            function ($view) {
+
+                $view->with(
+                    'pendingRefundOrderCount',
+                    app('orders.pending-refund-count')
+                );
+
+            }
+        );
 
         $this->app['router']->pushMiddlewareToGroup('web', CheckEmployeeAccount::class);
     }

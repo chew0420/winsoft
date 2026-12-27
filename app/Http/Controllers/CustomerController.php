@@ -1756,6 +1756,7 @@ class CustomerController extends Controller
             'to_ship',
             'to_receive',
             'payment_review',
+            'on_hold',
             'completed',
             'cancelled'
         ];
