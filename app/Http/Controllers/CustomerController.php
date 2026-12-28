@@ -1476,6 +1476,13 @@ class CustomerController extends Controller
                     )->whereIn('cart_id', $selectedIds)->delete();
 
                 }
+
+                return [
+                    'order' => $order,
+                    'payment' => $payment,
+                    'amount_sen' => $totalSen,
+                ];
+
             }, 3);
 
         } catch (ValidationException $e) {
